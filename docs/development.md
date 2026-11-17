@@ -288,9 +288,10 @@ The script regenerates the text list, checks source coverage, builds WOFF2 and
 verifies its output cmap. Missing simplified 继/续/厅/联/赛/开 codepoints use
 the corresponding 繼/續/廳/聯/賽/開 glyphs while preserving UI/accessibility text.
 
-The home `友人戦` sign is the existing capability-gated `room.create` entry;
-progress is flushed before creation. Legacy API-created rooms return to the
-originating game after they end; the platform owns this navigation.
+The home `友人戦` sign uses `rooms.create({ lobby: "platform" })` after
+flushing solo progress. The Manifest's `modes.room` supplies the Lua server
+and seat limits. The platform manages the lobby, and Mahjong enters the
+match on `room.stateChanged`.
 
 ## Build-time base path
 

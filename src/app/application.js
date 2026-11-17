@@ -64,6 +64,8 @@ export async function createMahjongApplication({
     onError: (...args) => handlers?.onError(...args),
     onLatency: (...args) => handlers?.onLatency(...args),
     onPlayerProfileChanged: (...args) => handlers?.onPlayerProfileChanged(...args),
+    // Start a clean solo page after the platform removes the room membership.
+    onRoomClosed: () => window.location.reload(),
   });
   let roomEntry;
   const storage = await initializeMahjongStorage(client);

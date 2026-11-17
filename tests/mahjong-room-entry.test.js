@@ -7,7 +7,7 @@ import { createMahjongRoomEntry } from "../src/ui/lobby/room-entry.js";
 import { createPlayweftClient } from "../src/platform/playweft-client.js";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-const context = { mode: "solo", capabilities: ["room.create"] };
+const context = { mode: "solo", capabilities: ["rooms.create"] };
 function deferred() {
   let resolve, reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -32,11 +32,11 @@ test("Mahjong defaults to solo while retaining room play", async () => {
   assert.ok(manifest.modes.room);
 });
 
-test("Mahjong only offers room creation to solo hosts advertising room.create", async () => {
+test("Mahjong only offers room creation to solo hosts advertising rooms.create", async () => {
   let calls = 0;
   const f = fixture({ create: async () => { calls++; } });
   assert.equal(f.button.hidden, true);
-  for (const value of [undefined, { mode: "solo" }, { mode: "room", capabilities: ["room.create"] }]) {
+  for (const value of [undefined, { mode: "solo" }, { mode: "room", capabilities: ["rooms.create"] }]) {
     f.entry.setContext(value);
     assert.equal(f.button.hidden, true);
     f.click();
@@ -113,10 +113,10 @@ test("Mahjong cancels a pending transition after teardown or loss of capability"
   }
 });
 
-test("The shared bridge sends room.create without params and preserves platform errors", async () => {
+test("The bridge creates a platform lobby and enters room mode before delivering the first match state", async () => {
   const originalWindow = globalThis.window;
   let receive;
-  const messages = [];
+  const messages = [], received = [];
   const port = { start() {}, close() {}, postMessage(message) { messages.push(message); } };
   globalThis.window = {
     parent: { postMessage() {} }, setInterval() { return 1; }, clearInterval() {},
@@ -124,14 +124,18 @@ test("The shared bridge sends room.create without params and preserves platform 
   };
   let client;
   try {
-    client = createPlayweftClient();
+    client = createPlayweftClient({
+      onReady: ({ mode, playerId }) => received.push([mode, playerId]),
+      onState: ({ playerId }) => received.push(["state", playerId]),
+      onRoomClosed: () => received.push(["closed"]),
+    });
     receive({ source: window.parent, data: { type: "playweft:bridge", version: 1 }, ports: [port] });
     port.onmessage({ data: { jsonrpc: "2.0", id: messages[0].id, result: context } });
     await tick();
     const result = client.createRoom();
     const request = messages.at(-1);
-    assert.equal(request.method, "room.create");
-    assert.equal(Object.hasOwn(request, "params"), false);
+    assert.equal(request.method, "rooms.create");
+    assert.deepEqual(request.params, { lobby: "platform" });
     port.onmessage({ data: { jsonrpc: "2.0", id: request.id, result: { roomId: "new-room" } } });
     assert.deepEqual(await result, { roomId: "new-room" });
     const failed = client.createRoom();
@@ -140,6 +144,13 @@ test("The shared bridge sends room.create without params and preserves platform 
       code: -32000, message: "Network unavailable", data: { code: "ROOM_CREATION_FAILED", retryable: true },
     } } });
     await rejected;
+    const notify = (method, params) => port.onmessage({ data: { jsonrpc: "2.0", method, params } });
+    notify("room.stateChanged", { phase: "lobby", selfId: "host", ownerId: "host" });
+    notify("room.stateChanged", { phase: "playing", selfId: "host", ownerId: "host" });
+    notify("room.stateChanged", { phase: "playing", selfId: "host", ownerId: "host" });
+    notify("game.state", { matchId: "game", version: 1, state: {} });
+    notify("room.closed", { reason: "room-ended" });
+    assert.deepEqual(received, [["solo", undefined], ["room", "host"], ["state", "host"], ["closed"]]);
   } finally {
     client?.destroy();
     globalThis.window = originalWindow;

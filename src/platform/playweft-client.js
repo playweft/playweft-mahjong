@@ -18,7 +18,9 @@ export function createPlayweftClient({
   onContext,
   onLatency,
   onPlayerProfileChanged,
+  onRoomClosed,
 } = {}) {
+  let context;
   let playerId;
   let latestMatchId;
   let latestVersion = -1;
@@ -33,6 +35,19 @@ export function createPlayweftClient({
     onError?.(rpcError.message, rpcError.code ?? "RPC_ERROR", requestId);
   };
 
+  function reportReady(nextContext) {
+    context = nextContext;
+    playerId = context?.playerId;
+    onReady?.({
+      mode: context?.mode,
+      protocolVersion: context?.protocolVersion,
+      capabilities: Array.isArray(context?.capabilities) ? context.capabilities : [],
+      player: context?.player,
+      playerId,
+      phase: context?.phase,
+    });
+  }
+
   const rpc = createPlayweftRpcPeer({
     onNotification(method, params) {
       if (method === "platform.error") {
@@ -41,6 +56,23 @@ export function createPlayweftClient({
           error?.message ?? "Platform error",
           error?.code ?? "PLATFORM_ERROR",
         );
+        return;
+      }
+      if (method === "room.stateChanged") {
+        // The platform lobby manages seating. Initialize the match before its first snapshot.
+        if (context && params?.phase === "playing" && typeof params.selfId === "string"
+            && (context.mode !== "room" || context.playerId !== params.selfId)) {
+          reportReady({
+            ...context, mode: "room", phase: params.phase, playerId: params.selfId,
+            player: { ...context.player, id: params.selfId, isOwner: params.selfId === params.ownerId },
+          });
+        }
+        return;
+      }
+      if (method === "room.closed") {
+        latestMatchId = undefined;
+        latestVersion = -1;
+        onRoomClosed?.();
         return;
       }
       if (method === "platform.latency") {
@@ -115,21 +147,11 @@ export function createPlayweftClient({
     rpc.connect(nextPort);
     void rpc
       .call("game.initialize")
-      .then((context) => {
+      .then((nextContext) => {
         if (destroyed) return;
-        storageBridge.initialize(context);
-        onContext?.(context);
-        playerId = context?.playerId;
-        onReady?.({
-          mode: context?.mode,
-          protocolVersion: context?.protocolVersion,
-          capabilities: Array.isArray(context?.capabilities)
-            ? context.capabilities
-            : [],
-          player: context?.player,
-          playerId,
-          phase: context?.phase,
-        });
+        storageBridge.initialize(nextContext);
+        onContext?.(nextContext);
+        reportReady(nextContext);
       })
       .catch((error) => {
         storageBridge.fail(error);
@@ -185,7 +207,7 @@ export function createPlayweftClient({
       return rpc.call("navigator.clipboard.readText");
     },
     createRoom() {
-      return rpc.call("room.create");
+      return rpc.call("rooms.create", { lobby: "platform" });
     },
     getRoomPlayerProfile({ playerId, fields }) {
       return rpc.call("room.players.getProfile", { playerId, fields });

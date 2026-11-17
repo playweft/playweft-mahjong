@@ -43,7 +43,7 @@ export function createMahjongRoomEntry({
     setContext(context) {
       available =
         context?.mode === "solo" &&
-        context.capabilities?.includes("room.create") === true;
+        context.capabilities?.includes("rooms.create") === true;
       render();
     },
     destroy() {
