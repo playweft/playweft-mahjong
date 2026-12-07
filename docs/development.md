@@ -212,6 +212,13 @@ The lobby has a `立志戦` submenu with three independent save slots and a
 `修練戦` submenu for the existing East and South free matches. Menu contents
 fade out/in while the scene and timber frame stay fixed. Empty slots display
 only their number and “新游戏”; format details live in a collapsed rules guide.
+Entering the slot menu focuses the first slot. Up/Down moves between slots;
+Enter/Space opens one, and Delete/Backspace requests deletion of an occupied slot.
+Touch/pen holds request deletion after 550 ms; movement over 10 CSS pixels,
+scroll cancellation, or leaving the page cancels the hold. A completed hold
+suppresses its release click. Deletion uses the existing platform/native
+confirmation, awaits storage acknowledgement, and restores the slot's cached
+record if storage fails. Empty slots cannot be deleted.
 On WebGPU devices, opening career checks a separate AI resource package. Missing
 resources prompt “模块将占用约 xxx MB 的下载流量和本地存储空间，是否继续？”;
 cancelling stays in the current menu. The amount rounds missing uncompressed

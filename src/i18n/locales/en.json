@@ -137,6 +137,9 @@
   "career": {
     "newGame": "New game",
     "saveLabel": "Save {{slot}}, {{action}}",
+    "deleteHint": "Use Up/Down to select. Hold or press Delete to delete this save.",
+    "confirmDelete": "Delete save {{slot}}? All career progress will be permanently deleted. This cannot be undone.",
+    "deleteFailed": "Could not delete the save. Please try again.",
     "placement": "Placement",
     "placementProgress": "{{count}} / 3 matches completed",
     "leagueProgress": "Season {{season}} · {{count}} / 8 matches",

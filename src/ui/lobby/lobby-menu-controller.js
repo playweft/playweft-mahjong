@@ -1,10 +1,12 @@
 import { viewFor } from "../shared/component.js";
+import { t } from "../../i18n/index.js";
 
 // Coordinates navigation and persistence; the Lobby component owns its DOM.
 export function createMahjongLobbyMenu({
   document,
   window,
   careerStore,
+  confirm,
   startCareer,
   showError,
   prepareCareerResources = async () => true,
@@ -47,13 +49,15 @@ export function createMahjongLobbyMenu({
       void setup.querySelector(".setup-menu-paper").offsetWidth;
       view.update({ fading: false });
       if (animate) await pause(160);
-      if (focus)
-        setup
-          .querySelector(`[data-lobby-page="${next}"] button`)
-          ?.focus({ preventScroll: true });
     } finally {
       transitioning = false;
-      if (!destroyed) view.update({ transitioning: false, fading: false });
+      if (!destroyed) {
+        view.update({ transitioning: false, fading: false });
+        if (focus && page === next)
+          setup
+            .querySelector(next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
+            ?.focus({ preventScroll: true });
+      }
     }
   }
   function refresh() {
@@ -80,9 +84,27 @@ export function createMahjongLobbyMenu({
       refresh();
     }
   }
+  async function remove(slot) {
+    if (pending || transitioning || destroyed || page !== "career" || !careerStore.read(slot)) return;
+    const wasFocused = document.activeElement?.dataset.careerSlot === String(slot);
+    pending = true;
+    refresh();
+    try {
+      if (!await confirm(t("career.confirmDelete", { slot })) || destroyed) return;
+      await careerStore.remove(slot);
+    } catch (error) {
+      showError(error.message || t("career.deleteFailed"));
+    } finally {
+      pending = false;
+      refresh();
+      if (wasFocused && !destroyed && !setup.hidden && page === "career")
+        setup.querySelector(`[data-career-slot="${slot}"]`)?.focus({ preventScroll: true });
+    }
+  }
   view.update({
     onNavigate: navigate,
     onStart: start,
+    onDelete: remove,
     onCancelResourceDownload: cancelResourceDownload,
     onKeyDown(event) {
       if (event.key === "Escape" && page !== "home" && !pending) {
@@ -109,6 +131,7 @@ export function createMahjongLobbyMenu({
       view.update({
         onNavigate: undefined,
         onStart: undefined,
+        onDelete: undefined,
         onKeyDown: undefined,
         onCancelResourceDownload: undefined,
       });

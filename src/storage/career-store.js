@@ -21,6 +21,20 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
   }
   return {
     read, write,
+    async remove(slot) {
+      const slotKey = key(slot);
+      const previous = storage.getItem(slotKey);
+      if (previous === null) return;
+      storage.removeItem(slotKey);
+      try {
+        await storage.flush?.();
+      } catch (error) {
+        // Keep the save available if its deletion was not acknowledged.
+        storage.setItem(slotKey, previous);
+        throw error;
+      }
+      if (activeSlot === slot) { activeSlot = null; activePhase = null; }
+    },
     get activeSlot() { return activeSlot; },
     get isPlacementActive() { return activeSlot !== null && activePhase === "placement"; },
     activate(slot) {

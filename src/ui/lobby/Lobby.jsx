@@ -28,6 +28,7 @@ export class Lobby extends ViewComponent {
       roomBusy,
       onNavigate,
       onStart,
+      onDelete,
       onCreateRoom,
       onKeyDown,
       resourceDownload,
@@ -152,6 +153,7 @@ export class Lobby extends ViewComponent {
                     careers={careers}
                     pending={pending}
                     onStart={onStart}
+                    onDelete={onDelete}
                   />
                 </div>
                 <details class="career-guide">

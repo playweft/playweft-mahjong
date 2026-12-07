@@ -675,6 +675,7 @@ html:lang(ko) .setup-route-name {
 .career-slots { display: grid; gap: 12px; }
 .career-slot { display: grid; grid-template-columns: 28px minmax(0, 1fr) 16px; align-items: center; gap: 14px; min-height: 112px; padding: 16px; border: 1px solid #a98a5a; border-radius: 7px; background: #fff6e440; color: #51351f; text-align: left; transition: background 160ms ease, border-color 160ms ease; }
 .career-slot.is-empty { border-color: #a98a5a88; background: transparent; }
+.career-slot { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .career-slot-number { font-size: 23px; color: #8d7455; font-family: Georgia, serif; }
 .career-slot-info { display: flex; flex-direction: column; gap: 7px; }
 .career-slot strong { font-size: 26px; font-weight: 500; letter-spacing: .06em; }

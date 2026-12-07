@@ -79,6 +79,7 @@ export async function createMahjongApplication({
     onProgress: (resourceDownload) => viewFor(elements.setup).update({ resourceDownload }),
   });
   const lobbyMenu = createMahjongLobbyMenu({ document, window, careerStore,
+    confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
     startCareer: (slot) => enter((readyRuntime) => readyRuntime.startCareer(slot)),
     showError: (message) => transientNotice.show(message),
     prepareCareerResources: () => careerResources.prepare(),

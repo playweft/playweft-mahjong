@@ -137,6 +137,9 @@
   "career": {
     "newGame": "はじめから",
     "saveLabel": "セーブ {{slot}}、{{action}}",
+    "deleteHint": "上下キーで選択。長押しまたはDeleteキーで削除。",
+    "confirmDelete": "セーブ {{slot}} を削除しますか？すべての進行状況が失われ、元に戻せません。",
+    "deleteFailed": "セーブを削除できませんでした。もう一度お試しください。",
     "placement": "段位認定戦",
     "placementProgress": "{{count}} / 3 戦終了",
     "leagueProgress": "第{{season}}期 · {{count}} / 8 戦",

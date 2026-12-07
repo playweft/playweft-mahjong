@@ -137,6 +137,9 @@
   "career": {
     "newGame": "新游戏",
     "saveLabel": "存档 {{slot}}，{{action}}",
+    "deleteHint": "上下键选择，长按或按 Delete 删除存档",
+    "confirmDelete": "删除存档 {{slot}}？所有生涯进度将永久删除，无法恢复。",
+    "deleteFailed": "存档删除失败，请重试。",
     "placement": "定段赛",
     "placementProgress": "已完成 {{count}} / 3 场",
     "leagueProgress": "第 {{season}} 期 · {{count}} / 8 场",
