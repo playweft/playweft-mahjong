@@ -18,12 +18,12 @@ async function review(scores, action = { type: "discard", tileId: 1 }, overrides
   { available: true, evaluate: async () => ({ scores }) }, action, "human", { ...state, ...overrides });
 }
 
-test("quality uses value loss with a near-optimal tolerance, independent of score offsets", async () => {
+test("quality uses value loss without a tolerance, independent of score offsets", async () => {
   const equal = await review([0, 0.001]);
-  assert.equal(equal.review.quality, 100);
+  assert.equal(equal.review.quality, 98);
   assert.equal(equal.agreed, false, "exact agreement remains distinct from decision quality");
   const bad = await review([0, 0.012]);
-  assert.equal(bad.review.quality, 61);
+  assert.equal(bad.review.quality, 92);
   assert.equal(bad.review.major, true);
   assert.equal(bad.review.policy, PRISM_REVIEW_MODEL);
   assert.equal((await review([10, 10.012])).review.quality, bad.review.quality);
@@ -39,15 +39,19 @@ test("riichi and dama share one candidate evaluation and physical copies do not 
   assert.equal(await review([0, 0], { type: "discard", tileId: 1 }, {}, [discard(1), discard(3)]), null);
 });
 
-test("obvious passes and wins cannot inflate quality, but declining a valuable call or ron is evaluated", async () => {
+test("obvious passes and wins retain Bayesian evidence without inflating legacy quality", async () => {
   const claimState = { phase: "claiming", claimants: [{ playerId: "human", options: [{ kind: "pon", tileIds: [1, 2] }] }] };
   const options = [{ action: { type: "pass" }, wire: { type: "pass" } },
     { action: { type: "claim", option: 1 }, wire: { type: "pon" } }];
-  assert.equal(await review([0, -.1], { type: "pass" }, claimState, options), null);
+  const pass = await review([0, -.1], { type: "pass" }, claimState, options);
+  assert.equal(pass.eligible, undefined);
+  assert.deepEqual(pass.skillObservation, { losses: [0, .1], selected: 0 });
   assert.equal((await review([0, .02], { type: "pass" }, claimState, options)).review.major, true);
   const ron = { ...claimState, claimants: [{ playerId: "human", options: [{ kind: "ron", tileIds: {} }] }] };
   options[1].wire.type = "ron";
-  assert.equal(await review([0, .02], options[1].action, ron, options), null);
+  const win = await review([0, .02], options[1].action, ron, options);
+  assert.equal(win.eligible, undefined);
+  assert.deepEqual(win.skillObservation, { losses: [.02, 0], selected: 1 });
   assert.equal((await review([0, .02], { type: "pass" }, ron, options)).review.major, true);
 });
 

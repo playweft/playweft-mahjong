@@ -206,6 +206,26 @@ locally, the game displays the built-in theme and preserves the preference.
 Deleting a theme removes its files and preferences; deleting the selected theme
 also selects the built-in default. Theme files are not platform or cloud saves.
 
+## Replay AI analysis
+
+The left-side AI analysis toggle reuses career's resource preparation,
+confirmation and modal download ring. Its download dialog is portalled outside
+the hidden lobby so it also works during replay. No model loads before consent.
+Analysis reads the canonical actor from the rules worker and sends only their
+public Prism request and own tiles to a separate inference worker. Revealing
+opponent hands changes presentation only. GPU startup never occupies the rules
+worker's playback queue. Fast seeks coalesce, stale results are discarded, and
+turn changes/off/exit clear the tile badges.
+
+Badges compare ordinary legal discards with the best ordinary discard, using
+the same loss-to-quality mapping as placement review. Zero loss is 100;
+positive losses are rounded and capped at 99. There is no subtracted tolerance
+or conversion to probabilities. Identical hand copies share their value; red
+fives and tsumogiri stay distinct. Illegal discards show a dash. Badges attach
+to the actual 3D tile, follow its animations and use the existing feedback pass.
+Analysis sessions and badge textures are released when analysis is turned off
+or replay exits. Stored historical placement reviews are not recalculated.
+
 ## Mahjong career progress
 
 The lobby has a `立志戦` submenu with three independent save slots and a
@@ -329,9 +349,14 @@ failure or review timeout counts as unavailable rather than an incorrect choice.
 On WebGPU, `prism-review.js` evaluates all candidates together, including riichi
 and dama. Loss is `max(scores) - selectedScore` in the model's
 `[2/3, 1/3, 0, -1]` placement utility. It is not this game's raw match pt.
-The provisional quality mapping is
-`round(100 * exp(-max(0, loss - 0.002) / 0.02))`; loss >=0.01 is a major mistake.
-Near-equal alternatives lose no quality, and exact action agreement remains a
+The quality mapping uses square-root interpolation:
+`round(100 * (1 - sqrt(clamp(loss, 0, 5/3) / (5/3))))`, with 100 reserved for
+zero loss and all positive loss capped at 99 after rounding. Loss of 5/3 or
+greater scores zero. The 5/3 anchor is the ideal placement-utility span, not a
+bound enforced on network predictions. The square root gives ordinary discard
+differences more visible separation than linear interpolation on this span.
+The existing loss >=0.01 major-mistake threshold is unchanged.
+No loss tolerance is subtracted. Exact action agreement remains a
 separate diagnostic. Forced/equivalent-only menus, near-optimal passes, and
 near-optimal accepted wins supply no positive credit. Declining a useful call
 or win can still contribute a loss. Reviews reconstruct fresh encoder contexts

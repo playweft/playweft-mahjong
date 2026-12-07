@@ -1,0 +1,1539 @@
+{
+  "experiment": "Prism-only Bayesian precision mixture; Lua is the evaluated target",
+  "status": "Exploratory estimator evaluation; subsequent career content-score integration is documented in docs/prism-skill.md; no human-rank calibration",
+  "protocol": {
+    "actualGames": 12,
+    "seatsPerGame": 4,
+    "decisions": 8001,
+    "predefinedPositions": false,
+    "referencePlayerPolicy": false,
+    "fittingData": "Prism candidate losses and observed target actions only",
+    "priorCenter": 90,
+    "priorStrength": 12,
+    "valueUnit": 0.01,
+    "validation": "four folds of three complete games, all four seats together",
+    "grouping": "16 groups of three games for one seat",
+    "independentUncertaintyUnit": "whole shuffled game"
+  },
+  "provenance": {
+    "observationDigest": "863134a0392302ca71442d4ed650df3f1e2f77e0483b1f6bc09771e3d8026b43",
+    "originalMeasurementSha256": "e540ea5695c18e426ce4f54762fa4a04149f3ec3086fbcbd3b52d41b8e767ba3",
+    "archiveRawSha256": "2370084f1d276711d6152d4abe85bef492d8c9bf3b08b3fc757604ef3dc11404",
+    "archiveGzipSha256": "d93dcbf9af46fdcd89984a9c90de46983b49ce94ae12dde653ed0c681f570a2e",
+    "originalJudgmentHashes": {
+      "src/game/rules/game.lua": "2029f8dce3314faa47953e945132a4cafb99084b8fde625d28f95ee0f250b471",
+      "src/runtime/prism-webgpu.js": "d68448fb6fc98d2b83b11b66e61c6245c8e97a492c3e6bdf8b72f367f1f7e721",
+      "src/runtime/prism-lua-bridge.js": "c1ecf6f3ccb9b3b973f15e412daacc734db7ed313fd180a397e515f74397e9a6",
+      "public/ai/prism-v760/weights.bin": "cbdeca1ffd3ccf06c94dc45aeb03eeb79410d02e322a3a81b5551a356d6607e4"
+    },
+    "judgmentHashesStillMatch": true,
+    "note": "Old quality labels were removed. The old review curve source differs from current code; it does not affect these retained candidate losses, choices, engine or model.",
+    "implementationHashesAtEvaluation": {
+      "src/game/career/prism-skill.js": "8a487765942b0b1122e1f82ffb7b627142f4b85d14051c0726f93985c3bf3a2b",
+      "build/prism/estimate_skill.mjs": "5a6d0163c6bd211db62cf36f51eefeac17f98a779d40546ac9b827a1abf1430e",
+      "build/prism/measure_skill.mjs": "eda9a137cf9183abaa8b0059eb027abda5b241ffbeec25e117dc3fcfc8f2662a"
+    }
+  },
+  "pooledPosterior": {
+    "version": "prism-precision-mixture-v1",
+    "config": {
+      "centerScore": 90,
+      "priorStrength": 12,
+      "valueUnit": 0.01,
+      "resolution": 33
+    },
+    "observations": 8001,
+    "informativeDecisions": 8001,
+    "score": {
+      "mean": 85.45696972982259,
+      "interval95": [
+        84.24942560905126,
+        86.6199109011963
+      ]
+    },
+    "diagnostics": {
+      "splitRhat": 1.0067068612269536,
+      "effectiveSamples": 1753.2155938692003,
+      "converged": true,
+      "meanMonteCarloSE": 0.014511965639877276
+    },
+    "weights": [
+      8.993038106736687e-05,
+      0.0004430186213214236,
+      0.0013222616655219751,
+      0.0027172752055275454,
+      0.005899679216261478,
+      0.009798122879187032,
+      0.012667176899642588,
+      0.013249271856907158,
+      0.010645612162503567,
+      0.005677850577649477,
+      0.0011219015039459557,
+      0.0007745880361345168,
+      0.002709795081591205,
+      0.007345246376279691,
+      0.014744483423879677,
+      0.02029219152840391,
+      0.020258490834475146,
+      0.01589882391300562,
+      0.012483979481355753,
+      0.012346625757610828,
+      0.013022294668883676,
+      0.014909475059446384,
+      0.01896849202376838,
+      0.024285262750597943,
+      0.02946425394293334,
+      0.03524379886100201,
+      0.04215269281887364,
+      0.0448781667546192,
+      0.04557428483044443,
+      0.04429262254840641,
+      0.022798303865842952,
+      0.013389550584966457,
+      0.017049295588250073,
+      0.00593742128699142,
+      0.007009445077150738,
+      0.003570719787442169,
+      0.0022822547995997606,
+      0.001068240139194018,
+      0.00205683619106874,
+      0.03545742233950733,
+      0.12229193906922563,
+      0.15870966555332539,
+      0.09278717585474364,
+      0.02613260137342946,
+      0.005134971159094188,
+      0.0008761400363723223,
+      0.00017034763254769592,
+      1.7807661681404828e-20,
+      6.898631733016091e-122,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sampler": {
+      "chains": 4,
+      "warmup": 4000,
+      "draws": 16000,
+      "thin": 2,
+      "seed": 20261207,
+      "relocationMoves": 6,
+      "relocationProposal": "symmetric-local-global"
+    }
+  },
+  "threeGameGroups": [
+    {
+      "first": 0,
+      "seat": 0,
+      "n": 488,
+      "score": {
+        "mean": 87.65440741040102,
+        "interval95": [
+          83.83122494060362,
+          90.96163942461035
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0002217605355688,
+        "effectiveSamples": 8158.344529359886,
+        "converged": true
+      }
+    },
+    {
+      "first": 0,
+      "seat": 1,
+      "n": 477,
+      "score": {
+        "mean": 87.20840922348984,
+        "interval95": [
+          83.22961307244293,
+          90.62805550231677
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0002445749140074,
+        "effectiveSamples": 9176.950230406692,
+        "converged": true
+      }
+    },
+    {
+      "first": 0,
+      "seat": 2,
+      "n": 495,
+      "score": {
+        "mean": 90.53386938132165,
+        "interval95": [
+          86.93361362994345,
+          93.57043577160772
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.000414944540778,
+        "effectiveSamples": 8361.61326688295,
+        "converged": true
+      }
+    },
+    {
+      "first": 0,
+      "seat": 3,
+      "n": 466,
+      "score": {
+        "mean": 83.84168831389373,
+        "interval95": [
+          79.55087996554991,
+          87.67216884528729
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0000349098940198,
+        "effectiveSamples": 12021.84970034398,
+        "converged": true
+      }
+    },
+    {
+      "first": 3,
+      "seat": 0,
+      "n": 537,
+      "score": {
+        "mean": 86.78375306049202,
+        "interval95": [
+          83.00430668220133,
+          90.09782360321849
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0000843950387905,
+        "effectiveSamples": 6894.76917725208,
+        "converged": true
+      }
+    },
+    {
+      "first": 3,
+      "seat": 1,
+      "n": 484,
+      "score": {
+        "mean": 87.10526429943933,
+        "interval95": [
+          83.17926184843749,
+          90.45743754378545
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0003687022252472,
+        "effectiveSamples": 8908.629277032742,
+        "converged": true
+      }
+    },
+    {
+      "first": 3,
+      "seat": 2,
+      "n": 501,
+      "score": {
+        "mean": 84.90903515909413,
+        "interval95": [
+          80.73840664661411,
+          88.64174643836189
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0001759713675937,
+        "effectiveSamples": 7410.796267140844,
+        "converged": true
+      }
+    },
+    {
+      "first": 3,
+      "seat": 3,
+      "n": 538,
+      "score": {
+        "mean": 88.63366632894902,
+        "interval95": [
+          85.14173356779523,
+          91.68085428694886
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0006474341142644,
+        "effectiveSamples": 8533.388929424384,
+        "converged": true
+      }
+    },
+    {
+      "first": 6,
+      "seat": 0,
+      "n": 447,
+      "score": {
+        "mean": 90.96974312059896,
+        "interval95": [
+          87.57642400828927,
+          93.78857038341178
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 0.9999742242866351,
+        "effectiveSamples": 7823.177124680834,
+        "converged": true
+      }
+    },
+    {
+      "first": 6,
+      "seat": 1,
+      "n": 447,
+      "score": {
+        "mean": 87.6322552188167,
+        "interval95": [
+          83.48688638127079,
+          91.15018785409983
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0004819558251312,
+        "effectiveSamples": 7839.341636711053,
+        "converged": true
+      }
+    },
+    {
+      "first": 6,
+      "seat": 2,
+      "n": 463,
+      "score": {
+        "mean": 88.85686144760083,
+        "interval95": [
+          84.93290417161285,
+          92.18244585937052
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.000506081202105,
+        "effectiveSamples": 8277.357258759223,
+        "converged": true
+      }
+    },
+    {
+      "first": 6,
+      "seat": 3,
+      "n": 431,
+      "score": {
+        "mean": 89.43377307245021,
+        "interval95": [
+          85.55183577764922,
+          92.71008768101855
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.000127559664686,
+        "effectiveSamples": 7680.639204552566,
+        "converged": true
+      }
+    },
+    {
+      "first": 9,
+      "seat": 0,
+      "n": 527,
+      "score": {
+        "mean": 83.64468827534996,
+        "interval95": [
+          79.47008272759632,
+          87.38738744291776
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0005798700589859,
+        "effectiveSamples": 7537.539974713332,
+        "converged": true
+      }
+    },
+    {
+      "first": 9,
+      "seat": 1,
+      "n": 536,
+      "score": {
+        "mean": 86.27682414245265,
+        "interval95": [
+          81.94557103629077,
+          90.03871893065202
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0005773993813654,
+        "effectiveSamples": 7712.655408506399,
+        "converged": true
+      }
+    },
+    {
+      "first": 9,
+      "seat": 2,
+      "n": 600,
+      "score": {
+        "mean": 85.14774086765351,
+        "interval95": [
+          81.26767854846395,
+          88.57004995531082
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0019445677486611,
+        "effectiveSamples": 6136.113453690594,
+        "converged": true
+      }
+    },
+    {
+      "first": 9,
+      "seat": 3,
+      "n": 564,
+      "score": {
+        "mean": 86.7965036585484,
+        "interval95": [
+          83.09867672182297,
+          90.05927004248906
+        ]
+      },
+      "diagnostics": {
+        "splitRhat": 1.0005267314708417,
+        "effectiveSamples": 7361.736862733504,
+        "converged": true
+      }
+    }
+  ],
+  "threeGameSummary": {
+    "mean": 87.2142801862845,
+    "range": [
+      83.64468827534996,
+      90.96974312059896
+    ],
+    "meanIntervalWidth": 7.291111239926434,
+    "allConverged": true,
+    "note": "Each group starts from its own prior; group means should not be averaged as an alternative pooled estimate."
+  },
+  "wholeGameJackknife": {
+    "fullPoint": 85.50578318887365,
+    "leaveOneGameOut": [
+      85.58011781738945,
+      85.65919067453015,
+      85.38115106624124,
+      85.56706594910845,
+      85.88060809884341,
+      85.16327944015624,
+      85.51047487711796,
+      85.19345095516687,
+      85.44787003476765,
+      85.94203098045861,
+      85.8440510084041,
+      85.29634505856964
+    ],
+    "clusterUncertainty": {
+      "standardError": 0.8250533472876368,
+      "interval95": [
+        83.68985314729377,
+        87.32171323045353
+      ],
+      "interpretation": "Whole-game jackknife sampling interval, not a posterior credible interval or uncertainty about Prism correctness"
+    }
+  },
+  "predictiveValidation": {
+    "version": "prism-precision-mixture-v1",
+    "mode": "validate",
+    "config": {
+      "centerScore": 90,
+      "priorStrength": 12,
+      "valueUnit": 0.01,
+      "resolution": 33
+    },
+    "inputSha256": "e540ea5695c18e426ce4f54762fa4a04149f3ec3086fbcbd3b52d41b8e767ba3",
+    "games": 12,
+    "observations": 8001,
+    "protocol": "Only observed Prism menus and choices. No reference-player policy or calibration position bank. Whole games, including all seats, stay in the same validation block.",
+    "inference": "posterior predictive",
+    "mixture": {
+      "n": 8001,
+      "nll": 1.2213386209186008,
+      "brier": 0.5598427553807223,
+      "predictedBest": 0.5986396514931934,
+      "observedBest": 0.5721784776902887,
+      "bestECE": 0.06116140987543411,
+      "bins": [
+        {
+          "n": 22,
+          "predicted": 0.09386545819496094,
+          "observed": 0.13636363636363635
+        },
+        {
+          "n": 538,
+          "predicted": 0.15756939314433505,
+          "observed": 0.24349442379182157
+        },
+        {
+          "n": 844,
+          "predicted": 0.25085380809329666,
+          "observed": 0.33886255924170616
+        },
+        {
+          "n": 879,
+          "predicted": 0.34997010007867313,
+          "observed": 0.36973833902161546
+        },
+        {
+          "n": 901,
+          "predicted": 0.4500151064441092,
+          "observed": 0.43507214206437295
+        },
+        {
+          "n": 792,
+          "predicted": 0.5486839829356962,
+          "observed": 0.47095959595959597
+        },
+        {
+          "n": 822,
+          "predicted": 0.6500533563832601,
+          "observed": 0.5547445255474452
+        },
+        {
+          "n": 783,
+          "predicted": 0.7513776314140604,
+          "observed": 0.6219667943805874
+        },
+        {
+          "n": 829,
+          "predicted": 0.8520759852528528,
+          "observed": 0.773220747889023
+        },
+        {
+          "n": 1591,
+          "predicted": 0.9518977275267805,
+          "observed": 0.9327467001885607
+        }
+      ],
+      "games": {
+        "0": {
+          "n": 694,
+          "nll": 816.2289108751189
+        },
+        "1": {
+          "n": 644,
+          "nll": 807.156761324968
+        },
+        "2": {
+          "n": 588,
+          "nll": 654.3740722964197
+        },
+        "3": {
+          "n": 569,
+          "nll": 671.5904303435922
+        },
+        "4": {
+          "n": 567,
+          "nll": 729.4045596271703
+        },
+        "5": {
+          "n": 924,
+          "nll": 1079.5580761642686
+        },
+        "6": {
+          "n": 624,
+          "nll": 772.2331295177838
+        },
+        "7": {
+          "n": 412,
+          "nll": 489.7722627314367
+        },
+        "8": {
+          "n": 752,
+          "nll": 983.6705246455555
+        },
+        "9": {
+          "n": 915,
+          "nll": 1178.3220152848482
+        },
+        "10": {
+          "n": 636,
+          "nll": 762.3706939027585
+        },
+        "11": {
+          "n": 676,
+          "nll": 827.2488692558004
+        }
+      }
+    },
+    "baseline": {
+      "n": 8001,
+      "nll": 1.2443942130671624,
+      "brier": 0.562889020587143,
+      "predictedBest": 0.5718055844039586,
+      "observedBest": 0.5721784776902887,
+      "bestECE": 0.06768956241694066,
+      "bins": [
+        {
+          "n": 49,
+          "predicted": 0.0930731952738915,
+          "observed": 0.10204081632653061
+        },
+        {
+          "n": 849,
+          "predicted": 0.15519378178614784,
+          "observed": 0.2767962308598351
+        },
+        {
+          "n": 959,
+          "predicted": 0.25024298239879655,
+          "observed": 0.3555787278415016
+        },
+        {
+          "n": 918,
+          "predicted": 0.3482650131331779,
+          "observed": 0.4074074074074074
+        },
+        {
+          "n": 861,
+          "predicted": 0.44797414225029425,
+          "observed": 0.4634146341463415
+        },
+        {
+          "n": 676,
+          "predicted": 0.5481392178788261,
+          "observed": 0.492603550295858
+        },
+        {
+          "n": 557,
+          "predicted": 0.6453031059105098,
+          "observed": 0.5691202872531418
+        },
+        {
+          "n": 515,
+          "predicted": 0.7499883131462448,
+          "observed": 0.6135922330097088
+        },
+        {
+          "n": 924,
+          "predicted": 0.8649632146233546,
+          "observed": 0.7445887445887446
+        },
+        {
+          "n": 1693,
+          "predicted": 0.9319872427622403,
+          "observed": 0.9273479031305375
+        }
+      ],
+      "games": {
+        "0": {
+          "n": 694,
+          "nll": 831.3532729565483
+        },
+        "1": {
+          "n": 644,
+          "nll": 810.0060517987761
+        },
+        "2": {
+          "n": 588,
+          "nll": 669.2748826531631
+        },
+        "3": {
+          "n": 569,
+          "nll": 677.4708292004849
+        },
+        "4": {
+          "n": 567,
+          "nll": 742.9379417128035
+        },
+        "5": {
+          "n": 924,
+          "nll": 1097.6928191266545
+        },
+        "6": {
+          "n": 624,
+          "nll": 787.7270434499143
+        },
+        "7": {
+          "n": 412,
+          "nll": 499.50585599541205
+        },
+        "8": {
+          "n": 752,
+          "nll": 1008.4666439340402
+        },
+        "9": {
+          "n": 915,
+          "nll": 1200.3573734291663
+        },
+        "10": {
+          "n": 636,
+          "nll": 785.1063425923746
+        },
+        "11": {
+          "n": 676,
+          "nll": 846.4990419010396
+        }
+      }
+    },
+    "folds": [
+      {
+        "fold": 0,
+        "trainGames": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "testGames": [
+          0,
+          1,
+          2
+        ],
+        "mixture": {
+          "n": 1926,
+          "nll": 1.1826374582017183,
+          "brier": 0.5390910684506341,
+          "predictedBest": 0.6101323515159762,
+          "observedBest": 0.5856697819314641,
+          "bestECE": 0.04858468611501475,
+          "bins": [
+            {
+              "n": 7,
+              "predicted": 0.0909221315563012,
+              "observed": 0.14285714285714285
+            },
+            {
+              "n": 98,
+              "predicted": 0.16235576703650484,
+              "observed": 0.21428571428571427
+            },
+            {
+              "n": 194,
+              "predicted": 0.2525285517039093,
+              "observed": 0.27319587628865977
+            },
+            {
+              "n": 241,
+              "predicted": 0.3504805583761089,
+              "observed": 0.33195020746887965
+            },
+            {
+              "n": 209,
+              "predicted": 0.45087340985692004,
+              "observed": 0.5167464114832536
+            },
+            {
+              "n": 183,
+              "predicted": 0.5474485538113016,
+              "observed": 0.4918032786885246
+            },
+            {
+              "n": 198,
+              "predicted": 0.648223007842003,
+              "observed": 0.5656565656565656
+            },
+            {
+              "n": 192,
+              "predicted": 0.7492314691995053,
+              "observed": 0.6875
+            },
+            {
+              "n": 187,
+              "predicted": 0.8556074707983133,
+              "observed": 0.7967914438502673
+            },
+            {
+              "n": 417,
+              "predicted": 0.9556268888350792,
+              "observed": 0.9160671462829736
+            }
+          ],
+          "games": {
+            "0": {
+              "n": 694,
+              "nll": 816.2289108751189
+            },
+            "1": {
+              "n": 644,
+              "nll": 807.156761324968
+            },
+            "2": {
+              "n": 588,
+              "nll": 654.3740722964197
+            }
+          }
+        },
+        "baseline": {
+          "n": 1926,
+          "nll": 1.1997062343761604,
+          "brier": 0.5423118124338465,
+          "predictedBest": 0.5785843806948427,
+          "observedBest": 0.5856697819314641,
+          "bestECE": 0.056348021911072466,
+          "bins": [
+            {
+              "n": 11,
+              "predicted": 0.08873585412707458,
+              "observed": 0.09090909090909091
+            },
+            {
+              "n": 172,
+              "predicted": 0.15645203051630122,
+              "observed": 0.2441860465116279
+            },
+            {
+              "n": 255,
+              "predicted": 0.2519814006816488,
+              "observed": 0.30196078431372547
+            },
+            {
+              "n": 235,
+              "predicted": 0.3456055798536086,
+              "observed": 0.43829787234042555
+            },
+            {
+              "n": 194,
+              "predicted": 0.4461608320884074,
+              "observed": 0.5051546391752577
+            },
+            {
+              "n": 160,
+              "predicted": 0.5506374293371891,
+              "observed": 0.51875
+            },
+            {
+              "n": 135,
+              "predicted": 0.6450797322736564,
+              "observed": 0.5925925925925926
+            },
+            {
+              "n": 110,
+              "predicted": 0.7514332860510541,
+              "observed": 0.7363636363636363
+            },
+            {
+              "n": 175,
+              "predicted": 0.8616123609264207,
+              "observed": 0.72
+            },
+            {
+              "n": 479,
+              "predicted": 0.9307146691667292,
+              "observed": 0.9123173277661796
+            }
+          ],
+          "games": {
+            "0": {
+              "n": 694,
+              "nll": 831.3532729565483
+            },
+            "1": {
+              "n": 644,
+              "nll": 810.0060517987761
+            },
+            "2": {
+              "n": 588,
+              "nll": 669.2748826531631
+            }
+          }
+        },
+        "samplerDiagnostics": {
+          "splitRhat": 1.0013103587912449,
+          "effectiveSamples": 3222.1950570733534,
+          "converged": true
+        }
+      },
+      {
+        "fold": 1,
+        "trainGames": [
+          0,
+          1,
+          2,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "testGames": [
+          3,
+          4,
+          5
+        ],
+        "mixture": {
+          "n": 2060,
+          "nll": 1.204151973851957,
+          "brier": 0.5694957833518298,
+          "predictedBest": 0.6223014415211282,
+          "observedBest": 0.5572815533980583,
+          "bestECE": 0.07735647462872115,
+          "bins": [
+            {
+              "n": 0,
+              "predicted": null,
+              "observed": null
+            },
+            {
+              "n": 71,
+              "predicted": 0.16754520030182665,
+              "observed": 0.19718309859154928
+            },
+            {
+              "n": 194,
+              "predicted": 0.2546268385450961,
+              "observed": 0.30927835051546393
+            },
+            {
+              "n": 240,
+              "predicted": 0.3518424097252983,
+              "observed": 0.3333333333333333
+            },
+            {
+              "n": 239,
+              "predicted": 0.4518945414701139,
+              "observed": 0.39330543933054396
+            },
+            {
+              "n": 224,
+              "predicted": 0.5475339856893956,
+              "observed": 0.45982142857142855
+            },
+            {
+              "n": 223,
+              "predicted": 0.6499059099840316,
+              "observed": 0.5022421524663677
+            },
+            {
+              "n": 229,
+              "predicted": 0.753338361570546,
+              "observed": 0.5938864628820961
+            },
+            {
+              "n": 209,
+              "predicted": 0.8519246932771314,
+              "observed": 0.722488038277512
+            },
+            {
+              "n": 431,
+              "predicted": 0.9514136971542365,
+              "observed": 0.9234338747099768
+            }
+          ],
+          "games": {
+            "3": {
+              "n": 569,
+              "nll": 671.5904303435922
+            },
+            "4": {
+              "n": 567,
+              "nll": 729.4045596271703
+            },
+            "5": {
+              "n": 924,
+              "nll": 1079.5580761642686
+            }
+          }
+        },
+        "baseline": {
+          "n": 2060,
+          "nll": 1.2223794126407515,
+          "brier": 0.5688489304657804,
+          "predictedBest": 0.5945499304415076,
+          "observedBest": 0.5572815533980583,
+          "bestECE": 0.07337581674963518,
+          "bins": [
+            {
+              "n": 1,
+              "predicted": 0.09983785486588848,
+              "observed": 0
+            },
+            {
+              "n": 145,
+              "predicted": 0.16307022844406358,
+              "observed": 0.2413793103448276
+            },
+            {
+              "n": 240,
+              "predicted": 0.2533980437630829,
+              "observed": 0.30416666666666664
+            },
+            {
+              "n": 251,
+              "predicted": 0.3480024839645382,
+              "observed": 0.40239043824701193
+            },
+            {
+              "n": 250,
+              "predicted": 0.44849503878043634,
+              "observed": 0.428
+            },
+            {
+              "n": 174,
+              "predicted": 0.5489813852438504,
+              "observed": 0.4482758620689655
+            },
+            {
+              "n": 143,
+              "predicted": 0.6443269218099561,
+              "observed": 0.5244755244755245
+            },
+            {
+              "n": 149,
+              "predicted": 0.751690365149169,
+              "observed": 0.5436241610738255
+            },
+            {
+              "n": 306,
+              "predicted": 0.8711346181517095,
+              "observed": 0.7581699346405228
+            },
+            {
+              "n": 401,
+              "predicted": 0.9339385377655829,
+              "observed": 0.912718204488778
+            }
+          ],
+          "games": {
+            "3": {
+              "n": 569,
+              "nll": 677.4708292004849
+            },
+            "4": {
+              "n": 567,
+              "nll": 742.9379417128035
+            },
+            "5": {
+              "n": 924,
+              "nll": 1097.6928191266545
+            }
+          }
+        },
+        "samplerDiagnostics": {
+          "splitRhat": 1.0067318674054764,
+          "effectiveSamples": 1384.958121039416,
+          "converged": true
+        }
+      },
+      {
+        "fold": 2,
+        "trainGames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          9,
+          10,
+          11
+        ],
+        "testGames": [
+          6,
+          7,
+          8
+        ],
+        "mixture": {
+          "n": 1788,
+          "nll": 1.2559708707465187,
+          "brier": 0.5750010839347782,
+          "predictedBest": 0.5659346938609263,
+          "observedBest": 0.5536912751677853,
+          "bestECE": 0.06799120582157923,
+          "bins": [
+            {
+              "n": 9,
+              "predicted": 0.09397385357283133,
+              "observed": 0.2222222222222222
+            },
+            {
+              "n": 154,
+              "predicted": 0.15791841691264413,
+              "observed": 0.18181818181818182
+            },
+            {
+              "n": 229,
+              "predicted": 0.24579837483255498,
+              "observed": 0.38427947598253276
+            },
+            {
+              "n": 200,
+              "predicted": 0.3510453595911939,
+              "observed": 0.385
+            },
+            {
+              "n": 208,
+              "predicted": 0.4464713680768073,
+              "observed": 0.42788461538461536
+            },
+            {
+              "n": 169,
+              "predicted": 0.5508345788328968,
+              "observed": 0.47337278106508873
+            },
+            {
+              "n": 196,
+              "predicted": 0.6509941208578863,
+              "observed": 0.5561224489795918
+            },
+            {
+              "n": 142,
+              "predicted": 0.7515383129608865,
+              "observed": 0.6056338028169014
+            },
+            {
+              "n": 173,
+              "predicted": 0.8523663456926804,
+              "observed": 0.7630057803468208
+            },
+            {
+              "n": 308,
+              "predicted": 0.9496733041090277,
+              "observed": 0.9707792207792207
+            }
+          ],
+          "games": {
+            "6": {
+              "n": 624,
+              "nll": 772.2331295177838
+            },
+            "7": {
+              "n": 412,
+              "nll": 489.7722627314367
+            },
+            "8": {
+              "n": 752,
+              "nll": 983.6705246455555
+            }
+          }
+        },
+        "baseline": {
+          "n": 1788,
+          "nll": 1.2839482904806312,
+          "brier": 0.5795779031497,
+          "predictedBest": 0.5363742359006434,
+          "observedBest": 0.5536912751677853,
+          "bestECE": 0.0842408870337049,
+          "bins": [
+            {
+              "n": 18,
+              "predicted": 0.09221539988310817,
+              "observed": 0.16666666666666666
+            },
+            {
+              "n": 257,
+              "predicted": 0.1553567930018572,
+              "observed": 0.25680933852140075
+            },
+            {
+              "n": 231,
+              "predicted": 0.24586226658527588,
+              "observed": 0.42424242424242425
+            },
+            {
+              "n": 214,
+              "predicted": 0.34909108331429745,
+              "observed": 0.35514018691588783
+            },
+            {
+              "n": 171,
+              "predicted": 0.4456001264421684,
+              "observed": 0.5146198830409356
+            },
+            {
+              "n": 156,
+              "predicted": 0.5462336653097315,
+              "observed": 0.44871794871794873
+            },
+            {
+              "n": 122,
+              "predicted": 0.6456690014870688,
+              "observed": 0.5901639344262295
+            },
+            {
+              "n": 100,
+              "predicted": 0.7515165114607667,
+              "observed": 0.64
+            },
+            {
+              "n": 212,
+              "predicted": 0.8664820697523136,
+              "observed": 0.7405660377358491
+            },
+            {
+              "n": 307,
+              "predicted": 0.9346037259140094,
+              "observed": 0.9641693811074918
+            }
+          ],
+          "games": {
+            "6": {
+              "n": 624,
+              "nll": 787.7270434499143
+            },
+            "7": {
+              "n": 412,
+              "nll": 499.50585599541205
+            },
+            "8": {
+              "n": 752,
+              "nll": 1008.4666439340402
+            }
+          }
+        },
+        "samplerDiagnostics": {
+          "splitRhat": 1.0039275396868486,
+          "effectiveSamples": 1734.8565707031264,
+          "converged": true
+        }
+      },
+      {
+        "fold": 3,
+        "trainGames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "testGames": [
+          9,
+          10,
+          11
+        ],
+        "mixture": {
+          "n": 2227,
+          "nll": 1.2429014721344425,
+          "brier": 0.5566902721980561,
+          "predictedBest": 0.5930708309027357,
+          "observedBest": 0.5891333632689717,
+          "bestECE": 0.07829973386629299,
+          "bins": [
+            {
+              "n": 6,
+              "predicted": 0.09713674620659167,
+              "observed": 0
+            },
+            {
+              "n": 215,
+              "predicted": 0.15184336240045526,
+              "observed": 0.31627906976744186
+            },
+            {
+              "n": 227,
+              "predicted": 0.25129797570828194,
+              "observed": 0.3744493392070485
+            },
+            {
+              "n": 198,
+              "predicted": 0.3459931977181867,
+              "observed": 0.4444444444444444
+            },
+            {
+              "n": 245,
+              "predicted": 0.45045807459066556,
+              "observed": 0.4122448979591837
+            },
+            {
+              "n": 216,
+              "predicted": 0.5492406135204586,
+              "observed": 0.46296296296296297
+            },
+            {
+              "n": 205,
+              "predicted": 0.6510821355109184,
+              "observed": 0.6
+            },
+            {
+              "n": 220,
+              "predicted": 0.7511059912309227,
+              "observed": 0.6045454545454545
+            },
+            {
+              "n": 260,
+              "predicted": 0.8494644462906781,
+              "observed": 0.8038461538461539
+            },
+            {
+              "n": 435,
+              "predicted": 0.9503774499122394,
+              "observed": 0.9310344827586207
+            }
+          ],
+          "games": {
+            "9": {
+              "n": 915,
+              "nll": 1178.3220152848482
+            },
+            "10": {
+              "n": 636,
+              "nll": 762.3706939027585
+            },
+            "11": {
+              "n": 676,
+              "nll": 827.2488692558004
+            }
+          }
+        },
+        "baseline": {
+          "n": 2227,
+          "nll": 1.2716491952952778,
+          "brier": 0.561772975024225,
+          "predictedBest": 0.5733511329582176,
+          "observedBest": 0.5891333632689717,
+          "bestECE": 0.07748576731137855,
+          "bins": [
+            {
+              "n": 19,
+              "predicted": 0.09604090106636987,
+              "observed": 0.05263157894736842
+            },
+            {
+              "n": 275,
+              "predicted": 0.15010142749734234,
+              "observed": 0.33454545454545453
+            },
+            {
+              "n": 233,
+              "predicted": 0.24943368610423408,
+              "observed": 0.39914163090128757
+            },
+            {
+              "n": 218,
+              "predicted": 0.3506231903041324,
+              "observed": 0.43119266055045874
+            },
+            {
+              "n": 246,
+              "predicted": 0.45052501518549654,
+              "observed": 0.43089430894308944
+            },
+            {
+              "n": 186,
+              "predicted": 0.546800590168756,
+              "observed": 0.5483870967741935
+            },
+            {
+              "n": 157,
+              "predicted": 0.6460999881207911,
+              "observed": 0.5732484076433121
+            },
+            {
+              "n": 156,
+              "predicted": 0.7463641298166479,
+              "observed": 0.5769230769230769
+            },
+            {
+              "n": 231,
+              "predicted": 0.8579327065278924,
+              "observed": 0.7489177489177489
+            },
+            {
+              "n": 506,
+              "predicted": 0.9300580592213684,
+              "observed": 0.9308300395256917
+            }
+          ],
+          "games": {
+            "9": {
+              "n": 915,
+              "nll": 1200.3573734291663
+            },
+            "10": {
+              "n": 636,
+              "nll": 785.1063425923746
+            },
+            "11": {
+              "n": 676,
+              "nll": 846.4990419010396
+            }
+          }
+        },
+        "samplerDiagnostics": {
+          "splitRhat": 1.0018117099064927,
+          "effectiveSamples": 1826.3740850927768,
+          "converged": true
+        }
+      }
+    ],
+    "pairedGameDifference": {
+      "meanNll": -0.02292698929314786,
+      "standardError": 0.002494481511049387,
+      "interval95": [
+        -0.028417305681744894,
+        -0.017436672904550823
+      ]
+    },
+    "elapsedSeconds": 259.901
+  },
+  "priorCenter50Posterior": {
+    "version": "prism-precision-mixture-v1",
+    "config": {
+      "centerScore": 50,
+      "priorStrength": 12,
+      "valueUnit": 0.01,
+      "resolution": 33
+    },
+    "observations": 8001,
+    "informativeDecisions": 8001,
+    "score": {
+      "mean": 84.65985315616736,
+      "interval95": [
+        83.40866812120768,
+        85.86414843485616
+      ]
+    },
+    "diagnostics": {
+      "splitRhat": 1.002970834242509,
+      "effectiveSamples": 1131.7896450410362,
+      "converged": true,
+      "meanMonteCarloSE": 0.018667678762975058
+    },
+    "sampler": {
+      "chains": 4,
+      "warmup": 4000,
+      "draws": 12000,
+      "thin": 2,
+      "seed": 20261207,
+      "relocationMoves": 6,
+      "relocationProposal": "symmetric-local-global"
+    }
+  },
+  "priorAndGridSensitivity": {
+    "inference": "EM point sensitivity; not Bayesian posterior intervals",
+    "results": [
+      {
+        "centerScore": 50,
+        "priorStrength": 3,
+        "resolution": 17,
+        "score": 84.96511216875477
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 3,
+        "resolution": 33,
+        "score": 84.96569805164883
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 3,
+        "resolution": 65,
+        "score": 84.96691112992669
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 12,
+        "resolution": 17,
+        "score": 84.82600831003661
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 12,
+        "resolution": 33,
+        "score": 84.82275606717991
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 12,
+        "resolution": 65,
+        "score": 84.82248751094907
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 48,
+        "resolution": 17,
+        "score": 84.20698712316864
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 48,
+        "resolution": 33,
+        "score": 84.19286902178845
+      },
+      {
+        "centerScore": 50,
+        "priorStrength": 48,
+        "resolution": 65,
+        "score": 84.18930041527679
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 3,
+        "resolution": 17,
+        "score": 85.20301771844291
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 3,
+        "resolution": 33,
+        "score": 85.2093921359806
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 3,
+        "resolution": 65,
+        "score": 85.21133655861425
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 12,
+        "resolution": 17,
+        "score": 85.49946474516659
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 12,
+        "resolution": 33,
+        "score": 85.50578318887365
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 12,
+        "resolution": 65,
+        "score": 85.50836651822948
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 48,
+        "resolution": 17,
+        "score": 86.07210185230068
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 48,
+        "resolution": 33,
+        "score": 86.08404070967262
+      },
+      {
+        "centerScore": 90,
+        "priorStrength": 48,
+        "resolution": 65,
+        "score": 86.08700718925859
+      }
+    ]
+  },
+  "freshHarnessSmokeTest": {
+    "games": 1,
+    "seed": "0000000000000000000000006d63980e",
+    "steps": 589,
+    "decisions": 561,
+    "warnings": [],
+    "judgmentSourcesUnchanged": true,
+    "includedInMainEstimate": false
+  },
+  "verification": {
+    "testsPassed": 555,
+    "buildPassed": true,
+    "analyticalPosteriorChecks": "one-choice and two-choice exact posterior means",
+    "archiveObservationsMatchOriginal": true
+  },
+  "limitations": [
+    "Score is defined relative to Prism candidate values and a fixed value unit, not human rank or match pt.",
+    "Residual best-choice ECE is about six percentage points. Better prediction than one tested model does not establish universally optimal skill estimation.",
+    "Posterior intervals condition on the choice model; whole-game jackknife intervals do not include Prism model error.",
+    "Twelve games give only twelve independent game clusters. Three-game estimates remain prior-sensitive."
+  ]
+}

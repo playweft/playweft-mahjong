@@ -134,7 +134,22 @@
       "nagashi": "유국만관"
     }
   },
+  "replay": {
+    "aiAnalysis": "AI 분석",
+    "analysisFailed": "AI 분석에 실패했습니다. 다시 시도해 주세요."
+  },
   "career": {
+    "contentScore": "내용 점수",
+    "slot": {
+      "matchProgress": "{{number}} / {{total}} 경기",
+      "leagueProgress": "제{{season}}기 · {{progress}}",
+      "leagueTitle": "{{tier}} 리그",
+      "placedTitle": "배치전 · {{tier}}",
+      "playing": "진행 중",
+      "finished": "종료",
+      "notStarted": "시작 전",
+      "viewResult": "결과 보기"
+    },
     "newGame": "새 게임",
     "saveLabel": "저장 {{slot}}, {{action}}",
     "deleteHint": "위아래 키로 선택합니다. 길게 누르거나 Delete 키로 삭제합니다.",

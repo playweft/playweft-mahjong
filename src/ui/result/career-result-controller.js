@@ -58,6 +58,9 @@ export function createMahjongCareerResult({
   });
   return {
     show,
+    refresh(career) {
+      if (view.state.visible && view.state.career?.careerId === career?.careerId) view.update({ career });
+    },
     hide,
     destroy() {
       hide();

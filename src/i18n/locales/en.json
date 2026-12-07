@@ -134,7 +134,22 @@
       "nagashi": "Nagashi mangan"
     }
   },
+  "replay": {
+    "aiAnalysis": "AI analysis",
+    "analysisFailed": "AI analysis failed. Please try again."
+  },
   "career": {
+    "contentScore": "Play quality",
+    "slot": {
+      "matchProgress": "Match {{number}} / {{total}}",
+      "leagueProgress": "Season {{season}} · {{progress}}",
+      "leagueTitle": "{{tier}} League",
+      "placedTitle": "Placement · {{tier}}",
+      "playing": "In progress",
+      "finished": "Finished",
+      "notStarted": "Not started",
+      "viewResult": "View result"
+    },
     "newGame": "New game",
     "saveLabel": "Save {{slot}}, {{action}}",
     "deleteHint": "Use Up/Down to select. Hold or press Delete to delete this save.",

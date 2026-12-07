@@ -15,6 +15,16 @@ export class AutoActions extends ViewComponent {
         aria-label="自动操作"
       >
         <Button
+          id="replay-ai-analysis-button"
+          class="auto-action-control replay-ai-analysis-control"
+          type="button"
+          aria-pressed="false"
+          aria-label={this.context.t("replay.aiAnalysis")}
+          hidden
+        >
+          <Icon name="brain-circuit" />
+        </Button>
+        <Button
           id="replay-hand-visibility-button"
           class="auto-action-control replay-hand-visibility-control"
           type="button"
@@ -48,7 +58,8 @@ export class AutoActions extends ViewComponent {
             <path
               fill="currentColor"
               stroke="none"
-              d="M5.35 4.5H3.25A1.75 1.75 0 0 0 1.5 6.25V7.5A2.5 2.5 0 0 0 4 10h1.35V8.5H4A1 1 0 0 1 3 7.5V6.25A.25.25 0 0 1 3.25 6h2.1Z\n                 M18.65 4.5h2.1A1.75 1.75 0 0 1 22.5 6.25V7.5A2.5 2.5 0 0 1 20 10h-1.35V8.5H20a1 1 0 0 0 1-1V6.25a.25.25 0 0 0-.25-.25h-2.1Z"
+              d="M5.35 4.5H3.25A1.75 1.75 0 0 0 1.5 6.25V7.5A2.5 2.5 0 0 0 4 10h1.35V8.5H4A1 1 0 0 1 3 7.5V6.25A.25.25 0 0 1 3.25 6h2.1Z
+                 M18.65 4.5h2.1A1.75 1.75 0 0 1 22.5 6.25V7.5A2.5 2.5 0 0 1 20 10h-1.35V8.5H20a1 1 0 0 0 1-1V6.25a.25.25 0 0 0-.25-.25h-2.1Z"
             ></path>
             <path
               fill="currentColor"

@@ -4,6 +4,8 @@ import { CAREER_KEYS, CAREER_TIERS, createCareer, parseCareer, settleCareer, pla
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
+import { careerSlotSummary } from "../src/game/career/slot-summary.js";
+import { PRISM_SKILL_VERSION } from "../src/game/career/prism-skill.js";
 
 const save = (id) => createMahjongSoloSave({ randomSeed: "0123456789abcdef0123456789abcdef", matchId: id, matchType: "hanchan", rules: {} });
 function completed(career, id, scores = [40000, 20000, 20000, 20000]) {
@@ -359,4 +361,71 @@ test("slot summaries identify resumable games and next periods", () => {
   assert.equal(careerSummary(career).action, "开始下一场");
   career.currentMatch = save("pending");
   assert.equal(careerSummary(career).action, "继续对局");
+});
+
+test("placement slot distinguishes the last finished match from the match in progress", () => {
+  let career = createCareer();
+  assert.equal(careerSlotSummary(career).status, "notStarted");
+  assert.equal(careerSlotSummary(career).progress, "第 1 / 3 局");
+  career.currentMatch = save("first");
+  assert.equal(careerSlotSummary(career).status, "playing");
+  assert.equal(careerSlotSummary(career).points, 0);
+  career.analysis.skill = { version: PRISM_SKILL_VERSION,
+    observations: [{ losses: [0, .01], selected: 0 }], estimate: { mean: 87.2, decisions: 1, converged: true } };
+  career = completed(career, "first");
+  career.currentMatch = null;
+  const finished = careerSlotSummary(career);
+  assert.equal(finished.progress, "第 1 / 3 局");
+  assert.equal(finished.statusText, "结束");
+  assert.equal(finished.points, 45);
+  assert.equal(finished.contentScore, 87.2);
+  career.currentMatch = save("second");
+  const active = careerSlotSummary(career);
+  assert.equal(active.progress, "第 2 / 3 局");
+  assert.equal(active.statusText, "进行中");
+  assert.equal(active.points, 45, "unfinished matches cannot supply final match pt");
+  assert.equal(active.contentScore, 87.2);
+});
+
+test("completed placement remains 3/3 until acknowledged; league then begins at 1/8", () => {
+  const career = ranked();
+  career.currentMatch = null;
+  let summary = careerSlotSummary(career);
+  assert.equal(summary.placement, true);
+  assert.equal(summary.progress, "第 3 / 3 局");
+  assert.equal(summary.status, "finished");
+  assert.equal(summary.action, "查看结算");
+  career.placementResultSeen = true;
+  summary = careerSlotSummary(career);
+  assert.equal(summary.placement, false);
+  assert.equal(summary.progress, "第 1 期 · 第 1 / 8 局");
+  assert.equal(summary.status, "notStarted");
+  assert.equal(summary.points, 0);
+  assert.equal(summary.contentScore, null);
+  assert.equal(summary.outcomeText, null);
+});
+
+test("league slot preserves the finished period before moving to a fresh period", () => {
+  let career = { ...ranked(), placementResultSeen: true };
+  career = completed(career, "league-first");
+  career.currentMatch = save("league-second");
+  let summary = careerSlotSummary(career);
+  assert.equal(summary.progress, "第 1 期 · 第 2 / 8 局");
+  assert.equal(summary.status, "playing");
+  assert.equal(summary.points, 45);
+  assert.equal(summary.contentScore, null);
+  for (let i = 1; i < 8; i++) career = completed(career, `league-${i}`);
+  career.currentMatch = null;
+  summary = careerSlotSummary(career);
+  assert.equal(career.period.number, 2);
+  assert.equal(summary.progress, "第 1 期 · 第 8 / 8 局");
+  assert.equal(summary.status, "finished");
+  assert.equal(summary.points, 360);
+  assert.equal(summary.outcomeText, "升级至 C2");
+  career.pendingLeagueResult = null;
+  summary = careerSlotSummary(career);
+  assert.equal(summary.progress, "第 2 期 · 第 1 / 8 局");
+  assert.equal(summary.status, "notStarted");
+  assert.equal(summary.points, 0);
+  assert.equal(summary.outcomeText, null, "last period's verdict must not leak into the new period");
 });

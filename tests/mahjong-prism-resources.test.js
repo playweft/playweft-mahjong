@@ -147,17 +147,19 @@ test("declining a module download keeps the lobby on the home menu without creat
   menu.destroy(); await window.happyDOM.close();
 });
 
-test("production resource manifest includes transitive inference modules and honors BASE_PATH", async () => {
+test("production resource manifest includes inference modules from multiple workers and honors BASE_PATH", async () => {
   const plugin = prismPackage();
   plugin.configResolved({ root: process.cwd(), base: "/mahjong/" });
   let manifest;
   await plugin.generateBundle.call({ emitFile: ({ source }) => { manifest = JSON.parse(source); } }, {}, {
     "assets/encoder.generated-123.js": { type: "asset", source: "export const encode=()=>{}" },
     "assets/gpu-network-123.js": { type: "asset", source: 'import {helper} from "./helper-123.js";export const run=helper;' },
+    "assets/gpu-network-456.js": { type: "asset", source: 'import {helper} from "./helper-123.js";export const run=()=>helper();' },
     "assets/helper-123.js": { type: "asset", source: "export const helper=()=>{}" },
   });
-  assert.equal(manifest.resources.length, 6);
+  assert.equal(manifest.resources.length, 7);
   assert.ok(manifest.resources.every(({ url, sha256 }) => url.startsWith("/mahjong/") && sha256.length === 64));
   assert.ok(manifest.resources.some(({ url }) => url.endsWith("helper-123.js")));
+  assert.ok(manifest.resources.some(({ url }) => url.endsWith("gpu-network-456.js")));
   assert.ok(manifest.resources.every(({ url }) => !url.endsWith("encoder-source.zip")));
 });

@@ -68,6 +68,7 @@ import { ThreeTableConsole } from "./three-console.js";
 import { ThreeMahjongTable } from "./three-table.js";
 import { ThreeAnimationController } from "./three-animation-controller.js";
 import { ThreeKeyedSceneLayer } from "./three-keyed-scene-layer.js";
+import { ThreeDiscardScores } from "./three-discard-scores.js";
 import {
   newRiverEntryKeys,
   sameRiverContext,
@@ -117,6 +118,8 @@ export class MahjongThreeRenderer {
     this.dealInTiles = [];
     this.dealInAnimation = null;
     this.ownTileRecords = new Map();
+    this.discardScores = new ThreeDiscardScores();
+    this.replayDiscardScores = null;
     this.activeOwnTileIds = new Set();
     this.highlightableTiles = new Set();
     this.dragState = null;
@@ -490,6 +493,7 @@ export class MahjongThreeRenderer {
     this.tableConsole.update(state, ui);
     this.drawHands(state, ui.selectedTileId);
     if (!this.pendingOwnHandCrossfade) this.pruneOwnTiles();
+    this.syncDiscardScores();
     this.drawRivers(state);
     this.drawMelds(state);
     this.syncDoraBreathing();
@@ -550,6 +554,18 @@ export class MahjongThreeRenderer {
     this.updateTypeHighlights();
     this.drawFrame();
     if (this.ownTileMotions.length) this.startOwnTileMotion();
+  }
+
+  setDiscardScores(scores) {
+    this.replayDiscardScores = scores;
+    if (!scores) this.discardScores.clear();
+    else this.syncDiscardScores();
+    this.drawFrame();
+  }
+
+  syncDiscardScores() {
+    this.discardScores.update(this.ownTileRecords, this.activeOwnTileIds,
+      this.state?.phase === "playing" ? this.replayDiscardScores : null);
   }
 
   prepareDealIn() {
@@ -1630,6 +1646,7 @@ export class MahjongThreeRenderer {
       this.onContextRestored,
     );
     this.tileFactory?.destroy();
+    this.discardScores.clear();
     this.actionCallout?.destroy();
     this.animations.destroy();
     this.tableConsole?.destroy();

@@ -142,6 +142,8 @@ export async function createMahjongApplication({
       runtime = createMahjongMatchRuntime({
         document, window, storage, playweftClient: client, roomEntry,
         careerStore, lobbyMenu,
+        prepareAiResources: () => careerResources.prepare(),
+        cancelAiResourceDownload: () => careerResources.cancel(),
         releaseFixedViewport, initialContext, initialState,
         setBridgeHandlers: (next) => { handlers = next; },
       });

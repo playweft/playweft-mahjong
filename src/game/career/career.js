@@ -1,6 +1,7 @@
 import { HUMAN_ID } from "../rules/constants.js";
 import { normalizeMahjongSoloSave } from "../replay/solo-save.js";
 import { summarizeReviews, validReviewEvidence, validPrismReviews, prismReviewCounters } from "./review-statistics.js";
+import { validSkillAnalysis } from "./content-score.js";
 
 export const CAREER_KEYS = [1, 2, 3].map((slot) => `playweft.mahjong.career.slot-${slot}.v1`);
 export const CAREER_TIERS = ["E1", "D3", "D2", "D1", "C3", "C2", "C1", "B2", "B1", "A2", "A1"];
@@ -41,7 +42,7 @@ const validAnalysis = (value) => value && value.version === CAREER_AI_VERSION &&
   [value.reviewed, value.qualityTotal, value.majorMistakes].every((n) => Number.isSafeInteger(n) && n >= 0) &&
   value.reviewed <= value.eligible && value.qualityTotal <= value.reviewed * 100 && value.majorMistakes <= value.reviewed &&
   value.agreed <= value.eligible && (value.matchId === null || typeof value.matchId === "string") &&
-  validReviewEvidence(value.evidence) && (!value.evidence || (value.evidence.legacy.reviewed <= value.reviewed &&
+  validSkillAnalysis(value.skill) && validReviewEvidence(value.evidence) && (!value.evidence || (value.evidence.legacy.reviewed <= value.reviewed &&
     value.evidence.legacy.qualityTotal <= value.qualityTotal && value.evidence.legacy.majorMistakes <= value.majorMistakes)) &&
   validPrismReviews(value.prism) && Object.entries(prismReviewCounters(value.prism)).every(([key, n]) =>
     n + (value.evidence?.legacy[key] ?? 0) <= value[key]);

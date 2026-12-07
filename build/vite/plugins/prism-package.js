@@ -46,7 +46,8 @@ export function prismPackage() {
         for (const [, relative] of imports) visit(posix.normalize(posix.join(posix.dirname(name), relative)));
       };
       const modules = Object.keys(bundle).filter((name) => /\/(?:encoder\.generated|gpu-network)-[^/]+\.js$/.test(name));
-      if (modules.length !== 2) throw new Error("Prism inference modules are missing from the build");
+      if (!modules.some((name) => name.includes("/encoder.generated-")) || !modules.some((name) => name.includes("/gpu-network-")))
+        throw new Error("Prism inference modules are missing from the build");
       modules.forEach(visit);
       this.emitFile({ type: "asset", fileName: `${DIRECTORY}package.json`,
         source: JSON.stringify({ version: 1, model: "epsilon-prism-v760", resources }) + "\n" });

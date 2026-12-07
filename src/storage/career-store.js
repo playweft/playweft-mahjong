@@ -1,5 +1,6 @@
 import { getGameStorage } from "./game-storage-cache.js";
 import { accumulateReview } from "../game/career/review-statistics.js";
+import { appendSkillObservation, withSkillEstimate } from "../game/career/content-score.js";
 import {
   CAREER_KEYS, CAREER_AI_VERSION, createCareer, parseCareer,
   hasPendingPlacementResult, hasPendingLeagueResult, settleCareer,
@@ -56,6 +57,12 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       const career = read(activeSlot);
       if (hasPendingLeagueResult(career)) write(activeSlot, { ...career, pendingLeagueResult: null });
     },
+    recordSkillEstimate(slot, matchId, result) {
+      const career = read(slot);
+      if (!career) return;
+      const next = withSkillEstimate(career, matchId, result);
+      if (next !== career) write(slot, next);
+    },
     persistMatch(save, state, evaluation) {
       if (!activeSlot) throw new Error("No active career");
       let career = read(activeSlot);
@@ -65,6 +72,7 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
         career.analysis = { matchId: save.matchId, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, qualityTotal: 0, majorMistakes: 0, version: CAREER_AI_VERSION };
       }
       career.currentMatch = save;
+      if (evaluation?.skillObservation) appendSkillObservation(career.analysis, evaluation.skillObservation);
       if (evaluation?.eligible) {
         career.analysis.eligible += 1;
         career.analysis.agreed += evaluation.agreed ? 1 : 0;

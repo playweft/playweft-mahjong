@@ -7,6 +7,7 @@ import { createMahjongCareerResult } from "../src/ui/result/career-result-contro
 import { createCareerStore } from "../src/storage/career-store.js";
 import { hasPendingLeagueResult, hasPendingPlacementResult, parseCareer } from "../src/game/career/career.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
+import { PRISM_SKILL_VERSION } from "../src/game/career/prism-skill.js";
 
 async function fixture({ flush = async () => {}, onStartLeague = async () => {}, onReturnToLobby = async () => {}, showError = assert.fail } = {}) {
   const window = new Window();
@@ -24,6 +25,24 @@ async function fixture({ flush = async () => {}, onStartLeague = async () => {},
   return { window, store, page, panel, finishMatch, async close() { page.destroy(); await window.happyDOM.close(); } };
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+test("placement shows the arithmetic mean of three per-match Bayesian scores", async () => {
+  const f = await fixture();
+  try {
+    const career = place(f);
+    career.placement.forEach((match, index) => {
+      const count = [1, 10, 100][index];
+      match.analysis.skill = { version: PRISM_SKILL_VERSION,
+        observations: Array.from({ length: count }, () => ({ losses: [0, .01], selected: 0 })),
+        estimate: { mean: [77.1, 86.3, 97.6][index], decisions: count, converged: true } };
+    });
+    f.page.show(career);
+    assert.equal(f.panel.querySelector("#career-result-content-score").textContent, "87.0");
+    assert.match(f.panel.querySelector(".career-result-content-score").textContent, /内容分/);
+    delete career.placement[0].analysis.skill.estimate;
+    f.page.refresh(career);
+    assert.equal(f.panel.querySelector("#career-result-content-score").textContent, "—");
+  } finally { await f.close(); }
+});
 function place(f) {
   f.finishMatch("first", [41000, 24000, 19000, 16000]); f.store.clearMatch();
   f.finishMatch("second", [33000, 35000, 17000, 15000]); f.store.clearMatch();
@@ -65,7 +84,7 @@ test("third placement reveals the persisted grade and three real results, withou
   } finally { await f.close(); }
 });
 
-test("quality changes the placement grade while the result page and stored totals show only raw match points", async () => {
+test("legacy quality changes the placement grade without exposing corrected match points", async () => {
   for (const [quality, grade] of [[100, "D1"], [60, "D3"]]) {
     const f = await fixture();
     try {

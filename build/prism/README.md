@@ -5,6 +5,11 @@ The pinned four-player model is Epsilon Prism v760, upstream commit
 encoder adaptations, FP32 inference conversion and reference comparison harness.
 See [third-party notices](../../THIRD_PARTY.md) for component licenses.
 
+The independent [Bayesian skill experiment](../../docs/prism-skill.md) evaluates
+observed choices from Prism values without a calibration position bank or
+reference-player policy. Its per-match posterior means also supply the placement
+result screen's content score; existing single-action quality stays separate.
+
 ## Browser verification
 
 ```sh

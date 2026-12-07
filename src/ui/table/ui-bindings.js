@@ -61,6 +61,9 @@ export function bindMahjongUi({
   listen(replayElements.handVisibility, "click", () => {
     void getReplayController()?.toggleOpponentHands();
   });
+  listen(replayElements.analysis, "click", () => {
+    void getReplayController()?.toggleAnalysis();
+  });
   listen(elements.pass, "click", () =>
     tableController.submitAction({ type: "pass" }),
   );

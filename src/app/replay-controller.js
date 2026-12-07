@@ -14,6 +14,8 @@ import {
   waitForReplayStep,
 } from "../game/replay/replay-utils.js";
 import { createLocalLuaGame } from "../runtime/workers/local-game-worker-client.js";
+import { createReplayAnalyzer } from "../runtime/workers/replay-analysis-client.js";
+import { t } from "../i18n/index.js";
 
 const REPLAY_STEP_DELAY_MS = 780;
 const REPLAY_RESULT_PAGE_DELAY_MS = 2400;
@@ -40,8 +42,16 @@ export function createMahjongReplayController({
   showMessage,
   showSetup,
   applyPlayerPresentations,
+  prepareAiResources = async () => true,
+  cancelAiResourceDownload,
+  setDiscardScores = () => {},
+  createAnalyzer = createReplayAnalyzer,
 }) {
   let replayRunId = 0;
+  let analysisRunId = 0;
+  let analyzer;
+  let analysisTask;
+  let analysisRequested = false;
 
   function state() {
     return getReplayState();
@@ -109,6 +119,7 @@ export function createMahjongReplayController({
         busy: false,
         playbackRunId: 0,
         showOpponentHands: false,
+        analysisEnabled: false,
         resultTransitioning: false,
       });
       if (elements.matchSummaryRematch)
@@ -190,6 +201,7 @@ export function createMahjongReplayController({
     const current = state();
     if (!current || current.busy || current.position >= current.timeline.steps.length) return false;
     current.busy = true;
+    clearAnalysis();
     renderControls();
     try {
       const step = current.timeline.steps[current.position];
@@ -232,6 +244,7 @@ export function createMahjongReplayController({
       if (current === state()) {
         current.busy = false;
         renderControls();
+        scheduleAnalysis();
       }
     }
   }
@@ -246,6 +259,7 @@ export function createMahjongReplayController({
     }
     pause();
     current.busy = true;
+    clearAnalysis();
     const seekRunId = ++replayRunId;
     renderControls();
     try {
@@ -291,6 +305,7 @@ export function createMahjongReplayController({
       if (current === state()) {
         current.busy = false;
         renderControls();
+        scheduleAnalysis();
       }
     }
   }
@@ -420,6 +435,7 @@ export function createMahjongReplayController({
     if (!current || current.busy) return false;
     current.showOpponentHands = !current.showOpponentHands;
     current.busy = true;
+    clearAnalysis();
     renderControls();
     try {
       const projection = await replayView(
@@ -438,6 +454,78 @@ export function createMahjongReplayController({
       if (current === state()) {
         current.busy = false;
         renderControls();
+        scheduleAnalysis();
+      }
+    }
+  }
+
+  function clearAnalysis() {
+    analysisRunId += 1;
+    setDiscardScores(null);
+  }
+
+  function scheduleAnalysis() {
+    if (!state()?.analysisEnabled) return;
+    analysisRequested = true;
+    if (analysisTask) return;
+    analysisTask = (async () => {
+      // Coalesce seeks/fast playback while one GPU evaluation is in flight.
+      while (analysisRequested) {
+        analysisRequested = false;
+        const current = state();
+        if (!current?.analysisEnabled || current.busy) continue;
+        const runId = analysisRunId;
+        const position = current.position;
+        const valid = () => current === state() && current.analysisEnabled && !current.busy &&
+          analysisRunId === runId && current.position === position;
+        try {
+          const observation = await getGame()?.replayAnalysisRequest(current.record.viewerPlayerId);
+          if (!valid() || !observation) continue;
+          analyzer ??= createAnalyzer();
+          const scores = await analyzer.evaluate(observation);
+          if (valid()) setDiscardScores(scores);
+        } catch (error) {
+          if (!valid()) continue;
+          current.analysisEnabled = false;
+          clearAnalysis();
+          analyzer?.close();
+          analyzer = undefined;
+          console.error("Mahjong replay AI analysis failed", error);
+          showMessage(t("replay.analysisFailed"));
+          renderControls();
+        }
+      }
+    })().finally(() => {
+      analysisTask = undefined;
+      if (analysisRequested) scheduleAnalysis();
+    });
+  }
+
+  async function toggleAnalysis() {
+    const current = state();
+    if (!current || current.busy || !window.navigator.gpu) return;
+    if (current.analysisEnabled) {
+      current.analysisEnabled = false;
+      analysisRequested = false;
+      clearAnalysis();
+      analyzer?.close();
+      analyzer = undefined;
+      renderControls();
+      return;
+    }
+    pause();
+    current.busy = true;
+    renderControls();
+    try {
+      if (!await prepareAiResources() || current !== state()) return;
+      current.analysisEnabled = true;
+    } catch (error) {
+      if (current === state()) showMessage(error.message || t("replay.analysisFailed"));
+    } finally {
+      if (current === state()) {
+        current.busy = false;
+        renderControls();
+        scheduleAnalysis();
       }
     }
   }
@@ -481,6 +569,10 @@ export function createMahjongReplayController({
     replayElements.toggle.querySelector('[data-lucide="play"]')?.toggleAttribute("hidden", current.playing);
     replayElements.toggle.querySelector('[data-lucide="pause"]')?.toggleAttribute("hidden", !current.playing);
     const visibility = replayElements.handVisibility;
+    if (replayElements.analysis) {
+      replayElements.analysis.setAttribute("aria-pressed", String(Boolean(current.analysisEnabled)));
+      setControlState(replayElements.analysis, current.busy, !window.navigator.gpu);
+    }
     if (visibility) {
       visibility.setAttribute("aria-pressed", String(current.showOpponentHands));
       visibility.setAttribute("aria-label", current.showOpponentHands ? "隐藏其他玩家手牌" : "显示其他玩家手牌");
@@ -515,6 +607,11 @@ export function createMahjongReplayController({
     if (!current && getPlayMode() !== "replay") return;
     replayRunId += 1;
     pause();
+    clearAnalysis();
+    analysisRequested = false;
+    analyzer?.close();
+    analyzer = undefined;
+    cancelAiResourceDownload?.();
     setReplayState(null);
     replayElements.controls.hidden = true;
     if (elements.matchSummaryRematch)
@@ -550,6 +647,7 @@ export function createMahjongReplayController({
     previousHand,
     cycleSpeed,
     toggleOpponentHands,
+    toggleAnalysis,
     onResultExitStart,
     onResultReady,
     renderControls,

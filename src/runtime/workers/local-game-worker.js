@@ -3,6 +3,7 @@ import { createLocalLuaGame } from "../local-lua-game.js";
 import { evaluatePrismCareerDecision } from "../../game/career/prism-review.js";
 import { createPrismPolicy } from "../prism-webgpu.js";
 import { createNeuralGameAi } from "../neural-game-ai.js";
+import { replayAnalysisRequest } from "../../game/replay/ai-analysis.js";
 
 let game;
 let policy;
@@ -46,6 +47,7 @@ async function handle(type, payload) {
   if (type === "view") return game.view(payload.viewerId, payload.viewOptions);
   if (type === "checkpoint") return game.checkpoint();
   if (type === "exportPaipu") return game.exportPaipu();
+  if (type === "replayAnalysisRequest") return replayAnalysisRequest(game, payload.actorId);
   if (type === "restoreCheckpoint") {
     policy.reset();
     return {

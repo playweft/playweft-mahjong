@@ -134,7 +134,22 @@
       "nagashi": "流局满贯"
     }
   },
+  "replay": {
+    "aiAnalysis": "AI 分析",
+    "analysisFailed": "AI 分析失败，请重试。"
+  },
   "career": {
+    "contentScore": "内容分",
+    "slot": {
+      "matchProgress": "第 {{number}} / {{total}} 局",
+      "leagueProgress": "第 {{season}} 期 · {{progress}}",
+      "leagueTitle": "{{tier}} 联赛",
+      "placedTitle": "定段赛 · {{tier}}",
+      "playing": "进行中",
+      "finished": "结束",
+      "notStarted": "未开始",
+      "viewResult": "查看结算"
+    },
     "newGame": "新游戏",
     "saveLabel": "存档 {{slot}}，{{action}}",
     "deleteHint": "上下键选择，长按或按 Delete 删除存档",

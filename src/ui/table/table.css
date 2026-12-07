@@ -187,7 +187,8 @@ a {
   fill: currentColor;
 }
 
-.replay-hand-visibility-control svg {
+.replay-hand-visibility-control svg,
+.replay-ai-analysis-control svg {
   width: 36px;
   height: 36px;
   stroke-width: 2.15;
@@ -198,6 +199,8 @@ a {
   opacity: 1;
   filter: drop-shadow(0 0 7px rgba(234, 195, 105, 0.48));
 }
+
+.auto-action-control[aria-disabled="true"] { pointer-events: none; opacity: .42; }
 
 .auto-action-control[data-hovered] {
   color: #fff;

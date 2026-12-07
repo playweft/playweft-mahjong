@@ -60,6 +60,8 @@ import {
 import { createMahjongCompletedPaipuSaver } from "../game/replay/completed-paipu.js";
 import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
+import { estimateCareerContentScore } from "../runtime/workers/career-skill-client.js";
+import { hasPendingPlacementResult } from "../game/career/career.js";
 
 export function createMahjongMatchRuntime({
   document,
@@ -67,6 +69,8 @@ export function createMahjongMatchRuntime({
   storage,
   careerStore,
   lobbyMenu,
+  prepareAiResources,
+  cancelAiResourceDownload,
   playweftClient,
   roomEntry,
   releaseFixedViewport,
@@ -138,6 +142,7 @@ export function createMahjongMatchRuntime({
     progress: document.querySelector("#paipu-replay-progress"),
     stepStatus: document.querySelector("#paipu-replay-step-status"),
     handVisibility: document.querySelector("#replay-hand-visibility-button"),
+    analysis: document.querySelector("#replay-ai-analysis-button"),
   };
 
   const paipuPanel = createMahjongPaipuPanel({
@@ -155,8 +160,8 @@ export function createMahjongMatchRuntime({
   });
   const soloSaveController = createMahjongSoloSaveController({
     initialSave: readMahjongSoloSave(),
-    writeSave(save, state, evaluation) {
-      if (careerStore?.activeSlot) careerStore.persistMatch(save, state, evaluation);
+    async writeSave(save, state, evaluation) {
+      if (careerStore?.activeSlot) await persistCareerMatch(save, state, evaluation);
       else writeMahjongSoloSave(save);
     },
     clearSave() {
@@ -167,6 +172,33 @@ export function createMahjongMatchRuntime({
     getThemeController: () => themeController,
     saveCompletedPaipu,
   });
+
+  const contentScoreTasks = new Map();
+  let contentScoreQueue = Promise.resolve();
+  function prepareContentScore(slot, matchId, skill) {
+    if (!skill?.observations.length || skill.estimate) return Promise.resolve();
+    const key = `${slot}:${matchId}:${skill.observations.length}`;
+    if (!contentScoreTasks.has(key)) {
+      const task = contentScoreQueue.then(() => estimateCareerContentScore(skill.observations)).then(async (result) => {
+        careerStore.recordSkillEstimate(slot, matchId, result);
+        await storage.flush();
+        if (careerStore.activeSlot === slot) careerResult.refresh(careerStore.read(slot));
+        lobbyMenu?.refresh();
+      }).catch((error) => console.warn("Mahjong content score could not be estimated", error))
+        .finally(() => contentScoreTasks.delete(key));
+      contentScoreTasks.set(key, task);
+      contentScoreQueue = task;
+    }
+    return contentScoreTasks.get(key);
+  }
+
+  async function persistCareerMatch(save, state, evaluation) {
+    const slot = careerStore.activeSlot;
+    careerStore.persistMatch(save, state, evaluation);
+    if (!state?.matchEnded) return;
+    // Even the match-ending animation must not wait for posterior sampling.
+    void prepareContentScore(slot, save.matchId, careerStore.read(slot).analysis.skill);
+  }
 
   const matchMusic = new Audio();
   matchMusic.loop = true;
@@ -430,7 +462,11 @@ export function createMahjongMatchRuntime({
 
   function showCareerResult() {
     if (matchCoordinator.getMode() !== "solo" || !careerStore?.activeSlot) return false;
-    if (!careerResult.show(careerStore.read(careerStore.activeSlot))) return false;
+    const slot = careerStore.activeSlot;
+    const career = careerStore.read(slot);
+    if (!careerResult.show(career)) return false;
+    if (hasPendingPlacementResult(career))
+      for (const match of career.placement) void prepareContentScore(slot, match.matchId, match.analysis.skill);
     session?.cancelScheduledActions();
     tableController?.syncMatchMusic({ enabled: false });
     settingsDialog.setSoloMatchActive(false);
@@ -730,6 +766,9 @@ export function createMahjongMatchRuntime({
     showMessage,
     showSetup: setupScreen.show,
     applyPlayerPresentations: applyReplayPlayerPresentations,
+    prepareAiResources,
+    cancelAiResourceDownload,
+    setDiscardScores: (scores) => visualRenderer.setDiscardScores(scores),
   });
 
   soloController = createMahjongSoloMatchController({
@@ -757,7 +796,7 @@ export function createMahjongMatchRuntime({
       if (!careerStore?.activeSlot) return;
       // Also repairs settlement after restoring an already finished checkpoint.
       const snapshot = await matchCoordinator.getGame().checkpoint();
-      careerStore.persistMatch(soloSaveController.get(), snapshot.state);
+      await persistCareerMatch(soloSaveController.get(), snapshot.state);
       await storage.flush();
       settingsDialog.setEndMatchLabel("暂时离开");
     },
@@ -854,6 +893,10 @@ export function createMahjongMatchRuntime({
       button.hidden = isReplay;
     }
     const visibility = replayElements.handVisibility;
+    if (replayElements.analysis) {
+      replayElements.analysis.hidden = !isReplay;
+      if (!isReplay) replayElements.analysis.setAttribute("aria-pressed", "false");
+    }
     if (!visibility) return;
     visibility.hidden = !isReplay;
     if (!isReplay) {

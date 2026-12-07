@@ -33,6 +33,7 @@ export function App() {
           <Lobby />
           <ReplayPanel />
           <PlaybackControls />
+          <div id="ai-resource-download-host" />
           <LoadingPanel />
         </div>
         <TransientNotice />

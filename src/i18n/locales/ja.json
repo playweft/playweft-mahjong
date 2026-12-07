@@ -134,7 +134,22 @@
       "nagashi": "流し満貫"
     }
   },
+  "replay": {
+    "aiAnalysis": "AI解析",
+    "analysisFailed": "AI解析に失敗しました。もう一度お試しください。"
+  },
   "career": {
+    "contentScore": "内容点",
+    "slot": {
+      "matchProgress": "第 {{number}} / {{total}} 戦",
+      "leagueProgress": "第 {{season}} 期 · {{progress}}",
+      "leagueTitle": "{{tier}} リーグ",
+      "placedTitle": "段位認定戦 · {{tier}}",
+      "playing": "対局中",
+      "finished": "終了",
+      "notStarted": "未開始",
+      "viewResult": "結果を見る"
+    },
     "newGame": "はじめから",
     "saveLabel": "セーブ {{slot}}、{{action}}",
     "deleteHint": "上下キーで選択。長押しまたはDeleteキーで削除。",

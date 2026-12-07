@@ -1,5 +1,5 @@
 import { Button } from "../shared/FocusSurface.jsx";
-import { careerSummary } from "../../game/career/career.js";
+import { careerSlotSummary } from "../../game/career/slot-summary.js";
 import { useTranslation } from "../../i18n/preact.jsx";
 import { useEffect, useRef } from "preact/hooks";
 
@@ -64,11 +64,14 @@ function CareerSlot({ slot, career, pending, onStart, onDelete }) {
       suppressClick.current = false;
     }
   }
-  const summary = careerSummary(career, t);
-  const last = career?.lastSettlement;
-  const verdict =
-    last &&
-    t(`career.${last.outcome}`, { tier: last.nextTier });
+  const summary = careerSlotSummary(career, t);
+  const points = summary ? `${summary.points > 0 ? "+" : ""}${summary.points.toFixed(1)}` : null;
+  const contentScore = summary?.contentScore == null ? "—" : summary.contentScore.toFixed(1);
+  const accessibleLabel = [
+    t("career.saveLabel", { slot, action: summary?.action ?? t("career.newGame") }),
+    ...(summary ? [summary.title, summary.progress, summary.statusText, `${points} pt`,
+      summary.placement ? `${t("career.contentScore")} ${contentScore}` : summary.outcomeText] : []),
+  ].filter(Boolean).join(" · ");
   return (
     <Button
       ref={buttonRef}
@@ -76,7 +79,7 @@ function CareerSlot({ slot, career, pending, onStart, onDelete }) {
       class={`career-slot${career ? "" : " is-empty"}`}
       data-career-slot={slot}
       disabled={pending}
-      aria-label={t("career.saveLabel", { slot, action: career ? summary.action : t("career.newGame") })}
+      aria-label={accessibleLabel}
       aria-description={career ? t("career.deleteHint") : undefined}
       aria-keyshortcuts={career ? "ArrowUp ArrowDown Delete Backspace" : "ArrowUp ArrowDown"}
       onKeyDown={keyDown}
@@ -102,17 +105,23 @@ function CareerSlot({ slot, career, pending, onStart, onDelete }) {
         {slot}
       </span>
       <span class="career-slot-info">
-        <strong>{career ? summary.heading : t("career.newGame")}</strong>
-        {career && (
-          <span class="career-slot-progress">
-            {summary.progress}
-            {career.currentMatch && career.lastSettlement?.matchId !== career.currentMatch.matchId ? ` · ${t("career.resume")}` : ""}
+        <span class="career-slot-heading">
+          <strong class="career-slot-title">{summary?.title ?? t("career.newGame")}</strong>
+          {summary && <span class="career-slot-status" data-career-status={summary.status}>{summary.statusText}</span>}
+        </span>
+        {summary && <>
+          <span class="career-slot-progress">{summary.progress}</span>
+          <span class="career-slot-metrics">
+            <span class="career-slot-metric">
+              <strong>{points}<span class="career-slot-unit"> pt</span></strong>
+            </span>
+            {summary.placement && <span class="career-slot-metric">
+              <span class="career-slot-metric-label">{t("career.contentScore")}</span>
+              <strong>{contentScore}</strong>
+            </span>}
+            {summary.outcomeText && <span class="career-slot-outcome">{summary.outcomeText}</span>}
           </span>
-        )}
-        {verdict && <span class="career-slot-detail">{verdict}</span>}
-      </span>
-      <span class="career-slot-arrow" aria-hidden="true">
-        ›
+        </>}
       </span>
     </Button>
   );

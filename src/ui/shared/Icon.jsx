@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BrainCircuit,
   Bookmark,
   BookmarkCheck,
   Check,
@@ -26,6 +27,7 @@ import { h } from "preact";
 
 const icons = {
   BookOpen,
+  BrainCircuit,
   Bookmark,
   BookmarkCheck,
   Check,

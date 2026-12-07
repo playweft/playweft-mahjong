@@ -3,6 +3,7 @@ import { ViewComponent } from "../shared/component.js";
 import { CareerSlots } from "./CareerSlots.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { CareerResourceDownload } from "./CareerResourceDownload.jsx";
+import { createPortal } from "preact/compat";
 
 export class Lobby extends ViewComponent {
   state = {
@@ -259,11 +260,12 @@ export class Lobby extends ViewComponent {
             />
           </h1>
         </div>
-        {resourceDownload && (
+        {resourceDownload && createPortal(
           <CareerResourceDownload
             progress={resourceDownload}
             onCancel={onCancelResourceDownload}
-          />
+          />,
+          this.element.ownerDocument.querySelector("#ai-resource-download-host"),
         )}
       </section>
     );

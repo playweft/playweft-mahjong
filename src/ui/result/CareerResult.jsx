@@ -1,11 +1,13 @@
 import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { CAREER_RESULT_LABELS } from "./labels.js";
+import { meanContentScore } from "../../game/career/content-score.js";
 
 export class CareerResult extends ViewComponent {
   state = { visible: false, busy: false, career: null, leagueResult: false };
   render() {
     const { visible, busy, career, leagueResult, onStart, onBack } = this.state;
+    const { t } = this.context;
     const result = leagueResult ? career?.pendingLeagueResult : null;
     const matches = result?.results || career?.placement || [];
     const labels = CAREER_RESULT_LABELS[result?.outcome || "placed"];
@@ -17,6 +19,7 @@ export class CareerResult extends ViewComponent {
     const total =
       Math.round(matches.reduce((sum, match) => sum + match.points, 0) * 10) /
       10;
+    const contentScore = leagueResult ? null : meanContentScore(matches);
     return (
       <section
         ref={this.bind}
@@ -71,10 +74,16 @@ export class CareerResult extends ViewComponent {
                 ))}
               </tbody>
             </table>
-            <p class="career-result-sum">
-              合计{" "}
-              <strong id="career-result-total">{pointsText(total)} pt</strong>
-            </p>
+            <div class="career-result-summary">
+              {!leagueResult && <p class="career-result-content-score" aria-live="polite" aria-atomic="true">
+                {t("career.contentScore", { defaultValue: "内容分" })}{" "}
+                <strong id="career-result-content-score">{contentScore === null ? "—" : contentScore.toFixed(1)}</strong>
+              </p>}
+              <p class="career-result-sum">
+                合计{" "}
+                <strong id="career-result-total">{pointsText(total)} pt</strong>
+              </p>
+            </div>
             <div class="career-result-actions">
               <Button
                 id="career-result-back"
