@@ -23,6 +23,8 @@ No sibling checkout is needed to install, build, or test it.
 - `src/storage/`: career and practice saves, acknowledged storage snapshots,
   IndexedDB, OPFS, replay archives, and imported asset packs.
 - `src/offline/`: offline-resource downloads, policy, and service-worker registration.
+- `src/i18n/`: the lightweight translator, Preact binding, and bundled Chinese, Japanese,
+  Korean and English translation catalogs.
 - `src/assets/`: bundled images, fonts, and audio assets.
 
 Keep match calculations and replay models independent of browser adapters.
@@ -51,6 +53,50 @@ Node tests run with the `tsx` loader to exercise the same JSX components used by
 Vite. UI fixtures mount `App` instead of duplicating its markup. Font tooling
 renders the component tree to HTML with `preact-render-to-string`, so brush
 coverage continues to follow the actual interface.
+
+## Interface languages
+
+General settings has an Appearance group above Resources. The language picker
+uses `Intl.DisplayNames([language], { type: "language" })` so each language name
+is displayed in that language. The initial language comes from the saved choice,
+then the browser's preferred supported language, then Chinese. Explicit choices
+are saved as `playweft.mahjong.language` through the normal acknowledged game
+storage; this new key has no legacy localStorage import. The document's `lang`
+attribute follows the active language.
+
+Translations use a small built-in implementation with i18next-style nested keys,
+`{{name}}` interpolation, plural suffixes selected by `Intl.PluralRules`, Chinese
+fallback, and `defaultValue`. There is no i18next dependency or plugin system;
+translations are plain text, without HTML or recursive `$t()` expressions.
+All four JSON catalogs are bundled for
+offline use. They currently cover settings, lobby/career-slot navigation and
+module-download prompts; the rules help document and match presentation remain
+in their existing language. Add other screens by translating their component
+strings, without changing rules, persisted match data, user names or asset-pack
+metadata.
+
+```jsx
+import { useTranslation } from "../../i18n/preact.jsx";
+
+function CancelButton() {
+  const { t, i18n } = useTranslation();
+  return <button>{t("common.cancel")}</button>;
+}
+```
+
+The hook also supports tuple access and `keyPrefix`, for example
+`useTranslation(undefined, { keyPrefix: "settings.general" })`. An optional first
+argument selects a top-level dictionary group: `useTranslation("settings",
+{ keyPrefix: "general" })` addresses the same keys. This is a small convenience,
+not a complete implementation of i18next namespaces. `withTranslation()`
+is available for prop-based components. Existing `ViewComponent` classes read
+`const { t } = this.context`; language changes update them without replacing
+their instances or resetting menu/game state. Independently mounted theme roots
+also use `I18nProvider`. Controllers can import `t` from `src/i18n/index.js` for
+messages generated at action time. Persistent view-model messages should keep a
+translation key and interpolation values, as the offline-resource feedback does,
+so an already visible message updates when language changes. Preact escapes text;
+do not render interpolated translations as raw HTML.
 
 ## Game package and local execution
 

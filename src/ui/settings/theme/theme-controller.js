@@ -527,7 +527,7 @@ export function createMahjongThemeController({
       );
     }
     if (catalog.portraits.length)
-      controls.push(createAppearanceCard("角色", portraitRows));
+      controls.push(createAppearanceCard("settings.appearance.character", portraitRows));
 
     const surfaceRows = [];
     for (const [label, key, options, selected] of [
@@ -544,10 +544,10 @@ export function createMahjongThemeController({
         surfaceRows.push(createAppearanceSelect(label, key, options, selected));
     }
     if (surfaceRows.length)
-      controls.push(createAppearanceCard("牌桌画面", surfaceRows));
+      controls.push(createAppearanceCard("settings.appearance.table", surfaceRows));
     if (catalog.lobbyBackgrounds.length) {
       controls.push(
-        createAppearanceCard("大厅", [
+        createAppearanceCard("settings.appearance.lobby", [
           createAppearanceSelect(
             "大厅背景",
             "lobbyBackground",
@@ -572,7 +572,7 @@ export function createMahjongThemeController({
         "matchBgm",
         catalog.matchBgm ?? [],
         appearance.matchBgm,
-        catalog.matchBgm?.length ? "不播放" : "不可用",
+        catalog.matchBgm?.length ? "settings.appearance.noMusic" : "settings.appearance.unavailable",
         !catalog.matchBgm?.length,
       ),
       createAppearanceSelect(
@@ -580,7 +580,7 @@ export function createMahjongThemeController({
         "riichiBgm",
         catalog.riichiBgm ?? [],
         appearance.riichiBgm,
-        catalog.riichiBgm?.length ? "不切换" : "不可用",
+        catalog.riichiBgm?.length ? "settings.appearance.noChange" : "settings.appearance.unavailable",
         !catalog.riichiBgm?.length,
       ),
     ];

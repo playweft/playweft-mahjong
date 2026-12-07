@@ -1,5 +1,6 @@
 import { viewFor } from "../shared/component.js";
 import { getGameStorage } from "../../storage/game-storage-cache.js";
+import { changeLanguage } from "../../i18n/index.js";
 const DOUBLE_CLICK_TSUMOGIRI_KEY = "playweft.mahjong.double-click-tsumogiri";
 const DOUBLE_CLICK_PASS_KEY = "playweft.mahjong.double-click-pass";
 const GAME_HINTS_KEY = "playweft.mahjong.game-hints";
@@ -160,6 +161,10 @@ export function createMahjongSettingsDialog({
     discard: DISCARD_VOLUME_KEY,
   };
   function onValue(key, raw) {
+    if (key === "language") {
+      void changeLanguage(raw, getGameStorage("mahjong"));
+      return;
+    }
     let value = raw;
     if (key in booleans) {
       value = raw === true;

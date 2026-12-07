@@ -174,14 +174,21 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   return next;
 }
 
-export function careerSummary(career) {
-  if (!career) return { heading: "尚未开始", progress: "三场南风战，开启定段", action: "开始定段赛" };
+export function careerSummary(career, t = (_key, { defaultValue }) => defaultValue) {
+  if (!career) return {
+    heading: t("career.notStarted", { defaultValue: "尚未开始" }),
+    progress: t("career.intro", { defaultValue: "三场南风战，开启定段" }),
+    action: t("career.startPlacement", { defaultValue: "开始定段赛" }),
+  };
   const pending = career.currentMatch && career.lastSettlement?.matchId !== career.currentMatch.matchId;
   if (career.phase === "placement") return {
-    heading: "定段赛", progress: `已完成 ${career.placement.length} / ${PLACEMENT_MATCHES} 场`,
-    action: pending ? "继续对局" : `开始第 ${career.placement.length + 1} 场`,
+    heading: t("career.placement", { defaultValue: "定段赛" }),
+    progress: t("career.placementProgress", { count: career.placement.length, defaultValue: `已完成 ${career.placement.length} / ${PLACEMENT_MATCHES} 场` }),
+    action: pending ? t("career.resume", { defaultValue: "继续对局" }) : t("career.startMatch", { number: career.placement.length + 1, defaultValue: `开始第 ${career.placement.length + 1} 场` }),
   };
   const total = round(career.period.results.reduce((sum, result) => sum + result.points, 0));
-  return { heading: `${career.tier} 级`, progress: `第 ${career.period.number} 期 · ${career.period.results.length} / ${LEAGUE_MATCHES} 场 · ${total > 0 ? "+" : ""}${total.toFixed(1)} pt`,
-    action: pending ? "继续对局" : "开始下一场" };
+  return { heading: t("career.tier", { tier: career.tier, defaultValue: `${career.tier} 级` }),
+    progress: t("career.leagueSummary", { season: career.period.number, count: career.period.results.length, points: `${total > 0 ? "+" : ""}${total.toFixed(1)}`,
+      defaultValue: `第 ${career.period.number} 期 · ${career.period.results.length} / ${LEAGUE_MATCHES} 场 · ${total > 0 ? "+" : ""}${total.toFixed(1)} pt` }),
+    action: pending ? t("career.resume", { defaultValue: "继续对局" }) : t("career.nextMatch", { defaultValue: "开始下一场" }) };
 }

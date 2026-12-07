@@ -368,6 +368,15 @@
   text-shadow: 0 1px 1px #331b0b22;
 }
 
+/* The brush subset contains Chinese/Japanese glyphs. Use one consistent face
+ * for Latin and Hangul labels instead of mixing partial brush glyphs. */
+html:lang(en) .setup-route-name,
+html:lang(ko) .setup-route-name {
+  font-family: system-ui, sans-serif;
+  font-size: 48px;
+  font-weight: 500;
+}
+
 .setup-route-sign > svg {
   position: relative;
   width: 26px;

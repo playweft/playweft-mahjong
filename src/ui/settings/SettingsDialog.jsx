@@ -1,6 +1,7 @@
 import { OfflineResources } from "./OfflineResources.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
+import { GeneralAppearance } from "./GeneralAppearance.jsx";
 
 export class SettingsDialog extends ViewComponent {
   state = {
@@ -26,6 +27,7 @@ export class SettingsDialog extends ViewComponent {
     },
   };
   render() {
+    const { t } = this.context;
     const {
       visible,
       open,
@@ -42,7 +44,7 @@ export class SettingsDialog extends ViewComponent {
       onEndMatch,
       onOfflineAction,
     } = this.state;
-    const volumeLabel = (value) => (Number(value) === 0 ? "静音" : `${value}%`);
+    const volumeLabel = (value) => (Number(value) === 0 ? t("settings.audio.muted") : `${value}%`);
     return (
       <section
         ref={this.bind}
@@ -50,7 +52,7 @@ export class SettingsDialog extends ViewComponent {
         class={`settings-dialog${open ? " is-open" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label="牌桌设置"
+        aria-label={t("settings.title")}
         hidden={!visible}
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose?.();
@@ -62,12 +64,12 @@ export class SettingsDialog extends ViewComponent {
               id="settings-close-button"
               class="settings-dialog-close"
               type="button"
-              aria-label="关闭设置"
+              aria-label={t("settings.close")}
               onClick={onClose}
             >
               <Icon name="x" />
             </button>
-            <div class="settings-tabs" role="tablist" aria-label="设置内容">
+            <div class="settings-tabs" role="tablist" aria-label={t("settings.content")}>
               <button
                 id="settings-operation-tab"
                 type="button"
@@ -79,7 +81,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("operation")}
                 onKeyDown={onTabKeyDown}
               >
-                操作
+                {t("settings.tabs.operation")}
               </button>
               <button
                 id="settings-offline-tab"
@@ -92,7 +94,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("offline")}
                 onKeyDown={onTabKeyDown}
               >
-                通用
+                {t("settings.tabs.general")}
               </button>
               <button
                 id="settings-theme-tab"
@@ -105,7 +107,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("theme")}
                 onKeyDown={onTabKeyDown}
               >
-                主题
+                {t("settings.tabs.theme")}
               </button>
               <button
                 id="settings-appearance-tab"
@@ -118,7 +120,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("appearance")}
                 onKeyDown={onTabKeyDown}
               >
-                装扮
+                {t("settings.tabs.appearance")}
               </button>
               <button
                 id="settings-sound-tab"
@@ -131,7 +133,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("sound")}
                 onKeyDown={onTabKeyDown}
               >
-                声音
+                {t("settings.tabs.sound")}
               </button>
               <button
                 id="settings-help-tab"
@@ -144,7 +146,7 @@ export class SettingsDialog extends ViewComponent {
                 onClick={() => onTab?.("help")}
                 onKeyDown={onTabKeyDown}
               >
-                帮助
+                {t("settings.tabs.help")}
               </button>
             </div>
           </header>
@@ -166,7 +168,7 @@ export class SettingsDialog extends ViewComponent {
                     onValue?.("gameHints", event.currentTarget.checked)
                   }
                 />
-                <span>显示对局提示</span>
+                <span>{t("settings.hints")}</span>
               </label>
               <label
                 class="settings-option"
@@ -180,7 +182,7 @@ export class SettingsDialog extends ViewComponent {
                     onValue?.("autoWin", event.currentTarget.checked)
                   }
                 />
-                <span>立直后自动和牌</span>
+                <span>{t("settings.autoWin")}</span>
               </label>
               <label
                 class="settings-option"
@@ -194,7 +196,7 @@ export class SettingsDialog extends ViewComponent {
                     onValue?.("tsumogiri", event.currentTarget.checked)
                   }
                 />
-                <span>双击空白处摸切</span>
+                <span>{t("settings.tsumogiri")}</span>
               </label>
               <label
                 class="settings-option"
@@ -208,7 +210,7 @@ export class SettingsDialog extends ViewComponent {
                     onValue?.("pass", event.currentTarget.checked)
                   }
                 />
-                <span>双击空白处跳过</span>
+                <span>{t("settings.pass")}</span>
               </label>
             </div>
             <div
@@ -220,13 +222,13 @@ export class SettingsDialog extends ViewComponent {
               hidden={tab !== "sound"}
             >
               <section class="settings-sound-card">
-                <h2 class="settings-sound-card-title">音量</h2>
+                <h2 class="settings-sound-card-title">{t("settings.audio.volume")}</h2>
                 <ul
                   class="settings-list-card settings-sound-list"
-                  aria-label="音量设置"
+                  aria-label={t("settings.audio.label")}
                 >
                   <li>
-                    <label htmlFor="master-volume-setting">主音量</label>
+                    <label htmlFor="master-volume-setting">{t("settings.audio.master")}</label>
                     <span class="settings-sound-control">
                       <input
                         id="master-volume-setting"
@@ -249,7 +251,7 @@ export class SettingsDialog extends ViewComponent {
                     </span>
                   </li>
                   <li>
-                    <label htmlFor="music-volume-setting">音乐</label>
+                    <label htmlFor="music-volume-setting">{t("settings.audio.music")}</label>
                     <span class="settings-sound-control">
                       <input
                         id="music-volume-setting"
@@ -272,7 +274,7 @@ export class SettingsDialog extends ViewComponent {
                     </span>
                   </li>
                   <li>
-                    <label htmlFor="voice-volume-setting">语音</label>
+                    <label htmlFor="voice-volume-setting">{t("settings.audio.voice")}</label>
                     <span class="settings-sound-control">
                       <input
                         id="voice-volume-setting"
@@ -295,7 +297,7 @@ export class SettingsDialog extends ViewComponent {
                     </span>
                   </li>
                   <li>
-                    <label htmlFor="discard-volume-setting">音效</label>
+                    <label htmlFor="discard-volume-setting">{t("settings.audio.effects")}</label>
                     <span class="settings-sound-control">
                       <input
                         id="discard-volume-setting"
@@ -320,7 +322,7 @@ export class SettingsDialog extends ViewComponent {
                 </ul>
               </section>
               <section class="settings-sound-card">
-                <h2 class="settings-sound-card-title">音乐</h2>
+                <h2 class="settings-sound-card-title">{t("settings.audio.music")}</h2>
                 <div
                   id="settings-sound-controls"
                   class="settings-sound-controls"
@@ -343,6 +345,7 @@ export class SettingsDialog extends ViewComponent {
               data-settings-panel="offline"
               hidden={tab !== "offline"}
             >
+              <GeneralAppearance onLanguage={(language) => onValue?.("language", language)} />
               <OfflineResources
                 policy={values.offline}
                 onPolicy={(event) =>
@@ -363,7 +366,7 @@ export class SettingsDialog extends ViewComponent {
                 class="settings-theme-upload"
                 htmlFor="settings-theme-upload"
               >
-                <span>导入主题包</span>
+                <span>{t("settings.theme.import")}</span>
                 <input
                   id="settings-theme-upload"
                   type="file"
@@ -373,7 +376,7 @@ export class SettingsDialog extends ViewComponent {
               <ul
                 id="settings-theme-list"
                 class="settings-list-card settings-theme-list"
-                aria-label="主题包列表"
+                aria-label={t("settings.theme.list")}
               ></ul>
             </div>
             <div
@@ -385,14 +388,14 @@ export class SettingsDialog extends ViewComponent {
               hidden={tab !== "appearance"}
             >
               <section class="settings-appearance-card">
-                <h2 class="settings-appearance-card-title">头像</h2>
+                <h2 class="settings-appearance-card-title">{t("settings.avatar.title")}</h2>
                 <ul class="settings-list-card settings-appearance-list">
                   <li>
                     <label
                       class="settings-appearance-list-item"
                       htmlFor="avatar-source-preference-setting"
                     >
-                      <span>头像来源</span>
+                      <span>{t("settings.avatar.source")}</span>
                       <span class="settings-appearance-select">
                         <select
                           id="avatar-source-preference-setting"
@@ -401,8 +404,8 @@ export class SettingsDialog extends ViewComponent {
                             onValue?.("avatar", event.currentTarget.value)
                           }
                         >
-                          <option value="auto">自动</option>
-                          <option value="theme">主题</option>
+                          <option value="auto">{t("settings.avatar.auto")}</option>
+                          <option value="theme">{t("settings.tabs.theme")}</option>
                         </select>
                         <Icon name="chevrons-up-down" />
                       </span>
@@ -432,7 +435,7 @@ export class SettingsDialog extends ViewComponent {
                 id="settings-help-frame-template"
                 dangerouslySetInnerHTML={{
                   __html:
-                    '\n                <iframe id="settings-help-frame" title="麻将玩法帮助" src="./help.html"></iframe>\n              ',
+                    `<iframe id="settings-help-frame" title="${t('settings.helpTitle')}" src="./help.html"></iframe>`,
                 }}
               />
             </div>
@@ -445,7 +448,7 @@ export class SettingsDialog extends ViewComponent {
               hidden={!soloActive && !(roomActive && roomIsOwner)}
               onClick={onEndMatch}
             >
-              {roomActive ? "返回大厅" : endLabel}
+              {roomActive ? t("common.lobby") : t({ "结束本局": "settings.endMatch", "暂时离开": "settings.leave", "保存并返回": "settings.saveLeave" }[endLabel], { defaultValue: endLabel })}
             </button>
             <button
               id="settings-return-button"
@@ -453,7 +456,7 @@ export class SettingsDialog extends ViewComponent {
               type="button"
               onClick={onClose}
             >
-              {soloActive || roomActive ? "返回对局" : "返回大厅"}
+              {soloActive || roomActive ? t("common.resume") : t("common.lobby")}
             </button>
           </footer>
         </div>

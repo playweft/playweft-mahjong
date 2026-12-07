@@ -34,7 +34,7 @@ try {
   const port = server.address().port;
   browser = await chromium.launch({ ...(process.env.PRISM_BROWSER_PATH ? { executablePath: process.env.PRISM_BROWSER_PATH } : { channel: "chrome" }), headless: true,
     args: ["--enable-unsafe-webgpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "zh-CN" });
   const warnings = [], errors = [];
   page.on("console", (message) => {
     if (message.text().includes("using Lua AI")) warnings.push(message.text());

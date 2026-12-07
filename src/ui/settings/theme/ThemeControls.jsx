@@ -1,5 +1,6 @@
 import { render } from "preact";
 import { Icon } from "../../shared/Icon.jsx";
+import { I18nProvider, useTranslation } from "../../../i18n/preact.jsx";
 
 function PackAction({ label, action, id = "", url, icon }) {
   return (
@@ -17,6 +18,7 @@ function PackAction({ label, action, id = "", url, icon }) {
   );
 }
 function ThemePacks({ packs, remote }) {
+  const { t } = useTranslation();
   return (
     <>
       {packs.map((pack) => (
@@ -36,8 +38,8 @@ function ThemePacks({ packs, remote }) {
               <span class="settings-theme-title">{pack.name}</span>
               <small>
                 {pack.isDefault
-                  ? "内置主题包"
-                  : `${pack.assetNames.length} 项装扮内容`}
+                  ? t("settings.theme.builtin")
+                  : t("settings.theme.items", { count: pack.assetNames.length })}
               </small>
             </span>
           </button>
@@ -45,15 +47,15 @@ function ThemePacks({ packs, remote }) {
             {pack.active && (
               <span
                 class="settings-theme-current"
-                aria-label="当前使用中"
-                title="当前使用中"
+                aria-label={t("settings.theme.active")}
+                title={t("settings.theme.active")}
               >
                 <Icon name="check" />
               </span>
             )}
             {!pack.isDefault && (
               <PackAction
-                label="删除"
+                label={t("common.delete")}
                 action="delete"
                 id={pack.id}
                 icon="trash-2"
@@ -66,11 +68,11 @@ function ThemePacks({ packs, remote }) {
         <li key={pack.url} class="is-remote">
           <span class="settings-theme-row-details">
             <span class="settings-theme-title">{pack.name}</span>
-            <small>在线主题包</small>
+            <small>{t("settings.theme.online")}</small>
           </span>
           <span class="settings-theme-actions">
             <PackAction
-              label="下载"
+              label={t("common.download")}
               action="download"
               url={pack.url}
               icon="download"
@@ -82,6 +84,7 @@ function ThemePacks({ packs, remote }) {
   );
 }
 function AppearanceList({ rows }) {
+  const { t } = useTranslation();
   return (
     <ul class="settings-list-card settings-appearance-list">
       {rows.map((row) => (
@@ -89,14 +92,14 @@ function AppearanceList({ rows }) {
           <label
             class={`settings-appearance-list-item${row.disabled ? " is-disabled" : ""}`}
           >
-            <span>{row.label}</span>
+            <span>{t(`settings.appearance.${row.key.startsWith("portrait:") ? "self" : row.key}`, { defaultValue: row.label })}</span>
             <span class="settings-appearance-select">
               <select
                 data-appearance-key={row.key}
                 disabled={row.disabled}
                 value={row.selected}
               >
-                {row.emptyLabel && <option value="">{row.emptyLabel}</option>}
+                {row.emptyLabel && <option value="">{t(row.emptyLabel)}</option>}
                 {row.options.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
@@ -113,24 +116,26 @@ function AppearanceList({ rows }) {
 }
 export function renderThemePacks(element, packs, remote) {
   if (element?.nodeType === 1)
-    render(<ThemePacks packs={packs} remote={remote} />, element);
+    render(<I18nProvider><ThemePacks packs={packs} remote={remote} /></I18nProvider>, element);
+}
+function AppearanceCards({ cards }) {
+  const { t } = useTranslation();
+  return cards.map((card) => (
+    <section key={card.title} class="settings-appearance-card">
+      <h2 class="settings-appearance-card-title">{t(card.title)}</h2>
+      <AppearanceList rows={card.rows} />
+    </section>
+  ));
 }
 export function renderAppearanceCards(element, cards) {
   if (element?.nodeType === 1)
     render(
-      <>
-        {cards.map((card) => (
-          <section key={card.title} class="settings-appearance-card">
-            <h2 class="settings-appearance-card-title">{card.title}</h2>
-            <AppearanceList rows={card.rows} />
-          </section>
-        ))}
-      </>,
+      <I18nProvider><AppearanceCards cards={cards} /></I18nProvider>,
       element,
     );
 }
 export function renderSoundOptions(element, rows) {
-  if (element?.nodeType === 1) render(<AppearanceList rows={rows} />, element);
+  if (element?.nodeType === 1) render(<I18nProvider><AppearanceList rows={rows} /></I18nProvider>, element);
 }
 export function unmountThemeControls(...elements) {
   for (const element of elements)

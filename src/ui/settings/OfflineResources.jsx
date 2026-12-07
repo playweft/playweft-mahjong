@@ -4,6 +4,7 @@ import { Icon } from "../shared/Icon.jsx";
 export class OfflineResources extends ViewComponent {
   state = { status: "idle", checking: true, animate: false, feedback: "" };
   render() {
+    const { t } = this.context;
     const { status, checking, animate, feedback } = this.state;
     const { policy, onPolicy, onAction } = this.props;
     const downloading = status === "downloading",
@@ -13,18 +14,18 @@ export class OfflineResources extends ViewComponent {
       : complete
         ? "trash-2"
         : "download";
-    const label = downloading ? "下载中" : complete ? "删除" : "下载";
+    const label = downloading ? t("offline.downloading") : complete ? t("common.delete") : t("common.download");
     const action = downloading
-      ? "取消下载"
+      ? t("offline.cancel")
       : complete
-        ? "删除离线资源"
-        : "下载离线资源";
+        ? t("offline.delete")
+        : t("offline.download");
     return (
       <div ref={this.bind} id="offline-resources">
-        <h2 class="settings-general-heading">资源管理</h2>
+        <h2 class="settings-general-heading">{t("offline.title")}</h2>
         <ul
           class="settings-list-card settings-general-list settings-offline-list"
-          aria-label="离线资源设置"
+          aria-label={t("offline.label")}
         >
           <li class="settings-general-list-item">
             <button
@@ -36,7 +37,7 @@ export class OfflineResources extends ViewComponent {
               title={action}
               onClick={onAction}
             >
-              <span class="settings-general-list-label">离线资源包</span>
+              <span class="settings-general-list-label">{t("offline.package")}</span>
               <span class="settings-list-trailing settings-offline-action-content">
                 <span>{label}</span>
                 <Icon name={icon} />
@@ -55,17 +56,17 @@ export class OfflineResources extends ViewComponent {
                 class="settings-list-item-button"
                 htmlFor="mahjong-offline-policy-setting"
               >
-                <span class="settings-general-list-label">资源策略</span>
+                <span class="settings-general-list-label">{t("offline.policy")}</span>
                 <span class="settings-list-trailing settings-general-select">
                   <select
                     id="mahjong-offline-policy-setting"
-                    aria-label="资源策略"
+                    aria-label={t("offline.policy")}
                     disabled={!complete}
                     value={policy}
                     onChange={onPolicy}
                   >
-                    <option value="network-first">网络优先</option>
-                    <option value="local-first">本地优先（手动更新）</option>
+                    <option value="network-first">{t("offline.networkFirst")}</option>
+                    <option value="local-first">{t("offline.localFirst")}</option>
                   </select>
                   <Icon
                     class="settings-general-select-icon"
@@ -82,7 +83,7 @@ export class OfflineResources extends ViewComponent {
           role="status"
           aria-live="polite"
         >
-          {feedback}
+          {typeof feedback === "string" ? feedback : t(feedback.key, feedback.values)}
         </p>
       </div>
     );

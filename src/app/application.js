@@ -13,6 +13,7 @@ import { createMahjongRoomEntry } from "../ui/lobby/room-entry.js";
 import { createMahjongRuntimePreloader } from "../runtime/runtime-preloader.js";
 import { createCareerResourcePreparation } from "../ui/lobby/career-resources.js";
 import { viewFor } from "../ui/shared/component.js";
+import { initializeLanguage } from "../i18n/index.js";
 import defaultTableBackgroundUrl from "../assets/moonlit-table-v3.jpg?url";
 import defaultPortraitsUrl from "../assets/player-portraits-v1.jpg?url";
 import defaultResultTableclothUrl from "../assets/felt-skin-moonwave-v1.jpg?url";
@@ -71,6 +72,7 @@ export async function createMahjongApplication({
   });
   let roomEntry;
   const storage = await initializeMahjongStorage(client);
+  const releaseLanguage = await initializeLanguage({ storage, document, navigator: window.navigator });
   const careerStore = createCareerStore(storage);
   const careerResources = createCareerResourcePreparation({ window,
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
@@ -191,6 +193,7 @@ export async function createMahjongApplication({
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    releaseLanguage();
     handlers = undefined;
     document.removeEventListener("click", onEarlyClick, true);
     window.removeEventListener("pagehide", onPageHide);

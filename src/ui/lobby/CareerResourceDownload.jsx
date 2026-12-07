@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { useTranslation } from "../../i18n/preact.jsx";
 
 export function CareerResourceDownload({ progress, onCancel }) {
+  const { t } = useTranslation();
   const dialog = useRef(null);
   const fraction = progress.total > 0 ? Math.min(1, Math.max(0, progress.loaded / progress.total)) : 0;
   const percent = Math.floor(fraction * 100);
@@ -21,11 +23,11 @@ export function CareerResourceDownload({ progress, onCancel }) {
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <h2 id="career-download-title">模块下载中</h2>
+      <h2 id="career-download-title">{t("download.title")}</h2>
       <div
         class="career-download-ring"
         role="progressbar"
-        aria-label="模块下载进度"
+        aria-label={t("download.progress")}
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow={percent}
@@ -41,7 +43,7 @@ export function CareerResourceDownload({ progress, onCancel }) {
         </svg>
         <span aria-hidden="true">{percent}%</span>
       </div>
-      <button type="button" onClick={onCancel}>取消</button>
+      <button type="button" onClick={onCancel}>{t("common.cancel")}</button>
     </dialog>
   );
 }

@@ -11,10 +11,11 @@ import { ReplayPanel } from "../ui/replay/ReplayPanel.jsx";
 import { PlaybackControls } from "../ui/replay/PlaybackControls.jsx";
 import { LoadingPanel } from "../ui/shared/LoadingPanel.jsx";
 import { TransientNotice } from "../ui/shared/TransientNotice.jsx";
+import { I18nProvider } from "../i18n/preact.jsx";
 
 export function App() {
   return (
-    <>
+    <I18nProvider>
       <div id="mahjong-boot-splash" role="status" aria-live="polite">
         <span class="mahjong-boot-spinner" aria-hidden="true" />
         <span class="mahjong-boot-label">正在载入麻将</span>
@@ -36,6 +37,6 @@ export function App() {
         </div>
         <TransientNotice />
       </main>
-    </>
+    </I18nProvider>
   );
 }

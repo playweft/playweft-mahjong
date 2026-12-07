@@ -1,5 +1,6 @@
 import { createPrismResourceCache } from "../../offline/prism-resource-cache.js";
 import { gameBasePath, siteResourcePath, siteBasePath } from "../../runtime/package-paths.js";
+import { t } from "../../i18n/index.js";
 
 export const prismDownloadMegabytes = (bytes) => (Math.ceil(bytes / 100000) / 10).toFixed(1);
 
@@ -53,7 +54,7 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
       const cache = createCache();
       const state = await cache.status();
       if (state.missing.length) {
-        const accepted = await confirm(`模块将占用约 ${prismDownloadMegabytes(state.bytes)} MB 的下载流量和本地存储空间，是否继续？`);
+        const accepted = await confirm(t("download.confirm", { size: prismDownloadMegabytes(state.bytes) }));
         if (!accepted) return false;
         controller = new AbortController();
         onProgress({ loaded: 0, total: state.bytes });

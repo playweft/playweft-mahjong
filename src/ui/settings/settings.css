@@ -438,6 +438,8 @@
   position: relative;
 }
 
+.settings-general-appearance { margin-bottom: 24px; }
+
 .settings-general-select-icon {
   position: absolute;
   top: 50%;

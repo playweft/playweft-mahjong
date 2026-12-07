@@ -9,6 +9,7 @@ import {
   writeGameOfflineSettings,
 } from "./game-offline-cache.js";
 import { viewFor } from "../ui/shared/component.js";
+import { t } from "../i18n/index.js";
 
 export function createMahjongOfflineResourceController({
   button,
@@ -42,7 +43,7 @@ export function createMahjongOfflineResourceController({
     abortController = new AbortController();
     state = "downloading";
     render();
-    if (feedback) view.update({ feedback: "正在下载麻将离线资源…" });
+    if (feedback) view.update({ feedback: { key: "offline.preparing" } });
     try {
       const results = await cacheGameOfflineResources(
         gameId,
@@ -55,13 +56,13 @@ export function createMahjongOfflineResourceController({
         state = "idle";
         if (feedback)
           view.update({
-            feedback: `已缓存 ${results.length - failed} 项，${failed} 项暂时无法下载。`,
+            feedback: { key: "offline.partial", values: { saved: results.length - failed, failed } },
           });
       } else {
         state = "complete";
         if (feedback)
           view.update({
-            feedback: `已缓存 ${results.length} 项麻将离线资源。`,
+            feedback: { key: "offline.complete", values: { count: results.length } },
           });
         const settings = writeGameOfflineSettings(gameId, {
           ...readGameOfflineSettings(gameId),
@@ -75,9 +76,9 @@ export function createMahjongOfflineResourceController({
       state = "idle";
       if (error?.name === "AbortError") {
         await clearGameOfflineCache(gameId);
-        if (feedback) view.update({ feedback: "已取消下载。" });
+        if (feedback) view.update({ feedback: { key: "offline.cancelled" } });
       } else if (feedback) {
-        view.update({ feedback: "下载失败，请稍后重试。" });
+        view.update({ feedback: { key: "offline.failed" } });
       }
     } finally {
       if (currentOperation === operationId) {
@@ -99,7 +100,7 @@ export function createMahjongOfflineResourceController({
       mode: "none",
     });
     await notifyGameOfflineSettings(gameId, settings);
-    if (feedback) view.update({ feedback: "已删除麻将离线缓存。" });
+    if (feedback) view.update({ feedback: { key: "offline.deleted" } });
     render();
   }
 
@@ -108,7 +109,7 @@ export function createMahjongOfflineResourceController({
     if (state === "downloading") abortController?.abort();
     else if (state === "complete") {
       const confirmed = await confirm?.(
-        "删除离线资源？删除后需要重新下载才能离线使用。",
+        t("offline.confirmDelete"),
       );
       if (confirmed) await clear();
     } else await download();

@@ -15,6 +15,7 @@ export class Lobby extends ViewComponent {
     roomBusy: false,
   };
   render() {
+    const { t } = this.context;
     const {
       page,
       fading,
@@ -38,7 +39,7 @@ export class Lobby extends ViewComponent {
         class="setup-panel"
         data-lobby-view={page}
         onKeyDown={onKeyDown}
-        aria-label="麻将大厅"
+        aria-label={t("lobby.label")}
       >
         <div class="setup-scene">
           <div id="setup-menu" class="setup-menu">
@@ -51,7 +52,7 @@ export class Lobby extends ViewComponent {
                 data-lobby-page="home"
                 hidden={page !== "home"}
               >
-                <div class="setup-match-options" aria-label="选择游戏模式">
+                <div class="setup-match-options" aria-label={t("lobby.chooseMode")}>
                   <button
                     class="setup-route-sign setup-route-east"
                     type="button"
@@ -62,9 +63,8 @@ export class Lobby extends ViewComponent {
                     aria-busy={pending}
                   >
                     <span class="setup-route-name setup-career-name">
-                      立志戦
+                      {t("lobby.career")}
                     </span>
-                    <Icon name="chevron-right" />
                   </button>
                   <button
                     class="setup-route-sign"
@@ -72,8 +72,7 @@ export class Lobby extends ViewComponent {
                     data-lobby-target="training"
                     onClick={() => onNavigate?.("training")}
                   >
-                    <span class="setup-route-name">修練戦</span>
-                    <Icon name="chevron-right" />
+                    <span class="setup-route-name">{t("lobby.training")}</span>
                   </button>
                   <button
                     id="create-room-button"
@@ -85,9 +84,8 @@ export class Lobby extends ViewComponent {
                     onClick={onCreateRoom}
                   >
                     <span class="setup-route-name" data-room-entry-label="">
-                      {roomBusy ? "创建中" : "友人戦"}
+                      {roomBusy ? t("lobby.creating") : t("lobby.friends")}
                     </span>
-                    <Icon name="chevron-right" />
                   </button>
                 </div>
               </div>
@@ -101,29 +99,29 @@ export class Lobby extends ViewComponent {
                     type="button"
                     data-lobby-target="home"
                     onClick={() => onNavigate?.("home")}
-                    aria-label="返回主菜单"
+                    aria-label={t("common.backHome")}
                   >
-                    ‹ 返回
+                    ‹ {t("common.back")}
                   </button>
-                  <h2>修練戦</h2>
+                  <h2>{t("lobby.training")}</h2>
                 </header>
-                <div class="setup-match-options" aria-label="选择对局长度">
+                <div class="setup-match-options" aria-label={t("lobby.chooseLength")}>
                   <button
                     class="setup-route-sign setup-route-east"
                     type="button"
                     data-match-type="east"
-                    aria-label="东风场，东一局至东四局"
+                    aria-label={t("lobby.eastDescription")}
                   >
-                    <span class="setup-route-name">東風場</span>
+                    <span class="setup-route-name">{t("lobby.east")}</span>
                     <Icon name="chevron-right" />
                   </button>
                   <button
                     class="setup-route-sign setup-route-south"
                     type="button"
                     data-match-type="hanchan"
-                    aria-label="南风场，包含东场与南场"
+                    aria-label={t("lobby.southDescription")}
                   >
-                    <span class="setup-route-name">南風場</span>
+                    <span class="setup-route-name">{t("lobby.south")}</span>
                     <Icon name="chevron-right" />
                   </button>
                 </div>
@@ -138,16 +136,16 @@ export class Lobby extends ViewComponent {
                     type="button"
                     data-lobby-target="home"
                     onClick={() => onNavigate?.("home")}
-                    aria-label="返回主菜单"
+                    aria-label={t("common.backHome")}
                   >
-                    ‹ 返回
+                    ‹ {t("common.back")}
                   </button>
-                  <h2>立志戦</h2>
+                  <h2>{t("lobby.career")}</h2>
                 </header>
                 <div
                   id="career-slots"
                   class="career-slots"
-                  aria-label="三个生涯存档槽"
+                  aria-label={t("lobby.slots")}
                 >
                   <CareerSlots
                     careers={careers}
@@ -156,18 +154,16 @@ export class Lobby extends ViewComponent {
                   />
                 </div>
                 <details class="career-guide">
-                  <summary>赛制说明</summary>
+                  <summary>{t("lobby.guide")}</summary>
                   <p class="career-rules">
-                    定段：3 场南风战，战绩为主、决策质量为辅。
+                    {t("lobby.placementRules")}
                     <br />
-                    联赛：每期 8 场。C3 升级线 +80 pt，降级线 −80 pt；
-                    每升一级，两条分线均提高 5 pt。累计成绩达到对应分线升降级，
-                    其余保级。E1 不降级，A1 不升级。
+                    {t("lobby.leagueRules")}
                     <br />
                     E1 → D3 → D2 → D1 → C3 → C2 → C1 → B2 → B1 → A2 → A1
                   </p>
                   <p class="career-evaluation-note">
-                    决策参考用于练习评估，不对应现实职业等级。
+                    {t("lobby.evaluationNote")}
                   </p>
                 </details>
               </div>
@@ -178,15 +174,15 @@ export class Lobby extends ViewComponent {
                 <button
                   class="setup-secondary-entry setup-paipu-entry"
                   type="button"
-                  aria-label="牌谱"
+                  aria-label={t("lobby.replays")}
                 >
                   <Icon name="book-open" />
-                  <span>牌谱</span>
+                  <span>{t("lobby.replays")}</span>
                 </button>
               </div>
               <details class="rule-options" hidden={page !== "training"}>
                 <summary>
-                  高级规则
+                  {t("lobby.advanced")}
                   <Icon name="chevron-right" />
                 </summary>
                 <div class="rule-options-list">
@@ -196,11 +192,11 @@ export class Lobby extends ViewComponent {
                       data-rule="multipleRon"
                       defaultChecked
                     />{" "}
-                    一炮多响
+                    {t("lobby.rules.multipleRon")}
                   </label>
                   <label>
                     <input type="checkbox" data-rule="tripleRonAbort" />{" "}
-                    三家和流局
+                    {t("lobby.rules.tripleRon")}
                   </label>
                   <label>
                     <input
@@ -208,7 +204,7 @@ export class Lobby extends ViewComponent {
                       data-rule="abortiveDraws"
                       defaultChecked
                     />{" "}
-                    途中流局
+                    {t("lobby.rules.abortive")}
                   </label>
                   <label>
                     <input
@@ -216,11 +212,11 @@ export class Lobby extends ViewComponent {
                       data-rule="nagashiMangan"
                       defaultChecked
                     />{" "}
-                    流局满贯
+                    {t("lobby.rules.nagashi")}
                   </label>
                   <label>
                     <input type="checkbox" data-rule="pao" defaultChecked />{" "}
-                    包牌
+                    {t("lobby.rules.pao")}
                   </label>
                   <label>
                     <input
@@ -228,7 +224,7 @@ export class Lobby extends ViewComponent {
                       data-rule="bankruptcy"
                       defaultChecked
                     />{" "}
-                    击飞结束
+                    {t("lobby.rules.bankruptcy")}
                   </label>
                   <label>
                     <input
@@ -236,7 +232,7 @@ export class Lobby extends ViewComponent {
                       data-rule="extensions"
                       defaultChecked
                     />{" "}
-                    南入／西入
+                    {t("lobby.rules.extensions")}
                   </label>
                   <label>
                     <input
@@ -244,7 +240,7 @@ export class Lobby extends ViewComponent {
                       data-rule="agariYame"
                       defaultChecked
                     />{" "}
-                    终局庄家止和
+                    {t("lobby.rules.agariYame")}
                   </label>
                 </div>
               </details>
