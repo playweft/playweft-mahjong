@@ -10,7 +10,7 @@ export class ThreeDiscardScores {
   }
 
   material(score) {
-    const label = score === null ? "—" : String(score);
+    const label = String(score);
     if (this.materials.has(label)) return this.materials.get(label);
     const canvas = document.createElement("canvas");
     canvas.width = 160;
@@ -27,7 +27,12 @@ export class ThreeDiscardScores {
     context.fillText(label, 80, 49);
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
-    const material = new SpriteMaterial({ map: texture, depthTest: false, depthWrite: false, toneMapped: false });
+    const material = new SpriteMaterial({
+      map: texture,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
     this.materials.set(label, material);
     return material;
   }
@@ -35,6 +40,7 @@ export class ThreeDiscardScores {
   update(records, activeIds, scores) {
     const active = new Set();
     for (const { tileId, score } of scores ?? []) {
+      if (!Number.isFinite(score)) continue;
       const tile = records.get(Number(tileId))?.tile;
       if (!tile || !activeIds.has(Number(tileId))) continue;
       active.add(Number(tileId));
@@ -46,7 +52,11 @@ export class ThreeDiscardScores {
         badge.raycast = () => {};
         badge.renderOrder = 100;
         badge.scale.set(TILE_SIZE.width * 0.66, TILE_SIZE.height * 0.28, 1);
-        badge.position.set(TILE_SIZE.width * 0.14, TILE_SIZE.height * 0.35, TILE_SIZE.depth / 2 + 0.03);
+        badge.position.set(
+          TILE_SIZE.width * 0.14,
+          TILE_SIZE.height * 0.35,
+          TILE_SIZE.depth / 2 + 0.03,
+        );
         this.badges.set(Number(tileId), badge);
       }
       badge.material = this.material(score);
@@ -62,7 +72,10 @@ export class ThreeDiscardScores {
   clear() {
     for (const badge of this.badges.values()) badge.removeFromParent();
     this.badges.clear();
-    for (const material of this.materials.values()) { material.map.dispose(); material.dispose(); }
+    for (const material of this.materials.values()) {
+      material.map.dispose();
+      material.dispose();
+    }
     this.materials.clear();
   }
 }
