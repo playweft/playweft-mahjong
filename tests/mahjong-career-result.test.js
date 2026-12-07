@@ -5,9 +5,9 @@ import test from "node:test";
 import { Window } from "happy-dom";
 import { createMahjongCareerResult } from "../src/ui/result/career-result-controller.js";
 import { createCareerStore } from "../src/storage/career-store.js";
-import { hasPendingLeagueResult, hasPendingPlacementResult, parseCareer } from "../src/game/career/career.js";
+import { hasPendingLeagueResult, hasPendingPlacementResult, parseCareer, PLACEMENT_SCORING_VERSION } from "../src/game/career/career.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
-import { PRISM_SKILL_VERSION } from "../src/game/career/prism-skill.js";
+import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 async function fixture({ flush = async () => {}, onStartLeague = async () => {}, onReturnToLobby = async () => {}, showError = assert.fail } = {}) {
   const window = new Window();
@@ -25,6 +25,47 @@ async function fixture({ flush = async () => {}, onStartLeague = async () => {},
   return { window, store, page, panel, finishMatch, async close() { page.destroy(); await window.happyDOM.close(); } };
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+test("third-match settlement waits for the current Bayesian score and cannot start a league early", async () => {
+  const f = await fixture();
+  try {
+    let career;
+    for (const [index, scores] of [[35000, 25000, 22000, 18000], [20000, 50000, 18000, 12000], [10000, 40000, 30000, 20000]].entries()) {
+      const id = `pending-score-${index}`, current = f.store.read(2);
+      f.store.write(2, { ...current, analysis: { ...current.analysis, matchId: id, eligible: 20, reviewed: 20,
+        qualityTotal: 0, majorMistakes: 20,
+        skill: { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }] } } });
+      career = f.finishMatch(id, scores);
+      if (index < 2) {
+        f.store.recordSkillEstimate(2, id, { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
+          observations: 1, score: { mean: 100 }, diagnostics: { converged: true } });
+        f.store.clearMatch();
+      }
+    }
+    assert.equal(career.phase, "placement");
+    assert.equal(career.placement.length, 3);
+    assert.equal(parseCareer(JSON.stringify(career)).tier, null);
+    f.store.clearMatch();
+    assert.throws(() => f.finishMatch("fourth-placement", [40000, 20000, 20000, 20000]), /尚未结算/);
+    assert.equal(f.store.read(2).placement.length, 3);
+    assert.equal(f.page.show(career), true);
+    assert.equal(f.panel.querySelector("#career-result-grade").textContent, "—");
+    assert.equal(f.panel.querySelector("#career-result-start").disabled, true);
+    assert.equal(f.panel.querySelector("#career-result-back").disabled, false);
+    f.store.acknowledgePlacementResult();
+    assert.equal(f.store.read(2).placementResultSeen, false);
+    f.store.recordSkillEstimate(2, "pending-score-2", { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
+      observations: 1, score: { mean: 100 }, diagnostics: { converged: true } });
+    const settled = f.store.read(2);
+    assert.equal(settled.tier, "D1", "content score 100 supplies +40 despite legacy quality 0 and major mistakes");
+    assert.equal(settled.lastSettlement.total, 0);
+    assert.equal(settled.placementScoring.version, PLACEMENT_SCORING_VERSION);
+    assert.equal(settled.placementScoring.quality, 100);
+    assert.equal(settled.placementScoring.configKey, prismSkillConfigKey());
+    f.page.refresh(settled);
+    assert.equal(f.panel.querySelector("#career-result-grade").textContent, "D1");
+    assert.equal(f.panel.querySelector("#career-result-start").disabled, false);
+  } finally { await f.close(); }
+});
 test("placement shows the arithmetic mean of three per-match Bayesian scores", async () => {
   const f = await fixture();
   try {
@@ -33,7 +74,7 @@ test("placement shows the arithmetic mean of three per-match Bayesian scores", a
       const count = [1, 10, 100][index];
       match.analysis.skill = { version: PRISM_SKILL_VERSION,
         observations: Array.from({ length: count }, () => ({ losses: [0, .01], selected: 0 })),
-        estimate: { mean: [77.1, 86.3, 97.6][index], decisions: count, converged: true } };
+        estimate: { mean: [77.1, 86.3, 97.6][index], decisions: count, converged: true, configKey: prismSkillConfigKey() } };
     });
     f.page.show(career);
     assert.equal(f.panel.querySelector("#career-result-content-score").textContent, "87.0");
@@ -84,7 +125,7 @@ test("third placement reveals the persisted grade and three real results, withou
   } finally { await f.close(); }
 });
 
-test("legacy quality changes the placement grade without exposing corrected match points", async () => {
+test("Bayesian content score changes the placement grade without exposing corrected match points", async () => {
   for (const [quality, grade] of [[100, "D1"], [60, "D3"]]) {
     const f = await fixture();
     try {
@@ -99,7 +140,9 @@ test("legacy quality changes the placement grade without exposing corrected matc
         const current = f.store.read(2);
         f.store.write(2, { ...current, analysis: {
           ...current.analysis, matchId: id, eligible: 20, reviewed: 20,
-          qualityTotal: quality * 20, majorMistakes: quality <= 60 ? 20 : 0,
+          qualityTotal: 80 * 20, majorMistakes: quality <= 60 ? 20 : 0,
+          skill: { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+            estimate: { mean: quality, decisions: 1, converged: true, configKey: prismSkillConfigKey() } },
         } });
         career = f.finishMatch(id, scores);
         if (index < 2) f.store.clearMatch();

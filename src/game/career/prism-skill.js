@@ -3,8 +3,12 @@
 // calibration position bank participates in either the prior or the likelihood.
 export const PRISM_SKILL_VERSION = "prism-precision-mixture-v1";
 export const PRISM_SKILL_DEFAULTS = Object.freeze({
-  centerScore: 90, priorStrength: 12, valueUnit: .01, resolution: 33,
+  centerScore: 90, priorStrength: 12, valueUnit: .005, resolution: 33,
 });
+
+export function prismSkillConfigKey(config = PRISM_SKILL_DEFAULTS) {
+  return JSON.stringify([PRISM_SKILL_VERSION, ...Object.keys(PRISM_SKILL_DEFAULTS).map((key) => config[key])]);
+}
 
 /** Merge semantically identical options before computing the choice likelihood. */
 export function prismSkillObservation({ values, losses, keys, selected }) {

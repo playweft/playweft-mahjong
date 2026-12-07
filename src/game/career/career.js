@@ -1,13 +1,16 @@
 import { HUMAN_ID } from "../rules/constants.js";
 import { normalizeMahjongSoloSave } from "../replay/solo-save.js";
 import { summarizeReviews, validReviewEvidence, validPrismReviews, prismReviewCounters } from "./review-statistics.js";
-import { validSkillAnalysis } from "./content-score.js";
+import { validSkillAnalysis, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
+import { prismSkillConfigKey } from "./prism-skill.js";
 
 export const CAREER_KEYS = [1, 2, 3].map((slot) => `playweft.mahjong.career.slot-${slot}.v1`);
 export const CAREER_TIERS = ["E1", "D3", "D2", "D1", "C3", "C2", "C1", "B2", "B1", "A2", "A1"];
 export const PLACEMENT_MATCHES = 3;
 export const PLACEMENT_C2_POINTS = 120;
+export const PLACEMENT_C2_CONTENT_SCORE = 85;
 export const PLACEMENT_MIN_REVIEWS = 30;
+export const PLACEMENT_SCORING_VERSION = "bayesian-content-placement-v2";
 export const LEAGUE_MATCHES = 8;
 export const LEAGUE_TIER_STEP = 5;
 export const CAREER_AI_VERSION = "discard-policy-v1";
@@ -67,13 +70,19 @@ export function parseCareer(raw) {
       !Array.isArray(value.placement) || value.placement.length > PLACEMENT_MATCHES ||
       !value.placement.every(validResult) ||
       (value.phase === "ranked" && value.placement.length !== PLACEMENT_MATCHES) ||
-      (value.phase === "placement" && value.placement.length >= PLACEMENT_MATCHES) ||
+      (value.phase === "placement" && value.placement.length === PLACEMENT_MATCHES &&
+        (value.completedMatches !== PLACEMENT_MATCHES || value.lastSettlement?.outcome !== "recorded" ||
+          value.lastSettlement?.matchId !== value.placement.at(-1).matchId)) ||
       !Number.isSafeInteger(value.period?.number) || value.period.number < 1 ||
       !Array.isArray(value.period.results) || value.period.results.length >= LEAGUE_MATCHES ||
       !value.period.results.every(validResult) ||
       !Number.isSafeInteger(value.completedMatches) || value.completedMatches < 0 ||
       !Number.isSafeInteger(value.revision) || value.revision < 0 ||
       (value.placementResultSeen !== undefined && typeof value.placementResultSeen !== "boolean") ||
+      (value.placementScoring !== undefined && (!value.placementScoring ||
+        typeof value.placementScoring.version !== "string" || typeof value.placementScoring.configKey !== "string" ||
+        (value.placementScoring.quality !== null && (!Number.isFinite(value.placementScoring.quality) ||
+          value.placementScoring.quality < 0 || value.placementScoring.quality > 100)))) ||
       (value.pendingLeagueResult != null && (!validLeagueResult(value.pendingLeagueResult) ||
         value.pendingLeagueResult.nextTier !== value.tier || value.pendingLeagueResult.number + 1 !== value.period.number ||
         value.pendingLeagueResult.matchId !== value.lastSettlement?.matchId)) ||
@@ -91,12 +100,12 @@ export function parseCareer(raw) {
 export function placementTier(results) {
   const points = round(results.reduce((total, result) => total + result.points, 0));
   if (points >= PLACEMENT_C2_POINTS) return "C2";
-  const { reviewed, quality, majorRate } = summarizeReviews(results.map((result) => result.analysis));
-  // Prism uses action-value loss; fallback rule evidence balances four
-  // abilities. Both cap related observations per hand. Exact agreement is
-  // not a skill measure; existing placement boundaries stay unchanged.
+  const { reviewed } = summarizeReviews(results.map((result) => result.analysis));
+  // Use the same equal mean of per-match posteriors shown as content score.
+  // Missing evidence is neutral, never replaced by old single-action quality.
+  const quality = meanContentScore(results) ?? 80;
   if (points >= 90 && reviewed >= PLACEMENT_MIN_REVIEWS &&
-      quality > 80 + 1e-9 && majorRate <= 0.1 + 1e-12) return "C2";
+      quality > PLACEMENT_C2_CONTENT_SCORE + 1e-9) return "C2";
   // Internal placement-only correction:
   // clamp(2 * (meanQuality - 80), -40, 40) * min(1, reviewed / 60).
   // Keep fractional evidence intact rather than rounding a small sample.
@@ -110,10 +119,25 @@ export function placementTier(results) {
   return reaches(90) ? "C3" : reaches(30) ? "D1" : reaches(-30) ? "D2" : reaches(-90) ? "D3" : "E1";
 }
 
+export function isPlacementScoringPending(career) {
+  return Boolean(career?.phase === "placement" && career.placement.length === PLACEMENT_MATCHES);
+}
+
+/** Finalize only once all available candidate evidence has a current estimate. */
+export function finalizeCareerPlacement(career) {
+  if (!isPlacementScoringPending(career) || career.placement.some((match) =>
+    match.analysis.skill?.observations.length && !hasCurrentSkillEstimate(match.analysis.skill))) return career;
+  const tier = placementTier(career.placement);
+  return { ...career, phase: "ranked", tier, highestTier: tier,
+    placementScoring: { version: PLACEMENT_SCORING_VERSION, configKey: prismSkillConfigKey(), quality: meanContentScore(career.placement) },
+    lastSettlement: { ...career.lastSettlement, outcome: "placed", nextTier: tier } };
+}
+
 // Old saves can reveal their initial grade once, unless league play has already begun.
 export function hasPendingPlacementResult(career) {
-  return Boolean(career?.phase === "ranked" && !career.placementResultSeen &&
-    career.completedMatches === PLACEMENT_MATCHES && career.lastSettlement?.outcome === "placed" &&
+  return Boolean(career && !career.placementResultSeen &&
+    career.completedMatches === PLACEMENT_MATCHES &&
+    ((career.phase === "ranked" && career.lastSettlement?.outcome === "placed") || isPlacementScoringPending(career)) &&
     (!career.currentMatch || career.currentMatch.matchId === career.lastSettlement.matchId));
 }
 
@@ -127,6 +151,7 @@ export function hasPendingLeagueResult(career) {
 export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()) {
   const matchId = career.currentMatch?.matchId;
   if (!matchId || !state?.matchEnded || career.lastSettlement?.matchId === matchId) return career;
+  if (isPlacementScoringPending(career)) throw new Error("定级内容分尚未结算");
   const seat = state.players.indexOf(humanId);
   if (seat < 0 || state.scores.length !== 4 || !state.scores.every(Number.isFinite))
     throw new Error("生涯结算缺少有效成绩");
@@ -143,12 +168,6 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   if (next.phase === "placement") {
     next.placement.push(result);
     total = round(next.placement.reduce((sum, entry) => sum + entry.points, 0));
-    if (next.placement.length === PLACEMENT_MATCHES) {
-      next.phase = "ranked";
-      next.tier = placementTier(next.placement);
-      next.highestTier = next.tier;
-      outcome = "placed";
-    }
   } else {
     next.period.results.push(result);
     total = round(next.period.results.reduce((sum, entry) => sum + entry.points, 0));
@@ -172,7 +191,7 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   next.completedMatches += 1;
   next.lastSettlement = { ...result, outcome, previousTier, nextTier: next.tier, total };
   next.updatedAt = now;
-  return next;
+  return finalizeCareerPlacement(next);
 }
 
 export function careerSummary(career, t = (_key, { defaultValue }) => defaultValue) {
@@ -182,6 +201,11 @@ export function careerSummary(career, t = (_key, { defaultValue }) => defaultVal
     action: t("career.startPlacement", { defaultValue: "开始定段赛" }),
   };
   const pending = career.currentMatch && career.lastSettlement?.matchId !== career.currentMatch.matchId;
+  if (isPlacementScoringPending(career)) return {
+    heading: t("career.placement", { defaultValue: "定段赛" }),
+    progress: t("career.placementProgress", { count: PLACEMENT_MATCHES, defaultValue: `已完成 ${PLACEMENT_MATCHES} / ${PLACEMENT_MATCHES} 场` }),
+    action: t("career.slot.viewResult", { defaultValue: "查看结算" }),
+  };
   if (career.phase === "placement") return {
     heading: t("career.placement", { defaultValue: "定段赛" }),
     progress: t("career.placementProgress", { count: career.placement.length, defaultValue: `已完成 ${career.placement.length} / ${PLACEMENT_MATCHES} 场` }),

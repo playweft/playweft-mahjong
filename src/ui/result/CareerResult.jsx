@@ -4,9 +4,9 @@ import { CAREER_RESULT_LABELS } from "./labels.js";
 import { meanContentScore } from "../../game/career/content-score.js";
 
 export class CareerResult extends ViewComponent {
-  state = { visible: false, busy: false, career: null, leagueResult: false };
+  state = { visible: false, busy: false, settling: false, career: null, leagueResult: false };
   render() {
-    const { visible, busy, career, leagueResult, onStart, onBack } = this.state;
+    const { visible, busy, settling, career, leagueResult, onStart, onBack } = this.state;
     const { t } = this.context;
     const result = leagueResult ? career?.pendingLeagueResult : null;
     const matches = result?.results || career?.placement || [];
@@ -26,6 +26,7 @@ export class CareerResult extends ViewComponent {
         id="career-result"
         class={`career-result${leagueResult ? " is-league-result" : ""}`}
         aria-labelledby="career-result-title"
+        aria-busy={busy || settling}
         hidden={!visible}
       >
         <div class="career-result-frame">
@@ -39,9 +40,10 @@ export class CareerResult extends ViewComponent {
             <div class="career-result-rank">
               <strong
                 id="career-result-grade"
+                aria-live="polite"
                 aria-label={leagueResult ? "本期结算等级" : "初始等级"}
               >
-                {career?.tier}
+                {career?.tier ?? "—"}
               </strong>
             </div>
             <p class="career-result-caption">{caption}</p>
@@ -97,7 +99,7 @@ export class CareerResult extends ViewComponent {
                 id="career-result-start"
                 class="career-result-primary"
                 type="button"
-                disabled={busy}
+                disabled={busy || settling}
                 onClick={onStart}
               >
                 <span data-career-brush="">{labels.action}</span>

@@ -6,6 +6,7 @@ import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
+import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 const human = "mahjong-player";
 const save = (id) => createMahjongSoloSave({ randomSeed: "0123456789abcdef0123456789abcdef", matchId: id, matchType: "hanchan", rules: {} });
@@ -46,12 +47,16 @@ test("final placement waits for earlier reviews before choosing the grade", asyn
   const state = { phase: "hand_ended", matchEnded: true, players: [human, "a", "b", "c"], scores: [30000, 25000, 24000, 21000] };
   for (const id of ["first", "second"]) {
     const current = save(id);
+    const career = store.read(1);
+    store.write(1, { ...career, analysis: { ...career.analysis, matchId: id,
+      skill: { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+        estimate: { mean: 86, decisions: 1, converged: true, configKey: prismSkillConfigKey() } } } });
     store.persistMatch(current, state);
     store.clearMatch();
   }
   controller.set(save("third"));
   store.write(1, { ...store.read(1), analysis: {
-    ...store.read(1).analysis, matchId: "third", eligible: 29, reviewed: 29, qualityTotal: 29 * 81, majorMistakes: 2,
+    ...store.read(1).analysis, skill: undefined, matchId: "third", eligible: 29, reviewed: 29, qualityTotal: 29 * 81, majorMistakes: 2,
   } });
   const review = deferred();
   await controller.persistAcceptedAction({ type: "discard", tileId: 1 }, human,
@@ -63,8 +68,11 @@ test("final placement waits for earlier reviews before choosing the grade", asyn
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(finished, false);
   assert.equal(store.read(1).placement.length, 2);
-  review.resolve(evaluation);
+  review.resolve({ ...evaluation, skillObservation: { losses: [0, .005], selected: 0 } });
   await settlement;
+  assert.equal(store.read(1).tier, null, "the raw reviews must still wait for the match posterior");
+  store.recordSkillEstimate(1, "third", { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
+    observations: 1, score: { mean: 86 }, diagnostics: { converged: true } });
   const career = store.read(1);
   assert.equal(career.tier, "C2", "105 raw points plus 30 qualifying reviews unlocks C2");
   assert.equal(career.placement.at(-1).analysis.reviewed, 30);

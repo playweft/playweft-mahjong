@@ -1,11 +1,7 @@
-import { prismDecisionQuality } from "../career/prism-review.js";
+import { decisionRecommendationScore as replayRecommendationScore } from "../career/decision-quality.js";
 import { asArray, isRedFive, tileType } from "../rules/game-format.js";
 
-/** Display rounding must reserve 100 for an exactly optimal action. */
-export function replayRecommendationScore(loss) {
-  if (!Number.isFinite(loss) || loss < 0) throw new RangeError("Invalid value loss");
-  return loss === 0 ? 100 : Math.min(99, prismDecisionQuality(loss));
-}
+export { replayRecommendationScore };
 
 /** Runs inside the rules worker. Only the actor's public observation leaves it. */
 export function replayAnalysisRequest(game, actorId) {

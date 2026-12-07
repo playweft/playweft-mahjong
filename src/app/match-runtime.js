@@ -62,6 +62,7 @@ import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
 import { estimateCareerContentScore } from "../runtime/workers/career-skill-client.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
+import { hasCurrentSkillEstimate } from "../game/career/content-score.js";
 
 export function createMahjongMatchRuntime({
   document,
@@ -176,7 +177,7 @@ export function createMahjongMatchRuntime({
   const contentScoreTasks = new Map();
   let contentScoreQueue = Promise.resolve();
   function prepareContentScore(slot, matchId, skill) {
-    if (!skill?.observations.length || skill.estimate) return Promise.resolve();
+    if (!skill?.observations.length || hasCurrentSkillEstimate(skill)) return Promise.resolve();
     const key = `${slot}:${matchId}:${skill.observations.length}`;
     if (!contentScoreTasks.has(key)) {
       const task = contentScoreQueue.then(() => estimateCareerContentScore(skill.observations)).then(async (result) => {
@@ -190,6 +191,12 @@ export function createMahjongMatchRuntime({
       contentScoreQueue = task;
     }
     return contentScoreTasks.get(key);
+  }
+
+  function prepareCareerContentScores(careers) {
+    careers.forEach((career, index) => {
+      for (const match of career?.placement ?? []) void prepareContentScore(index + 1, match.matchId, match.analysis.skill);
+    });
   }
 
   async function persistCareerMatch(save, state, evaluation) {
@@ -1031,6 +1038,7 @@ export function createMahjongMatchRuntime({
       ? roomController.startMatch(matchType)
       : initialize(matchType),
     startCareer,
+    prepareCareerContentScores,
     openSettings: () => settingsDialog.setOpen(true),
     openPaipuPanel,
     destroy,

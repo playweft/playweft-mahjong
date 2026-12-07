@@ -3,7 +3,7 @@ import { accumulateReview } from "../game/career/review-statistics.js";
 import { appendSkillObservation, withSkillEstimate } from "../game/career/content-score.js";
 import {
   CAREER_KEYS, CAREER_AI_VERSION, createCareer, parseCareer,
-  hasPendingPlacementResult, hasPendingLeagueResult, settleCareer,
+  hasPendingPlacementResult, hasPendingLeagueResult, settleCareer, finalizeCareerPlacement, isPlacementScoringPending,
 } from "../game/career/career.js";
 
 export function createCareerStore(storage = getGameStorage("mahjong")) {
@@ -42,6 +42,8 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       key(slot);
       let career = read(slot);
       if (!career) career = write(slot, createCareer());
+      const finalized = finalizeCareerPlacement(career);
+      if (finalized !== career) career = write(slot, finalized);
       activeSlot = slot;
       activePhase = career.phase;
       return career;
@@ -50,7 +52,7 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
     acknowledgePlacementResult() {
       if (!activeSlot) throw new Error("No active career");
       const career = read(activeSlot);
-      if (hasPendingPlacementResult(career)) write(activeSlot, { ...career, placementResultSeen: true });
+      if (hasPendingPlacementResult(career) && !isPlacementScoringPending(career)) write(activeSlot, { ...career, placementResultSeen: true });
     },
     acknowledgeLeagueResult() {
       if (!activeSlot) throw new Error("No active career");
@@ -61,7 +63,7 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       const career = read(slot);
       if (!career) return;
       const next = withSkillEstimate(career, matchId, result);
-      if (next !== career) write(slot, next);
+      if (next !== career) write(slot, finalizeCareerPlacement(next));
     },
     persistMatch(save, state, evaluation) {
       if (!activeSlot) throw new Error("No active career");

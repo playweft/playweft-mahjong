@@ -306,17 +306,17 @@ without WebGPU fall back to Lua.
 
 Initial placement grants C2 when three-match points total at least +120,
 regardless of decision metrics, or when the total is at least +90 and at least
-30 effective manual-decision samples have quality strictly >80 and the highest
-observed ability-specific major-error rate is <=10%. Evidence is pooled across
-the three matches, using Prism action-value losses where available and balanced
-efficiency, defense, value and placement evidence in the Lua fallback. Existing
-records without evidence retain their original pooled quality and mistake rate.
+30 effective manual-decision samples have Bayesian content score strictly >85.
+Content score is the equal arithmetic mean of three independently estimated
+match posteriors, using `valueUnit=0.005`. Major-error rates and legacy
+single-action quality no longer participate in placement. Missing Bayesian
+scores are neutral for quality correction.
 Otherwise placement uses an internal quality correction:
 `clamp(2 * (meanQuality - 80), -40, 40) * min(1, reviewed / 60)`.
 No reviewed decisions means zero correction. Add it to the three-match total
 and use the thresholds >=+90 C3, >=+30 D1, >=-30 D2, >=-90 D3, below -90 E1.
 The correction never bypasses the raw-point or review requirements for C2, and
-major mistakes are not deducted again. Match points, saved settlement totals,
+there is no major-error-rate condition. Match points, saved settlement totals,
 league points and the result UI retain raw match scores; neither the correction
 nor the adjusted placement total is displayed or saved as a separate field.
 Saved, completed placements are not recalculated. Placement is bounded to
@@ -349,13 +349,17 @@ failure or review timeout counts as unavailable rather than an incorrect choice.
 On WebGPU, `prism-review.js` evaluates all candidates together, including riichi
 and dama. Loss is `max(scores) - selectedScore` in the model's
 `[2/3, 1/3, 0, -1]` placement utility. It is not this game's raw match pt.
-The quality mapping uses square-root interpolation:
-`round(100 * (1 - sqrt(clamp(loss, 0, 5/3) / (5/3))))`, with 100 reserved for
-zero loss and all positive loss capped at 99 after rounding. Loss of 5/3 or
-greater scores zero. The 5/3 anchor is the ideal placement-utility span, not a
-bound enforced on network predictions. The square root gives ordinary discard
-differences more visible separation than linear interpolation on this span.
-The existing loss >=0.01 major-mistake threshold is unchanged.
+Single-action review and replay recommendations share `decision-quality.js`.
+Continuous quality is `100 - 40 * loss / 0.005` for loss up to 0.005. Above
+that anchor, `u = (loss - 0.005) / 0.0075` and quality is
+`60 / (1 + u + u*u)`. The curve is linear from 100 to 60, matches its first
+two derivatives at the join, and approaches zero as loss increases. It has no
+loss tolerance or maximum-loss clamp. Display scores are rounded, with 100
+reserved for exactly zero loss and positive losses capped at 99. Thus loss
+0.005 scores 60 and loss 0.006 displays 52. Invalid losses fail explicitly.
+This per-action mapping does not change the Bayesian match content estimator.
+Legacy review records may retain their loss >=0.01 major-mistake flags for
+save compatibility; those flags do not affect placement.
 No loss tolerance is subtracted. Exact action agreement remains a
 separate diagnostic. Forced/equivalent-only menus, near-optimal passes, and
 near-optimal accepted wins supply no positive credit. Declining a useful call
@@ -368,8 +372,12 @@ and per-hand counts, summed quality and major errors. Each hand contributes at
 most six effective samples, while later mistakes still update its means.
 Quality shrinks toward neutral 80 until twelve effective samples. Existing
 evidence and legacy counters remain readable, and fallback evidence does not
-double-count neural reviews. The highest neural/fallback major-error rate gates
-C2. The placement score correction, grade boundaries and result UI are unchanged.
+double-count neural reviews. Their effective sample counts still supply the
+existing minimum-review and sample-size requirements. Bayesian content score
+supplies the quality value; major-error rates do not gate C2. The third-match
+grade waits for current posterior estimates and records the placement-rule
+version/configuration. Pending saves survive reload without creating a fourth
+placement match. Grade boundaries and raw match-point display are unchanged.
 These thresholds are product defaults, not calibrated human rank estimates.
 
 In the Lua fallback, one candidate analysis supplies the recommendation and public structural

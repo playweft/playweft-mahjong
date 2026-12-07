@@ -1,6 +1,7 @@
 import {
   hasPendingLeagueResult,
   hasPendingPlacementResult,
+  isPlacementScoringPending,
 } from "../../game/career/career.js";
 
 export { CAREER_RESULT_LABELS } from "./labels.js";
@@ -26,8 +27,9 @@ export function createMahjongCareerResult({
     leagueResult = !placement;
     slot = careerStore.activeSlot;
     previousFocus = document.activeElement;
-    view.update({ career, leagueResult, visible: true });
-    panel.querySelector("#career-result-start").focus({ preventScroll: true });
+    const settling = isPlacementScoringPending(career);
+    view.update({ career, leagueResult, visible: true, settling });
+    panel.querySelector(settling ? "#career-result-back" : "#career-result-start").focus({ preventScroll: true });
     return true;
   }
   function hide() {
@@ -41,7 +43,7 @@ export function createMahjongCareerResult({
     view.update({ busy });
     try {
       if (leagueResult) careerStore.acknowledgeLeagueResult();
-      else careerStore.acknowledgePlacementResult();
+      else if (!view.state.settling) careerStore.acknowledgePlacementResult();
       await flush();
       await callback(slot);
       hide();
@@ -53,13 +55,14 @@ export function createMahjongCareerResult({
     }
   }
   view.update({
-    onStart: () => void finish(onStartLeague),
+    onStart: () => { if (!view.state.settling) void finish(onStartLeague); },
     onBack: () => void finish(onReturnToLobby),
   });
   return {
     show,
     refresh(career) {
-      if (view.state.visible && view.state.career?.careerId === career?.careerId) view.update({ career });
+      if (view.state.visible && view.state.career?.careerId === career?.careerId)
+        view.update({ career, settling: isPlacementScoringPending(career) });
     },
     hide,
     destroy() {

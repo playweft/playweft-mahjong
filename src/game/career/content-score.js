@@ -1,4 +1,8 @@
-import { PRISM_SKILL_VERSION, prismSkillObservation } from "./prism-skill.js";
+import { PRISM_SKILL_VERSION, prismSkillObservation, prismSkillConfigKey } from "./prism-skill.js";
+
+export function hasCurrentSkillEstimate(skill) {
+  return Boolean(skill?.estimate && skill.estimate.configKey === prismSkillConfigKey());
+}
 
 export function appendSkillObservation(analysis, input) {
   const observation = prismSkillObservation(input);
@@ -16,6 +20,7 @@ export function validSkillAnalysis(skill) {
         Number.isInteger(o.selected) && o.selected >= 0 && o.selected < o.losses.length)) return false;
   const e = skill.estimate;
   return e === undefined || (e && e.decisions === skill.observations.length && e.converged === true &&
+    (e.configKey === undefined || typeof e.configKey === "string") &&
     Number.isFinite(e.mean) && e.mean >= 0 && e.mean <= 100);
 }
 
@@ -24,7 +29,7 @@ export function meanContentScore(matches) {
   if (!matches?.length) return null;
   const scores = matches.map((match) => {
     const skill = match.analysis?.skill;
-    return validSkillAnalysis(skill) && skill?.estimate ? skill.estimate.mean : null;
+    return validSkillAnalysis(skill) && hasCurrentSkillEstimate(skill) ? skill.estimate.mean : null;
   });
   return scores.some((score) => score === null) ? null : scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
@@ -32,11 +37,11 @@ export function meanContentScore(matches) {
 export function withSkillEstimate(career, matchId, result) {
   const analysis = career.analysis.matchId === matchId ? career.analysis : career.placement.find((match) => match.matchId === matchId)?.analysis;
   if (!analysis?.skill?.observations.length ||
-      result?.version !== PRISM_SKILL_VERSION || !result.diagnostics?.converged ||
+      result?.version !== PRISM_SKILL_VERSION || !result.config || prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
       result.observations !== analysis.skill.observations.length || !Number.isFinite(result.score?.mean) ||
       result.score.mean < 0 || result.score.mean > 100) return career;
   const skill = { ...analysis.skill, estimate: {
-    mean: result.score.mean, decisions: result.observations, converged: true,
+    mean: result.score.mean, decisions: result.observations, converged: true, configKey: prismSkillConfigKey(result.config),
   } };
   const nextAnalysis = { ...analysis, skill };
   const update = (match) => match?.matchId === matchId ? { ...match, analysis: nextAnalysis } : match;

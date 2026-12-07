@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
-import { evaluatePrismCareerDecision, prismDecisionQuality, PRISM_REVIEW_MODEL } from "../src/game/career/prism-review.js";
+import { evaluatePrismCareerDecision, PRISM_REVIEW_MODEL } from "../src/game/career/prism-review.js";
+import { decisionRecommendationScore } from "../src/game/career/decision-quality.js";
 import { accumulateReview, summarizeReviews } from "../src/game/career/review-statistics.js";
 import { createCareer, parseCareer, placementTier } from "../src/game/career/career.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { createPrismPolicy } from "../src/runtime/prism-webgpu.js";
 import * as encoder from "../src/runtime/prism/encoder.generated.js";
+import { PRISM_SKILL_VERSION, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 const state = { phase: "playing", players: ["human", "a", "b", "c"], turnIndex: 1, drawnTile: 2,
   roundWind: 1, handNumber: 1, honba: 0, dealerIndex: 1, prismHistory: [{}] };
@@ -20,14 +22,16 @@ async function review(scores, action = { type: "discard", tileId: 1 }, overrides
 
 test("quality uses value loss without a tolerance, independent of score offsets", async () => {
   const equal = await review([0, 0.001]);
-  assert.equal(equal.review.quality, 98);
+  assert.equal(equal.review.quality, 92);
   assert.equal(equal.agreed, false, "exact agreement remains distinct from decision quality");
   const bad = await review([0, 0.012]);
-  assert.equal(bad.review.quality, 92);
+  assert.equal(bad.review.quality, 21);
   assert.equal(bad.review.major, true);
   assert.equal(bad.review.policy, PRISM_REVIEW_MODEL);
   assert.equal((await review([10, 10.012])).review.quality, bad.review.quality);
-  for (const loss of [0, .002, .005, .01, .02, .1]) assert.ok(prismDecisionQuality(loss) >= 0 && prismDecisionQuality(loss) <= 100);
+  for (const loss of [0, .002, .005, .01, .02, .1]) {
+    assert.equal((await review([0, loss])).review.quality, decisionRecommendationScore(loss));
+  }
 });
 
 test("riichi and dama share one candidate evaluation and physical copies do not become errors", async () => {
@@ -84,9 +88,11 @@ test("neural evidence caps each hand, shrinks small samples and retains late mis
   assert.ok(after.majorRate > 0);
 });
 
-test("neural quality affects existing placement gates and survives persistence without double counting fallback evidence", () => {
+test("Bayesian quality affects placement; legacy quality and mistake evidence do not", () => {
   const career = createCareer();
   for (let i = 1; i <= 6; i++) for (let j = 0; j < 6; j++) record(career.analysis, `1:${i}:0:1`);
+  career.analysis.skill = { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+    estimate: { mean: 95, decisions: 1, converged: true, configKey: prismSkillConfigKey() } };
   assert.equal(placementTier([{ points: 90, analysis: career.analysis }]), "C2");
   assert.equal(summarizeReviews([career.analysis]).reviewed, 36);
   assert.deepEqual(parseCareer(JSON.stringify(career)), career);
@@ -96,7 +102,7 @@ test("neural quality affects existing placement gates and survives persistence w
   assert.equal(career.analysis.evidence.legacy.reviewed, 0);
   assert.equal(summarizeReviews([career.analysis]).reviewed, 37);
   assert.deepEqual(parseCareer(JSON.stringify(career)), career);
-  assert.notEqual(placementTier([{ points: 90, analysis: career.analysis }]), "C2");
+  assert.equal(placementTier([{ points: 90, analysis: career.analysis }]), "C2");
   assert.equal(placementTier([{ points: 120, analysis: career.analysis }]), "C2");
   const invalid = structuredClone(career);
   invalid.analysis.prism.hands["1:1:0:1"].reviewed = 500;

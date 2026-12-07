@@ -5,6 +5,7 @@ import { accumulateReview, summarizeReviews, validReviewEvidence } from "../src/
 import { createCareer, parseCareer, placementTier } from "../src/game/career/career.js";
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
+import { PRISM_SKILL_VERSION, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 const candidate = (overrides = {}) => ({ action: { type: "discard", tileId: 1 }, tileKey: "1:plain",
   shanten: 1, ukeire: 12, shape: 10, value: 2, risk: 0, safe: false, score: 0, ...overrides });
@@ -118,13 +119,17 @@ test("one hand cannot satisfy the sample minimum and late errors survive the evi
   assert.ok(after.majorRate > 0);
 });
 
-test("new placement evidence keeps raw C2 route and bounded hidden quality correction", () => {
+test("Bayesian content score keeps raw C2 route; legacy ability quality and major rates are ignored", () => {
   const analysis = createCareer().analysis;
   for (let i = 1; i <= 12; i++) for (let j = 0; j < 5; j++) record(analysis, `1:${i}:0:1`, { efficiency: entry() });
   const results = [{ points: 90, analysis }];
+  analysis.skill = { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+    estimate: { mean: 90, decisions: 1, converged: true, configKey: prismSkillConfigKey() } };
   assert.equal(placementTier(results), "C2");
   for (let i = 1; i <= 4; i++) record(analysis, `2:${i}:0:1`, { defense: entry(80, true) });
-  assert.equal(placementTier(results), "D1", "the defense shortfall also reduces the hidden quality correction");
+  assert.equal(placementTier(results), "C2", "legacy defense quality and major rates no longer change the Bayesian score");
+  analysis.skill.estimate.mean = 60;
+  assert.equal(placementTier(results), "D1");
   results[0].points = 120;
   assert.equal(placementTier(results), "C2");
   results[0].points = 0;

@@ -84,6 +84,7 @@ export async function createMahjongApplication({
     showError: (message) => transientNotice.show(message),
     prepareCareerResources: () => careerResources.prepare(),
     cancelResourceDownload: () => careerResources.cancel(),
+    prepareContentScores: (careers) => runtime?.prepareCareerContentScores(careers),
   });
   roomEntry = createMahjongRoomEntry({
     button: document.querySelector("#create-room-button"),
@@ -147,6 +148,7 @@ export async function createMahjongApplication({
         releaseFixedViewport, initialContext, initialState,
         setBridgeHandlers: (next) => { handlers = next; },
       });
+      lobbyMenu.refresh();
       if (pendingEntry) showWaiting();
       return runtime;
     },

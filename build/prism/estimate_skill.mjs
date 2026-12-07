@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { createPrismSkillModel, estimatePrismSkill, fitPrismSkill, predictPrismSkill, prismSkillObservation } from "../../src/game/career/prism-skill.js";
+import { createPrismSkillModel, estimatePrismSkill, fitPrismSkill, predictPrismSkill, prismSkillObservation, PRISM_SKILL_DEFAULTS } from "../../src/game/career/prism-skill.js";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => { const at = args.indexOf(`--${name}`); return at < 0 ? fallback : args[at + 1]; };
@@ -12,7 +12,7 @@ const raw = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
 const data = JSON.parse(raw);
 if (!Array.isArray(data.rows) || data.rows.length < 1) throw new Error("Input must contain rows of actual games, each with observations");
 const observations = data.rows.flatMap((row, game) => row.observations.map((observation) => ({ ...observation, game })));
-const options = { centerScore: Number(arg("center", 90)), priorStrength: Number(arg("strength", 12)), resolution: Number(arg("resolution", 33)) };
+const options = { centerScore: Number(arg("center", 90)), priorStrength: Number(arg("strength", 12)), resolution: Number(arg("resolution", 33)), valueUnit: Number(arg("value-unit", PRISM_SKILL_DEFAULTS.valueUnit)) };
 const model = createPrismSkillModel(options), iterations = Number(arg("iterations", 4000)), mode = arg("mode", "posterior");
 const started = Date.now();
 const report = { version: model.version, mode, config: model.config, inputSha256: createHash("sha256").update(raw).digest("hex"),
@@ -105,7 +105,7 @@ if (mode === "posterior") {
 } else if (mode === "sensitivity") {
   report.inference = "EM point sensitivity; not Bayesian posterior intervals"; report.results = [];
   for (const centerScore of [50, 90]) for (const priorStrength of [3, 12, 48]) for (const resolution of [17, 33, 65]) {
-    const fitted = fitPrismSkill(observations, { centerScore, priorStrength, resolution, iterations });
+    const fitted = fitPrismSkill(observations, { centerScore, priorStrength, resolution, valueUnit: model.config.valueUnit, iterations });
     report.results.push({ centerScore, priorStrength, resolution, score: fitted.score }); console.error(JSON.stringify(report.results.at(-1)));
   }
 } else if (mode === "jackknife") {

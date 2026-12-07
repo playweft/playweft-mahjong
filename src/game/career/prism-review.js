@@ -1,21 +1,14 @@
 import { decisionKey, evaluateCareerDecision } from "./evaluate-decision.js";
 import { prismSkillObservation } from "./prism-skill.js";
+import { decisionRecommendationScore } from "./decision-quality.js";
 
 export const PRISM_REVIEW_MODEL = "epsilon-prism-v760";
 // Units are the model's [2/3, 1/3, 0, -1] placement utility, not match pt.
 // These are product thresholds, not a calibrated estimate of player rank.
 export const PRISM_REVIEW_TOLERANCE = 0.002;
 export const PRISM_MAJOR_LOSS = 0.01;
-// Product interpolation anchors, not a bound enforced on network outputs.
-export const PRISM_MAX_VALUE_LOSS = 5 / 3;
 const DECISIONS = new Set(["discard", "riichi", "kan", "claim", "pass", "tsumo", "abort_nine"]);
 const values = (table) => Array.isArray(table) ? table : Object.values(table ?? {});
-
-export function prismDecisionQuality(loss) {
-  const valueLoss = Math.min(PRISM_MAX_VALUE_LOSS, Math.max(0, loss));
-  const quality = 100 * (1 - Math.sqrt(valueLoss / PRISM_MAX_VALUE_LOSS));
-  return valueLoss === 0 ? 100 : Math.min(99, Math.round(quality));
-}
 
 function actionKey(state, actorId, action) {
   const key = decisionKey(state, actorId, action);
@@ -54,7 +47,7 @@ export async function evaluatePrismCareerDecision(game, policy, action, actorId,
     if (["pass", "ron", "tsumo"].includes(selectedKind) && loss <= PRISM_REVIEW_TOLERANCE) return { skillObservation };
     const hand = `${state.roundWind}:${state.handNumber}:${state.honba}:${state.dealerIndex}`;
     return { eligible: true, agreed: loss <= 1e-6, skillObservation, review: {
-      quality: prismDecisionQuality(loss), major: loss >= PRISM_MAJOR_LOSS - 1e-9,
+      quality: decisionRecommendationScore(loss), major: loss >= PRISM_MAJOR_LOSS - 1e-9,
       scoreLoss: loss, policy: PRISM_REVIEW_MODEL,
       prism: { version: 1, model: PRISM_REVIEW_MODEL, hand },
     } };

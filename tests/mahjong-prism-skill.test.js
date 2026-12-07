@@ -16,7 +16,7 @@ test("skill prior is specified without positions or a reference player", () => {
 
 test("score has the declared binary reference-gap meaning", () => {
   const model = createPrismSkillModel();
-  const observation = { losses: [0, .01], selected: 0 };
+  const observation = { losses: [0, model.config.valueUnit], selected: 0 };
   for (let k = 0; k < model.r.length; k++) {
     const p = prismSkillProbabilities(model, observation, k)[0];
     assert.ok(Math.abs(2 * p - 1 - model.r[k]) < 1e-12);

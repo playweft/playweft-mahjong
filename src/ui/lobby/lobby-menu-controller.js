@@ -11,6 +11,7 @@ export function createMahjongLobbyMenu({
   showError,
   prepareCareerResources = async () => true,
   cancelResourceDownload,
+  prepareContentScores,
 }) {
   const setup = document.querySelector("#setup-panel");
   const view = viewFor(setup);
@@ -61,13 +62,16 @@ export function createMahjongLobbyMenu({
     }
   }
   function refresh() {
-    if (!destroyed)
+    if (!destroyed) {
+      const careers = [1, 2, 3].map((slot) => careerStore.read(slot));
       view.update({
         page,
         pending,
-        careers: [1, 2, 3].map((slot) => careerStore.read(slot)),
+        careers,
         room: setup.dataset.room === "true",
       });
+      if (page === "career") prepareContentScores?.(careers);
+    }
   }
   async function start(slot) {
     if (pending || transitioning || destroyed) return;

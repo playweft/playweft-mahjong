@@ -1,8 +1,8 @@
 # Bayesian skill estimation from Prism choices
 
 This model provides an offline skill experiment and the career placement
-screen's **content score**. It remains separate from single-action quality,
-major mistake thresholds, placement adjustments and replay badges. The implementation is
+screen's **content score**, which also supplies placement quality corrections
+and the C2 quality gate. Single-action replay scores remain separate. The implementation is
 [`prism-skill.js`](../src/game/career/prism-skill.js); the command-line runner is
 [`estimate_skill.mjs`](../build/prism/estimate_skill.mjs).
 
@@ -21,6 +21,10 @@ of legacy review eligibility. At the end of **each match**, a dedicated CPU
 worker estimates that match's posterior using the default prior. Sampling never
 delays action feedback or match-ending animations. Only converged estimates are
 saved; interrupted calculations can resume from the persisted evidence.
+Cached estimates include the scoring configuration. Opening the career save
+menu also queues recalculation of completed matches with stale estimates, using
+their retained observations. Old saves remain readable; old and new scoring
+scales cannot be mixed in the displayed mean.
 
 The placement result screen displays **内容分 x**, where
 `x = (match1.posteriorMean + match2.posteriorMean + match3.posteriorMean) / 3`.
@@ -30,6 +34,20 @@ the original three-game benchmark below. Old records without the required
 candidate evidence display a dash rather than a fabricated score. League result
 screens do not show this placement-only field.
 
+Placement now uses this exact arithmetic mean for the existing hidden pt
+correction. The +90 pt C2 route requires content score strictly above 85 and
+at least 30 effective reviews; there is no major-mistake-rate requirement.
+The +120 pt route remains independent of quality. Existing correction caps,
+sample-size attenuation and grade boundaries are retained. Missing Bayesian
+evidence contributes no quality correction; it does not fall back to old
+single-action quality. Completed historical grades are preserved.
+
+After the third match, a pending placement is saved with no provisional grade
+until all available observations have current estimates. Returning to the lobby
+is allowed while scoring; starting a league is disabled until finalization.
+The final grade records its placement-rule version, scoring configuration and
+content score in `placementScoring`.
+
 ## Model
 
 For decision `i`, merge semantically identical actions before evaluating:
@@ -37,7 +55,7 @@ For decision `i`, merge semantically identical actions before evaluating:
 ```
 d_i(a) = max_b V_i(b) - V_i(a)
 q_i(a | beta) = exp(-beta * d_i(a)) / sum_b exp(-beta * d_i(b))
-r(beta) = tanh(beta * delta / 2), delta = 0.01
+r(beta) = tanh(beta * delta / 2), delta = 0.005
 p_i(a | pi) = sum_k pi_k * q_i(a | beta_k)
 
 pi ~ Dirichlet(kappa * H)
@@ -54,8 +72,8 @@ of choices, not a claim that Lua internally makes random decisions.
 values differ by `delta`, the model's better-choice probability is `(1+r)/2`.
 Thus a skill of 90 corresponds to 95% on that mathematical comparison. This
 identity defines a unit; **no such mahjong position is constructed or used for
-calibration**. `delta=0.01` reuses the existing Prism significant-loss unit. It
-is an engineering scale, not an empirically established human rank or expected
+calibration**. The current default `delta=0.005` is an engineering scale,
+separate from the single-action significant-loss threshold. It is not an empirically established human rank or expected
 match pt. Rescaling model values without rescaling `delta` changes its meaning.
 
 The prior has two substantive settings:
@@ -122,6 +140,13 @@ reports are in [the benchmark directory](benchmarks/prism-skill-2026-12-07/).
 
 ### Results on the retained observations
 
+The original benchmark in this subsection used **`valueUnit=0.01`**. Its
+historical results below retain that setting. The current game default is
+**`0.005`**: on the same 12 games and 8,001 decisions, independently estimating
+each player-match and then averaging three match scores gives Lua **79.6**,
+compared with **87.7** at `0.01` and **72.2** at `0.003`. These are display-scale
+comparisons against the target Lua policy, not human-rank calibration.
+
 | Estimate | Result |
 | --- | ---: |
 | Pooled Lua skill posterior mean | 85.46 |
@@ -170,11 +195,13 @@ node build/prism/measure_skill.mjs --games 12 --workers 2 \
 node build/prism/estimate_skill.mjs \
   --input docs/benchmarks/prism-skill-2026-12-07/lua-observations.json.gz \
   --output /tmp/prism-skill-posterior.json --mode posterior \
+  --value-unit 0.01 \
   --warmup 4000 --draws 16000
 
 node build/prism/estimate_skill.mjs \
   --input docs/benchmarks/prism-skill-2026-12-07/lua-observations.json.gz \
   --output /tmp/prism-skill-validation.json --mode validate \
+  --value-unit 0.01 \
   --posterior-prediction true --warmup 4000 --draws 12000
 ```
 

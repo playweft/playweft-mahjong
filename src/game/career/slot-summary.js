@@ -18,7 +18,7 @@ export function careerSlotSummary(career, t = defaultT) {
   const matchProgress = t("career.slot.matchProgress", { number, total, defaultValue: `第 ${number} / ${total} 局` });
   const season = leagueResult?.number ?? career.period.number;
   const title = placement
-    ? placementResult
+    ? placementResult && career.tier
       ? t("career.slot.placedTitle", { tier: career.tier, defaultValue: `定段赛 · ${career.tier}` })
       : t("career.placement", { defaultValue: "定段赛" })
     : t("career.slot.leagueTitle", { tier: career.tier, defaultValue: `${career.tier} 联赛` });

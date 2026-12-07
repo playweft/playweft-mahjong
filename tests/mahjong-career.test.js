@@ -5,7 +5,7 @@ import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
 import { careerSlotSummary } from "../src/game/career/slot-summary.js";
-import { PRISM_SKILL_VERSION } from "../src/game/career/prism-skill.js";
+import { PRISM_SKILL_VERSION, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 const save = (id) => createMahjongSoloSave({ randomSeed: "0123456789abcdef0123456789abcdef", matchId: id, matchType: "hanchan", rules: {} });
 function completed(career, id, scores = [40000, 20000, 20000, 20000]) {
@@ -145,6 +145,10 @@ function placementResults(points, { reviewed = 0, quality = 100, major = 0, agre
   } }));
   results[0].points = points;
   Object.assign(results[0].analysis, { eligible: Math.max(reviewed, agreed), agreed, reviewed, qualityTotal: Math.round(quality * reviewed), majorMistakes: major });
+  if (reviewed) for (const result of results) result.analysis.skill = {
+    version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+    estimate: { mean: quality, decisions: 1, converged: true, configKey: prismSkillConfigKey() },
+  };
   return results;
 }
 
@@ -166,21 +170,24 @@ test("a saved placement from the previous rule is not recalculated on load or re
   assert.equal(settleCareer(loaded, { matchEnded: true }), loaded);
 });
 
-test("90-point decision route uses strict quality >80, inclusive 10% mistakes and at least 30 reviews", () => {
-  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 81, major: 3 })), "C2");
+test("90-point Bayesian route uses strict content score >85 and at least 30 reviews without a mistake-rate gate", () => {
+  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 85.1, major: 3 })), "C2");
+  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 85, major: 3 })), "C3");
+  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 84.9, major: 3 })), "C3");
   assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 80, major: 3 })), "C3");
-  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 90, major: 4 })), "C3");
+  assert.equal(placementTier(placementResults(90, { reviewed: 30, quality: 90, major: 30 })), "C2");
   assert.equal(placementTier(placementResults(90, { reviewed: 29 })), "C3");
   assert.equal(placementTier(placementResults(90, { agreed: 100 })), "C3");
   assert.equal(placementTier(placementResults(89.9, { reviewed: 30 })), "C3", "quality correction cannot bypass the raw-point C2 requirement");
 });
 
-test("decision quality is weighted across the three matches rather than averaging match averages", () => {
-  const results = placementResults(90);
+test("C2 uses the equal mean of three Bayesian match scores instead of weighted legacy quality", () => {
+  const results = placementResults(90, { reviewed: 30, quality: 80 });
   results[0].analysis = { ...results[0].analysis, eligible: 5, reviewed: 5, qualityTotal: 500 };
   results[1].analysis = { ...results[1].analysis, eligible: 25, reviewed: 25, qualityTotal: 1900 };
-  assert.equal(placementTier(results), "C3"); // 2400 / 30 = 80, not (100 + 76) / 2.
-  results[1].analysis.qualityTotal += 1;
+  for (const [index, quality] of [100, 75, 80].entries()) results[index].analysis.skill.estimate.mean = quality;
+  assert.equal(placementTier(results), "C3");
+  results[2].analysis.skill.estimate.mean = 80.3;
   assert.equal(placementTier(results), "C2");
 });
 
@@ -192,7 +199,7 @@ test("missing or neutral-quality reviews preserve the raw-point grade thresholds
   }
 });
 
-test("pooled decision quality changes initial grades with a bounded hidden-point correction", () => {
+test("Bayesian content score changes initial grades with a bounded hidden-point correction", () => {
   for (const [points, quality, tier] of [
     [0, 100, "D1"], [0, 90, "D2"], [0, 80, "D2"], [0, 70, "D2"],
     [0, 60, "D3"], [0, 0, "D3"], [20, 90, "D1"], [-20, 70, "D3"],
@@ -220,27 +227,30 @@ test("hidden-point thresholds retain inclusive boundaries without promoting to C
     [-10.1, "D2"], [-10, "D1"], [49.9, "D1"], [50, "C3"],
   ]) assert.equal(placementTier(placementResults(points, { reviewed: 60 })), tier);
   assert.equal(placementTier(placementResults(89.9, { reviewed: 60 })), "C3");
-  assert.equal(placementTier(placementResults(90, { reviewed: 60, quality: 90, major: 7 })), "C3", "positive quality correction cannot bypass the C2 mistake-rate condition");
+  assert.equal(placementTier(placementResults(90, { reviewed: 60, quality: 90, major: 60 })), "C2", "legacy major-mistake counters no longer affect placement");
   assert.equal(placementTier(placementResults(120, { reviewed: 60, quality: 0, major: 60 })), "C2", "the raw 120-point route remains independent");
 });
 
-test("quality correction pools decisions across matches instead of averaging match averages", () => {
-  const results = placementResults(0);
+test("quality correction equally averages match posteriors and preserves fractional boundaries", () => {
+  const results = placementResults(0, { reviewed: 60, quality: 80 });
   Object.assign(results[0].analysis, { eligible: 6, reviewed: 6, qualityTotal: 600 });
   Object.assign(results[1].analysis, { eligible: 54, reviewed: 54, qualityTotal: 3240 });
-  assert.equal(placementTier(results), "D3"); // Q = 64, correction = -32.
+  for (const [index, quality] of [100, 60, 60].entries()) results[index].analysis.skill.estimate.mean = quality;
+  assert.equal(placementTier(results), "D2"); // Q = 73.33, not legacy weighted Q = 64.
   const partial = placementResults(28, { reviewed: 14, quality: 1180 / 14 });
   assert.equal(placementTier(partial), "D1", "pooling before division preserves an exact +2 boundary");
-  partial[0].analysis.qualityTotal -= 1;
+  partial[0].analysis.skill.estimate.mean -= .1;
   assert.equal(placementTier(partial), "D2", "the internal adjusted total is not rounded up to a displayed point precision");
 });
 
 test("near-equivalent alternatives receive placement credit despite low exact agreement", () => {
   const results = ranked().placement.map((entry) => ({ ...entry, analysis: {
     ...entry.analysis, eligible: 20, agreed: 0, reviewed: 20, qualityTotal: 2000, majorMistakes: 0,
+    skill: { version: PRISM_SKILL_VERSION, observations: [{ losses: [0, .005], selected: 0 }],
+      estimate: { mean: 100, decisions: 1, converged: true, configKey: prismSkillConfigKey() } },
   } }));
   assert.equal(placementTier(results), "C2");
-  for (const result of results) { result.analysis.qualityTotal = 800; result.analysis.majorMistakes = 10; }
+  for (const result of results) { result.analysis.qualityTotal = 800; result.analysis.majorMistakes = 10; result.analysis.skill.estimate.mean = 40; }
   assert.equal(placementTier(results), "D1");
 });
 
@@ -371,7 +381,7 @@ test("placement slot distinguishes the last finished match from the match in pro
   assert.equal(careerSlotSummary(career).status, "playing");
   assert.equal(careerSlotSummary(career).points, 0);
   career.analysis.skill = { version: PRISM_SKILL_VERSION,
-    observations: [{ losses: [0, .01], selected: 0 }], estimate: { mean: 87.2, decisions: 1, converged: true } };
+    observations: [{ losses: [0, .01], selected: 0 }], estimate: { mean: 87.2, decisions: 1, converged: true, configKey: prismSkillConfigKey() } };
   career = completed(career, "first");
   career.currentMatch = null;
   const finished = careerSlotSummary(career);
