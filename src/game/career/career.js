@@ -1,6 +1,6 @@
 import { HUMAN_ID } from "../rules/constants.js";
 import { normalizeMahjongSoloSave } from "../replay/solo-save.js";
-import { summarizeReviews, validReviewEvidence } from "./review-statistics.js";
+import { summarizeReviews, validReviewEvidence, validPrismReviews, prismReviewCounters } from "./review-statistics.js";
 
 export const CAREER_KEYS = [1, 2, 3].map((slot) => `playweft.mahjong.career.slot-${slot}.v1`);
 export const CAREER_TIERS = ["E1", "D3", "D2", "D1", "C3", "C2", "C1", "B2", "B1", "A2", "A1"];
@@ -42,7 +42,9 @@ const validAnalysis = (value) => value && value.version === CAREER_AI_VERSION &&
   value.reviewed <= value.eligible && value.qualityTotal <= value.reviewed * 100 && value.majorMistakes <= value.reviewed &&
   value.agreed <= value.eligible && (value.matchId === null || typeof value.matchId === "string") &&
   validReviewEvidence(value.evidence) && (!value.evidence || (value.evidence.legacy.reviewed <= value.reviewed &&
-    value.evidence.legacy.qualityTotal <= value.qualityTotal && value.evidence.legacy.majorMistakes <= value.majorMistakes));
+    value.evidence.legacy.qualityTotal <= value.qualityTotal && value.evidence.legacy.majorMistakes <= value.majorMistakes)) &&
+  validPrismReviews(value.prism) && Object.entries(prismReviewCounters(value.prism)).every(([key, n]) =>
+    n + (value.evidence?.legacy[key] ?? 0) <= value[key]);
 const validResult = (value) => value && typeof value.matchId === "string" &&
   Number.isFinite(value.points) && Number.isFinite(value.score) &&
   Number.isInteger(value.rank) && value.rank >= 1 && value.rank <= 4 && validAnalysis(value.analysis);
@@ -89,9 +91,9 @@ export function placementTier(results) {
   const points = round(results.reduce((total, result) => total + result.points, 0));
   if (points >= PLACEMENT_C2_POINTS) return "C2";
   const { reviewed, quality, majorRate } = summarizeReviews(results.map((result) => result.analysis));
-  // New evidence balances four abilities and caps related observations per
-  // hand. Legacy records retain their pooled quality; exact agreement is not
-  // a skill measure. The worst observed ability controls the major-error gate.
+  // Prism uses action-value loss; fallback rule evidence balances four
+  // abilities. Both cap related observations per hand. Exact agreement is
+  // not a skill measure; existing placement boundaries stay unchanged.
   if (points >= 90 && reviewed >= PLACEMENT_MIN_REVIEWS &&
       quality > 80 + 1e-9 && majorRate <= 0.1 + 1e-12) return "C2";
   // Internal placement-only correction:

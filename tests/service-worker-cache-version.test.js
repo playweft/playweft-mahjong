@@ -2,6 +2,38 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { installOfflineCache } from "./helpers/offline-cache.js";
+
+test("AI modules survive service-worker updates and are served locally while explicit updates bypass every cache", async (t) => {
+  const { caches } = installOfflineCache(t);
+  const handlers = new Map();
+  const name = "playweft-ai:mahjong:prism-v760";
+  const url = "https://game.example/mahjong/assets/encoder-test.js";
+  const cache = await caches.open(name);
+  await cache.put(url, new Response("cached encoder", { headers: { "X-Playweft-AI-Revision": "verified" } }));
+  await caches.open("playweft-obsolete:v1");
+  const requests = [];
+  vm.runInNewContext(await readFile(new URL("../public/sw.js", import.meta.url), "utf8"), {
+    caches, console, Map, Promise, Request, Response, URL,
+    fetch: async (request) => { requests.push(request.url); return new Response("new encoder"); },
+    self: { location: { origin: "https://game.example", href: "https://game.example/mahjong/sw.js" },
+      clients: { async claim() {} }, skipWaiting() {}, addEventListener(type, handler) { handlers.set(type, handler); } },
+  });
+  let work;
+  handlers.get("activate")({ waitUntil(value) { work = value; } });
+  await work;
+  assert.equal(await caches.has(name), true);
+  assert.equal(await caches.has("playweft-obsolete:v1"), false);
+  const get = async (headers) => {
+    let response;
+    handlers.get("fetch")({ request: new Request(url, { headers }), respondWith(value) { response = value; } });
+    return (await response).text();
+  };
+  assert.equal(await get(), "cached encoder");
+  assert.deepEqual(requests, []);
+  assert.equal(await get({ "X-Playweft-AI-Download": "1" }), "new encoder");
+  assert.deepEqual(requests, [url]);
+});
 
 for (const base of ["/", "/games/mahjong/"]) {
  test(`service worker follows content versions and scopes metadata at ${base}`, async () => {

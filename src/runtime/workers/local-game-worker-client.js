@@ -135,6 +135,8 @@ export async function createLocalLuaGame(options = {}) {
       if (outcome.result?.accepted && careerReviewState) {
         careerReviewer ??= createLocalLuaGame({
           ...options, sourceUrl, buildVersion, resourcePolicy, resourceMode,
+          // Review policy is independent of the opponents' assigned strategy.
+          aiPolicy: "prism", prismPlayerIds: undefined,
           initializationTimeoutMs: 10000,
         });
         outcome.careerAnalysis = careerReviewer.then((reviewer) => {

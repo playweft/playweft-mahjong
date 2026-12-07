@@ -127,7 +127,8 @@ seeded stream and stored in `prismPlayerIds` with the match. They stay fixed
 across hands, reloads and checkpoint restores. Mixed Lua/Prism claim decisions
 share one authoritative snapshot and normal ron/call priorities. E1 does not
 load neural assets. Practice and placement retain their existing default
-three-Prism policy. Online rooms and career decision evaluation still use Lua.
+three-Prism policy. Online rooms still use Lua. Placement decision evaluation
+now uses Prism action-value loss in an independent worker, with Lua fallback.
 
 The mixed-policy worker verification completes a hanchan with two fixed Prism
 identities and Lua on the remaining seats, including checkpoint restoration.

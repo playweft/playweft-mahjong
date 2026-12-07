@@ -451,11 +451,6 @@ function __playweft_local_career_snapshot(actor_id)
     local _
     _, claimant = pending_claimant_for_player(state, actor_id)
     if not claimant then return nil end
-    local has_call = false
-    for _, option in ipairs(claimant.options) do
-      if option.kind ~= "ron" then has_call = true end
-    end
-    if not has_call then return nil end
   elseif state.phase ~= "playing" or state.players[state.turnIndex] ~= actor_id then
     return nil
   elseif state.riichi[actor_id] and #self_kan_options(state, actor_id) == 0 then
@@ -468,6 +463,9 @@ function __playweft_local_career_snapshot(actor_id)
     scores = copy_array(state.scores), riichi = copy_record_value(state.riichi),
     doubleRiichi = copy_record_value(state.doubleRiichi), ippatsu = copy_record_value(state.ippatsu),
     firstTurn = copy_record_value(state.firstTurn),
+    tempFuriten = { [actor_id] = state.tempFuriten[actor_id] },
+    riichiFuriten = { [actor_id] = state.riichiFuriten[actor_id] },
+    prismHistory = __playweft_prism_public_history(state, player_index(state, actor_id)),
     kuikaeForbidden = { [actor_id] = copy_record_value(state.kuikaeForbidden and state.kuikaeForbidden[actor_id] or {}) },
     rules = copy_record_value(state.rules),
     matchType = state.matchType, roundWind = state.roundWind, handNumber = state.handNumber,
@@ -572,6 +570,7 @@ export async function createLocalLuaGame({
     const decideCurrentAiAction = lua.global.get("__playweft_local_ai_decision");
     const decideAiClaims = lua.global.get("__playweft_local_ai_claim_decisions");
     const readPrismRequests = lua.global.get("__playweft_local_prism_requests");
+    const readPrismRequest = lua.global.get("__playweft_prism_request");
     const applyClaimResponse = lua.global.get("__playweft_local_claim_response");
     const decideAiAction = lua.global.get("__playweft_local_ai_action");
     const reviewAiAction = lua.global.get("__playweft_local_ai_review");
@@ -638,6 +637,10 @@ export async function createLocalLuaGame({
       prismRequests(viewerId = playerId, prismPlayerIds) {
         ensureOpen(closed);
         return readPrismRequests(viewerId, prismPlayerIds);
+      },
+      prismRequest(state, actorId) {
+        ensureOpen(closed);
+        return readPrismRequest(state, actorId);
       },
       claimResponse(action, actorId, expectedVersion) {
         ensureOpen(closed);

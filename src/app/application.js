@@ -11,6 +11,8 @@ import { createMahjongSetupScreenController } from "../ui/lobby/setup-screen-con
 import { createMahjongTransientNotice } from "../ui/shared/transient-notice.js";
 import { createMahjongRoomEntry } from "../ui/lobby/room-entry.js";
 import { createMahjongRuntimePreloader } from "../runtime/runtime-preloader.js";
+import { createCareerResourcePreparation } from "../ui/lobby/career-resources.js";
+import { viewFor } from "../ui/shared/component.js";
 import defaultTableBackgroundUrl from "../assets/moonlit-table-v3.jpg?url";
 import defaultPortraitsUrl from "../assets/player-portraits-v1.jpg?url";
 import defaultResultTableclothUrl from "../assets/felt-skin-moonwave-v1.jpg?url";
@@ -70,9 +72,15 @@ export async function createMahjongApplication({
   let roomEntry;
   const storage = await initializeMahjongStorage(client);
   const careerStore = createCareerStore(storage);
+  const careerResources = createCareerResourcePreparation({ window,
+    confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
+    onProgress: (resourceDownload) => viewFor(elements.setup).update({ resourceDownload }),
+  });
   const lobbyMenu = createMahjongLobbyMenu({ document, window, careerStore,
     startCareer: (slot) => enter((readyRuntime) => readyRuntime.startCareer(slot)),
     showError: (message) => transientNotice.show(message),
+    prepareCareerResources: () => careerResources.prepare(),
+    cancelResourceDownload: () => careerResources.cancel(),
   });
   roomEntry = createMahjongRoomEntry({
     button: document.querySelector("#create-room-button"),

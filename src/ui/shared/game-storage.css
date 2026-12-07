@@ -8,7 +8,8 @@
   pointer-events: auto;
 }
 
-.game-storage-error {
+.game-storage-error,
+.game-message-card {
   box-sizing: border-box;
   width: min(100%, 380px);
   max-height: calc(100svh - 48px);
@@ -25,16 +26,19 @@
   overflow-wrap: anywhere;
 }
 
-.game-storage-error h2 {
+.game-storage-error h2,
+.game-message-card h2 {
   margin: 0 0 16px;
   font-size: 20px;
   color: inherit;
 }
-.game-storage-error p {
+.game-storage-error p,
+.game-message-card p {
   margin: 0 0 20px;
   white-space: pre-wrap;
 }
-.game-storage-error button {
+.game-storage-error button,
+.game-message-card button {
   padding: 10px 18px;
   border: 0;
   border-radius: 8px;
@@ -43,7 +47,8 @@
   cursor: pointer;
   font: inherit;
 }
-.game-storage-error button:focus-visible {
+.game-storage-error button:focus-visible,
+.game-message-card button:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }

@@ -10,6 +10,7 @@
     "check": "npm run build && npm test",
     "test": "node --import tsx --test tests/*.test.js",
     "verify:prism": "node build/prism/verify_webgpu.mjs",
+    "verify:career": "node build/prism/verify_career.mjs",
     "fonts:check": "node --import tsx build/fonts/mahjong-brush-text.js --check"
   },
   "dependencies": {

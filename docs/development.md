@@ -75,7 +75,9 @@ are checked against that version before being applied as ordinary claim/pass
 commands. The action journal remains replayable without a new save format.
 Prism history is retained in new checkpoints. Older checkpoints use Lua until
 the next hand supplies a complete public history. Online room projections do
-not carry this history, so room AI and career decision evaluation remain Lua.
+not carry this history, so room AI remains Lua. Placement decision evaluation
+uses Prism in its independent review worker, with the previous Lua evaluator
+as fallback when WebGPU or complete public history is unavailable.
 The [Prism notes](../build/prism/README.md) describe the pinned model, reference
 comparison, source licenses and rebuild commands.
 
@@ -142,6 +144,21 @@ The lobby has a `立志戦` submenu with three independent save slots and a
 `修練戦` submenu for the existing East and South free matches. Menu contents
 fade out/in while the scene and timber frame stay fixed. Empty slots display
 only their number and “新游戏”; format details live in a collapsed rules guide.
+On WebGPU devices, opening career checks a separate AI resource package. Missing
+resources prompt “模块将占用约 xxx MB 的下载流量和本地存储空间，是否继续？”;
+cancelling stays in the current menu. The amount rounds missing uncompressed
+resource bytes upward to 0.1 MB, a conservative transfer/storage estimate.
+The full FP32 package is approximately 7.9 MB: weights 7.066 MB, encoder 0.433 MB,
+compressed shape table 0.368 MB, GPU code 0.020 MB, plus metadata/module helpers.
+The source archive is not downloaded. A build-generated `ai/prism-v760/package.json`
+lists exact resource sizes, SHA-256 hashes and transitive module dependencies.
+Verified responses live in `playweft-ai:mahjong:prism-v760` Cache Storage, independently
+of full-game offline settings and app build versions. The service worker serves
+these modules locally; AI workers read cached data directly. Interrupted downloads
+retain completed files, and changed/missing entries alone are downloaded again.
+Browser eviction is detected by checking actual entries, not a saved boolean.
+Matching resources already present in a full-game offline cache are verified
+and reused before calculating the missing download amount.
 
 Career slots use `playweft.mahjong.career.slot-{1,2,3}.v1` in the same acknowledged
 platform/standalone storage as local match saves. Each slot contains its current
@@ -196,7 +213,8 @@ Initial placement grants C2 when three-match points total at least +120,
 regardless of decision metrics, or when the total is at least +90 and at least
 30 effective manual-decision samples have quality strictly >80 and the highest
 observed ability-specific major-error rate is <=10%. Evidence is pooled across
-the three matches, balancing efficiency, defense, value and placement. Existing
+the three matches, using Prism action-value losses where available and balanced
+efficiency, defense, value and placement evidence in the Lua fallback. Existing
 records without evidence retain their original pooled quality and mistake rate.
 Otherwise placement uses an internal quality correction:
 `clamp(2 * (meanQuality - 80), -40, 40) * min(1, reviewed / 60)`.
@@ -218,8 +236,10 @@ For a manual placement decision, the match worker captures a compact pre-action 
 applies the action and returns its projection without running policy evaluation.
 The snapshot contains the player's hand, public melds/discards, score and round
 context, exposed dora indicators and only the live wall's length (zero-filled).
-It omits opponents' hands, future tile identities, ura indicators, paipu and
-historical logs, and is assembled inside Lua before crossing the Worker bridge.
+It adds only the current hand's chronological public events and the observer's
+own temporary/riichi furiten flags. It omits opponents' hands, future tile
+identities, ura indicators and paipu, and is assembled inside Lua before crossing
+the Worker bridge. The legal candidate menu is computed in the review worker.
 Claim snapshots add only the viewer's pending call options and the public
 discard, never another player's pending options. Only accepted manual responses
 request evaluation; responses superseded by a higher-priority claim do not count.
@@ -231,7 +251,28 @@ the latest journal only while the originating match/save generation is active.
 Settlement waits for outstanding reviews before computing the grade, and
 “暂时离开” drains them before closing the worker and flushing storage. Worker
 failure or review timeout counts as unavailable rather than an incorrect choice.
-One Lua candidate analysis supplies the recommendation and public structural
+On WebGPU, `prism-review.js` evaluates all candidates together, including riichi
+and dama. Loss is `max(scores) - selectedScore` in the model's
+`[2/3, 1/3, 0, -1]` placement utility. It is not this game's raw match pt.
+The provisional quality mapping is
+`round(100 * exp(-max(0, loss - 0.002) / 0.02))`; loss >=0.01 is a major mistake.
+Near-equal alternatives lose no quality, and exact action agreement remains a
+separate diagnostic. Forced/equivalent-only menus, near-optimal passes, and
+near-optimal accepted wins supply no positive credit. Declining a useful call
+or win can still contribute a loss. Reviews reconstruct fresh encoder contexts
+from actual history, restore private furiten, and never accept the recommended
+move. The shared inference kernels and FP32 weights are unchanged.
+
+Neural evidence is stored separately in `analysis.prism` with the model revision
+and per-hand counts, summed quality and major errors. Each hand contributes at
+most six effective samples, while later mistakes still update its means.
+Quality shrinks toward neutral 80 until twelve effective samples. Existing
+evidence and legacy counters remain readable, and fallback evidence does not
+double-count neural reviews. The highest neural/fallback major-error rate gates
+C2. The placement score correction, grade boundaries and result UI are unchanged.
+These thresholds are product defaults, not calibrated human rank estimates.
+
+In the Lua fallback, one candidate analysis supplies the recommendation and public structural
 features for each legal action. Review completes ukeire/wait analysis for every
 minimum-shanten candidate, with no extra precision for the selected discard.
 `decision-evidence.js` evaluates these features independently of the policy's
@@ -268,9 +309,9 @@ Self-kan scores no longer force a positive margin merely because the playing
 policy prefers kan. A forced riichi discard with no kan alternative is excluded.
 Agreement normalizes a call's consumed tile kinds/red status, so interchangeable
 physical copies and different equivalent option indices agree.
-Automatic actions, cancelled claim responses, ron decisions and non-choice
+Automatic actions, cancelled claim responses and non-choice
 forced actions are not rated. Missing analysis is recorded separately rather
-than as a failed decision. The review facade is `evaluate-decision.js`.
+than as a failed decision. The fallback review facade is `evaluate-decision.js`.
 `review-statistics.js` stores evidence per ability and public hand identity in
 the career record. Within a hand, each ability's statistical weight is capped at
 6 and effective sample weight at 12 (two weight units equal one effective sample).

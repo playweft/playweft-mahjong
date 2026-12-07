@@ -28,7 +28,7 @@ def main():
             relative = file.relative_to(HERE)
             if file.is_file() and not any(part in {"target", ".cache", "__pycache__"} for part in relative.parts) and file.suffix != ".jar":
                 archive.write(file, "playweft/build/prism/" + str(relative))
-        for name in ["src/runtime/prism-inputs.js", "src/runtime/prism-webgpu.js", "src/runtime/prism-binary.js", "src/runtime/prism/gpu-network.js", "src/runtime/prism/gpu-kernels.js", "THIRD_PARTY.md"]:
+        for name in ["src/runtime/prism-inputs.js", "src/runtime/prism-webgpu.js", "src/runtime/prism-binary.js", "src/runtime/prism/gpu-network.js", "src/runtime/prism/gpu-kernels.js", "src/offline/prism-resource-cache.js", "THIRD_PARTY.md"]:
             archive.write(REPO / name, "playweft/" + name)
     print(output)
 

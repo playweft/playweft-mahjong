@@ -1,6 +1,6 @@
 import { createLocalLuaGame } from "../local-lua-game.js";
 
-import { evaluateCareerDecision } from "../../game/career/evaluate-decision.js";
+import { evaluatePrismCareerDecision } from "../../game/career/prism-review.js";
 import { createPrismPolicy } from "../prism-webgpu.js";
 import { createNeuralGameAi } from "../neural-game-ai.js";
 
@@ -63,12 +63,12 @@ async function handle(type, payload) {
     return replayActions(payload);
   }
   if (type === "reviewCareerDecision") {
-    return evaluateCareerDecision(game, payload.action, payload.actorId, payload.state);
+    return evaluatePrismCareerDecision(game, policy, payload.action, payload.actorId, payload.state);
   }
   if (type === "action" || type === "claimResponse") {
     let careerReviewState;
     let careerAnalysis = null;
-    if (payload.actionOptions?.evaluateCareer && ["discard", "riichi", "kan", "claim", "pass"].includes(payload.action?.type)) {
+    if (payload.actionOptions?.evaluateCareer && ["discard", "riichi", "kan", "claim", "pass", "tsumo", "abort_nine"].includes(payload.action?.type)) {
       try {
         careerReviewState = game.careerReviewSnapshot(payload.actorId);
       } catch {

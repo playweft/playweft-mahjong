@@ -63,6 +63,12 @@ public final class BrowserEncoder {
     JsonArray events = new JsonArray();
     for (JsonElement event : command.getAsJsonArray("events")) events.add(event.toString());
     game.apply(events);
+    // Independent reviews reconstruct public history afresh. Declining ron is
+    // private and absent from that history, so restore only the observer's
+    // authoritative current furiten flag before capturing the observation.
+    if (command.has("furiten") && command.get("furiten").getAsBoolean()) {
+      game.round().state().enterTemporaryFuriten(seat);
+    }
     List<Action> legal = new ArrayList<>();
     for (JsonElement wire : command.getAsJsonArray("actions")) legal.add(action(wire.getAsJsonObject()));
     PublicObservation view = new PublicObservation(game.round().state(), seat);

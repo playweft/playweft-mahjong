@@ -103,6 +103,9 @@ for the table. Local rules run in a Web Worker using Lua and Wasmoon. On devices
 with WebGPU, single-player opponents can use Prism v760, with ranked career
 games mixing Prism and Lua according to tier. Other devices and online rooms
 use the Lua AI. Room rules run on the Playweft server.
+Placement decision quality uses Prism's candidate-value differences when available.
+Career entry asks before downloading missing AI resources (about 7.9 MB), then
+reuses their verified browser cache. Model weights retain FP32 precision.
 See the [Prism integration notes](build/prism/README.md) for model provenance,
 validation, build tools and runtime scope.
 
@@ -113,6 +116,7 @@ validation, build tools and runtime scope.
 | `npm run build` | Build the production site. |
 | `npm run preview` | Preview the production build locally. |
 | `npm run check` | Build and run the test suite. |
+| `npm run verify:career` | Verify production AI downloads, caching and placement reviews in Chrome. |
 | `npm run fonts:check` | Check brush-font character coverage. |
 
 ```text

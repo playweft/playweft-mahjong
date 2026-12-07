@@ -7,6 +7,8 @@ export function createMahjongLobbyMenu({
   careerStore,
   startCareer,
   showError,
+  prepareCareerResources = async () => true,
+  cancelResourceDownload,
 }) {
   const setup = document.querySelector("#setup-panel");
   const view = viewFor(setup);
@@ -24,7 +26,17 @@ export function createMahjongLobbyMenu({
       ),
     );
   async function navigate(next, { animate = true, focus = true } = {}) {
-    if (transitioning || destroyed) return;
+    if (transitioning || pending || destroyed) return;
+    if (next === "career") {
+      pending = true;
+      refresh();
+      try {
+        if (!await prepareCareerResources() || destroyed) return;
+      } catch (error) {
+        showError(error.message || "模块下载失败，请重试");
+        return;
+      } finally { pending = false; refresh(); }
+    }
     transitioning = true;
     view.update({ transitioning: true, fading: true });
     try {
@@ -58,6 +70,8 @@ export function createMahjongLobbyMenu({
     pending = true;
     refresh();
     try {
+      // Resources may have been evicted while the save-slot menu was open.
+      if (!await prepareCareerResources() || destroyed) return;
       await startCareer(slot);
     } catch (error) {
       showError(error.message || "生涯对局准备失败，请重试");
@@ -69,6 +83,7 @@ export function createMahjongLobbyMenu({
   view.update({
     onNavigate: navigate,
     onStart: start,
+    onCancelResourceDownload: cancelResourceDownload,
     onKeyDown(event) {
       if (event.key === "Escape" && page !== "home" && !pending) {
         event.preventDefault();
@@ -89,11 +104,13 @@ export function createMahjongLobbyMenu({
     showCareer: () => navigate("career", { animate: false, focus: false }),
     destroy() {
       destroyed = true;
+      cancelResourceDownload?.();
       observer.disconnect();
       view.update({
         onNavigate: undefined,
         onStart: undefined,
         onKeyDown: undefined,
+        onCancelResourceDownload: undefined,
       });
     },
   };

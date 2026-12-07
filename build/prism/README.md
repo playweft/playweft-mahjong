@@ -11,6 +11,7 @@ See [third-party notices](../../THIRD_PARTY.md) for component licenses.
 npm run verify:prism
 npm run verify:prism -- --compare-lua
 npm run verify:prism -- --mixed
+npm run build && npm run verify:career
 ```
 
 These commands use an installed WebGPU-capable Chrome/Chromium. Set
@@ -22,6 +23,10 @@ order and separating ordinary turns, forced moves and simultaneous claims.
 Presentation delays and cold model initialization are reported separately.
 `--mixed` plays a complete mixed-policy game including restoration and checks
 that an empty Prism roster makes progress without requesting neural assets.
+`verify:career` uses the production site to check cancellation before download,
+verified Cache Storage reuse after clearing the HTTP cache, and a complete
+mixed-policy hanchan with real FP32 placement reviews while all neural asset
+network endpoints are disabled. `--base=/mahjong-test/` checks a subpath build.
 
 ## Rebuild the encoder
 
@@ -84,13 +89,25 @@ identities. Practice and placement keep the default three Prism opponents.
 Old checkpoints without public event history use Lua through that hand, then
 Prism from the next hand. Online rooms still use Lua because their AI projection
 does not provide the chronological observation history required by Prism. Career
-decision evaluation continues to use its existing Lua evaluator. Tests and
+decision evaluation uses the same FP32 candidate values in an independent review
+worker, with Lua fallback on unavailable devices/history. It reconstructs each
+pre-action public observation and own private furiten independently, so the
+recommended action never enters subsequent observations. Tests and
 experiments can force `aiPolicy: "lua"` in local worker creation options.
 
 Every selected action comes from the Lua rules' legal menu. Opponents' concealed
 hands, future draws, ura indicators and wall order never enter Prism. Checkpoints
 retain the observation history so restores can rebuild the encoder without
 guessing prior events. Worker resets invalidate old pending inference results.
+
+Career entry explicitly downloads approximately 7.9 MB of inference resources
+after confirmation. `prism-package.js` emits exact sizes, hashes and transitive
+module URLs; model/source notices and `encoder-source.zip` are not inference
+downloads. Verified responses are kept in the dedicated
+`playweft-ai:mahjong:prism-v760` Cache Storage. This is independent of full-game
+offline settings and app build versions. The service worker serves cached JS
+modules; both AI workers read cached model/table data. Partial downloads retain
+verified files, and future entry prompts only for missing or changed resources.
 
 ## Reference match experiment
 

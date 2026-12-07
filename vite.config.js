@@ -6,6 +6,7 @@ import { gamePackage } from "./build/vite/plugins/game-package.js";
 import { emitBuildVersion } from "./build/vite/plugins/emit-build-version.js";
 import { mahjongDefaultAssets } from "./build/vite/plugins/mahjong-default-assets.js";
 import { staticSite } from "./build/vite/plugins/static-site.js";
+import { prismPackage } from "./build/vite/plugins/prism-package.js";
 
 const THREE_VENDOR_CHUNK = "three-r185.1";
 const SHARED_RUNTIME_CHUNK = "shared-runtime";
@@ -37,6 +38,7 @@ export default defineConfig(({ mode, command }) => {
       preact(),
       mahjongDefaultAssets(),
       gamePackage({ base }),
+      prismPackage(),
       emitBuildVersion(),
       staticSite(),
     ],

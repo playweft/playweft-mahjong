@@ -100,6 +100,24 @@ do
     return tile_type(tile) .. (RED_FIVES[tile] and "r" or "")
   end
 
+  function __playweft_prism_public_history(s, seat)
+    if not s.prismHistory then return nil end
+    local public = {}
+    for _, event in ipairs(s.prismHistory) do
+      local visible = {}
+      for key, value in pairs(event) do
+        if key ~= "tehais" and key ~= "pai" then visible[key] = copy_record_value(value) end
+      end
+      if event.type == "start_kyoku" then
+        visible.tehais = {}
+        for other=1,4 do visible.tehais[other] = other == seat and copy_array(event.tehais[other]) or {"?","?","?","?","?","?","?","?","?","?","?","?","?"} end
+      end
+      if event.pai then visible.pai = event.type == "tsumo" and event.actor ~= seat-1 and "?" or event.pai end
+      public[#public+1] = visible
+    end
+    return public
+  end
+
   function __playweft_prism_request(s, actor_id)
     local seat = player_index(s, actor_id)
     if not seat or not s.prismHistory or s.phase == "hand_ended" then return nil end
@@ -160,16 +178,8 @@ do
       if s.drawnTile > 0 and score_hand(s, seat, s.drawnTile, "tsumo") then add({type="tsumo"}, {type="tsumo"}) end
       if can_abort_nine(s, actor_id) then add({type="abort_nine"}, {type="abort_nine"}) end
     else return nil end
-    local public = {}
-    for _, event in ipairs(s.prismHistory) do
-      local visible = copy_record_value(event)
-      if event.type == "start_kyoku" then
-        visible.tehais = {}
-        for other=1,4 do visible.tehais[other] = other == seat and copy_array(event.tehais[other]) or {"?","?","?","?","?","?","?","?","?","?","?","?","?"} end
-      elseif event.type == "tsumo" and event.actor ~= seat-1 then visible.pai = "?" end
-      public[#public+1] = visible
-    end
-    return {seat=seat-1, events=public, options=options}
+    return {actorId=actor_id, seat=seat-1, events=__playweft_prism_public_history(s, seat), options=options,
+      furiten=(s.tempFuriten and s.tempFuriten[actor_id] == true) or (s.riichiFuriten and s.riichiFuriten[actor_id] == true)}
   end
 end
 `;

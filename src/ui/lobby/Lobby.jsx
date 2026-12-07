@@ -1,6 +1,7 @@
 import { ViewComponent } from "../shared/component.js";
 import { CareerSlots } from "./CareerSlots.jsx";
 import { Icon } from "../shared/Icon.jsx";
+import { CareerResourceDownload } from "./CareerResourceDownload.jsx";
 
 export class Lobby extends ViewComponent {
   state = {
@@ -27,6 +28,8 @@ export class Lobby extends ViewComponent {
       onStart,
       onCreateRoom,
       onKeyDown,
+      resourceDownload,
+      onCancelResourceDownload,
     } = this.state;
     return (
       <section
@@ -55,6 +58,8 @@ export class Lobby extends ViewComponent {
                     data-lobby-target="career"
                     onClick={() => onNavigate?.("career")}
                     hidden={room}
+                    disabled={pending}
+                    aria-busy={pending}
                   >
                     <span class="setup-route-name setup-career-name">
                       立志戦
@@ -255,6 +260,12 @@ export class Lobby extends ViewComponent {
             />
           </h1>
         </div>
+        {resourceDownload && (
+          <CareerResourceDownload
+            progress={resourceDownload}
+            onCancel={onCancelResourceDownload}
+          />
+        )}
       </section>
     );
   }
