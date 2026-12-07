@@ -1,0 +1,29 @@
+{
+  "seeds": 512,
+  "workers": 64,
+  "seed_start": 1071000001,
+  "seed_stride": 11939,
+  "directions": [
+    "one-prism",
+    "one-lua"
+  ],
+  "seats": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "expected_games": 4096,
+  "engine": "game current Lua engine",
+  "lua_sha256": "2029f8dce3314faa47953e945132a4cafb99084b8fde625d28f95ee0f250b471",
+  "prism_sha256": "0b8a5af40a0b0bc3e546f6303293023d82f8258df0b4cf11670e2edfd54f2310",
+  "adapter_sha256": {
+    "arena.py": "f488cae34310e697fae1e107a61082e98b789fb087a453ce63b973d116fa099e",
+    "arena_bridge.lua": "e872a1cef330b683adbfeaaa8682e2dcfe7f7d9fbe90a167708b85609beb1f83",
+    "engine.lua": "fa3b34eb6d38733ce4032107863f5eb96444c19bcbe019a4d0f4e31fe8cdc7ae",
+    "Observation.java": "c9c4f55ec7338fb9e365d0c233b00aa96372c3dbbc92d3c646806b227899a72b",
+    "PrismBridge.java": "845a7e07a05bdff646877f85963890333a5053a8661b84ede192b35f70d9da83"
+  },
+  "primary_analysis": "All 512 seed blocks, fixed in advance; report both reciprocal mean pt/rank and seed-block bootstrap 95% intervals. No early stopping on strength.",
+  "rules_note": "Unmodified Playweft rules; observation adapter supports immediately public open-kan dora. Opponent concealed hands/draws are masked before Prism. Lua ai_action is applied verbatim; any fallback or mismatched observation fails the run."
+}

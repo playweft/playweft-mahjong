@@ -15,6 +15,7 @@ export function createMahjongSoloSave({
   opponentPortraits,
   opponentNames,
   playerPresentations,
+  prismPlayerIds,
 } = {}) {
   return normalizeMahjongSoloSave({
     version: MAHJONG_SOLO_SAVE_VERSION,
@@ -29,6 +30,7 @@ export function createMahjongSoloSave({
     opponentPortraits,
     opponentNames,
     playerPresentations,
+    ...(prismPlayerIds !== undefined ? { prismPlayerIds } : {}),
   });
 }
 
@@ -85,6 +87,8 @@ export function normalizeMahjongSoloSave(value) {
   if (value.matchType !== "east" && value.matchType !== "hanchan") return null;
   if (!isPlainObject(value.rules) || !Array.isArray(value.actions)) return null;
   if (!value.actions.every(isSavedAction)) return null;
+  if (value.prismPlayerIds !== undefined && (!Array.isArray(value.prismPlayerIds) || value.prismPlayerIds.length > 3 ||
+    value.prismPlayerIds.some((id) => typeof id !== "string" || !id) || new Set(value.prismPlayerIds).size !== value.prismPlayerIds.length)) return null;
   return {
     version: MAHJONG_SOLO_SAVE_VERSION,
     seatModel: MAHJONG_SOLO_SEAT_MODEL,
@@ -101,6 +105,7 @@ export function normalizeMahjongSoloSave(value) {
     opponentPortraits: normalizeOpponentPortraits(value.opponentPortraits),
     opponentNames: normalizeOpponentNames(value.opponentNames),
     playerPresentations: normalizePlayerPresentations(value.playerPresentations),
+    ...(value.prismPlayerIds !== undefined ? { prismPlayerIds: [...value.prismPlayerIds] } : {}),
     checkpoint: normalizeCheckpoint(value.checkpoint, value.actions.length),
   };
 }

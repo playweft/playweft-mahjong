@@ -63,11 +63,21 @@ standalone matches run `src/game/rules/game.lua` through a local Worker.
 entries directly at the package root.
 
 Solo claim windows evaluate all AI responses against the same discard snapshot.
-`ai_claim_decisions` checks every AI's ron before running lower-priority call
-strategy; both batch evaluation and the room AI use the shared per-actor policy
-and rule priorities. The local bridge attaches a state version, and responses
+The rules worker uses Prism v760 through WebGPU when supported, with Lua fallback
+on unavailable devices or inference failure. `prism-lua-bridge.js` records public
+events and constructs the legal menu; it masks opponent hands and draws before
+the neural encoder receives them. `neural-game-ai.js` preserves the existing
+turn and simultaneous-claim contracts. In the Lua path, `ai_claim_decisions`
+checks every AI's ron before running lower-priority call strategy; batch
+evaluation and room AI share that per-actor policy and rule priorities.
+The local bridge attaches a state version, and responses
 are checked against that version before being applied as ordinary claim/pass
 commands. The action journal remains replayable without a new save format.
+Prism history is retained in new checkpoints. Older checkpoints use Lua until
+the next hand supplies a complete public history. Online room projections do
+not carry this history, so room AI and career decision evaluation remain Lua.
+The [Prism notes](../build/prism/README.md) describe the pinned model, reference
+comparison, source licenses and rebuild commands.
 
 `solo-claim-controller.js` collects player intent while the Worker thinks, then
 applies responses by priority and seat. Until the player responds, claim
@@ -172,8 +182,15 @@ at -50 and cannot promote. A2 promotes at +105 and relegates at -55.
 Thresholds apply to raw eight-match totals when the period ends, including
 periods already in progress. Previously settled results are not recalculated.
 Progression constants, `leagueThresholds` and placement
-thresholds are in `src/game/career/career.js`; opponents currently use the
-existing local AI policy at every tier.
+thresholds are in `src/game/career/career.js`. Ranked opponents interpolate
+expected Prism count from 0 at E1 to 3 at A1 in steps of 0.3. The integer part
+is guaranteed; the fractional part is the probability of one additional Prism
+opponent. Identities are randomly selected once per match using an independent
+seeded stream and saved as `prismPlayerIds`. Restores keep those identities even
+if the reported tier changes. Mixed claim windows evaluate the selected Prism
+and Lua players against the same state and retain normal ron/call priorities.
+Practice and initial placement retain their existing default policy. Devices
+without WebGPU fall back to Lua.
 
 Initial placement grants C2 when three-match points total at least +120,
 regardless of decision metrics, or when the total is at least +90 and at least

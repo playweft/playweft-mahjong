@@ -99,8 +99,12 @@ versioned CDN URL.
 ## Development
 
 The client uses Preact with JSX for the interface, CSS for styling, and Three.js
-for the table. Local rules and AI run in a
-Web Worker using Lua and Wasmoon; room rules run on the Playweft server.
+for the table. Local rules run in a Web Worker using Lua and Wasmoon. On devices
+with WebGPU, single-player opponents can use Prism v760, with ranked career
+games mixing Prism and Lua according to tier. Other devices and online rooms
+use the Lua AI. Room rules run on the Playweft server.
+See the [Prism integration notes](build/prism/README.md) for model provenance,
+validation, build tools and runtime scope.
 
 | Command | Description |
 | --- | --- |
@@ -139,7 +143,9 @@ architecture and progression rules.
 
 ## License
 
-Code is licensed under the [MIT License](LICENSE).
+Game code is licensed under the [MIT License](LICENSE). The Prism encoder and
+inference adaptation use GPL-3.0-only; model weights use MIT. See
+[third-party notices](THIRD_PARTY.md) for the component boundaries and sources.
 
 Third-party fonts and assets retain their own licenses. The bundled Bakudai
 font uses the [SIL Open Font License 1.1](src/assets/fonts/BAKUDAI-OFL.txt);

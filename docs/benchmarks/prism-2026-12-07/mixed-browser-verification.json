@@ -1,0 +1,41 @@
+{
+  "parity": {
+    "samples": 12,
+    "maxAbsError": 1.1920928955078125e-07,
+    "mismatches": 0,
+    "medianMs": 4.799999952316284,
+    "p95Ms": 9.799999952316284,
+    "events": 26,
+    "actions": 14,
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "match": {
+    "steps": 575,
+    "matchEnded": true,
+    "scores": [
+      28500,
+      22400,
+      12800,
+      36300
+    ],
+    "prismPlayerIds": [
+      "p1",
+      "p3"
+    ]
+  },
+  "zeroPrism": {
+    "steps": 48,
+    "matchEnded": false,
+    "scores": [
+      25000,
+      25000,
+      21100,
+      28900
+    ],
+    "prismPlayerIds": []
+  },
+  "fallbacks": []
+}

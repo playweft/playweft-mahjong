@@ -7,6 +7,7 @@ import {
 import { createMahjongSoloSave } from "../game/replay/solo-save.js";
 import { writeMahjongSoloSave } from "../storage/solo-save.js";
 import { replayMahjongSoloSave } from "../game/replay/solo-replay.js";
+import { careerPrismPlayers } from "../game/career/opponents.js";
 
 export function createMahjongSoloMatchController({
   elements,
@@ -35,6 +36,7 @@ export function createMahjongSoloMatchController({
   createGame = createLocalLuaGame,
   persistSave = writeMahjongSoloSave,
   getMatchRules,
+  getCareerTier,
   onMatchReady,
 }) {
   function canonicalSoloPlayers(randomSeed, playerNames) {
@@ -55,6 +57,7 @@ export function createMahjongSoloMatchController({
     rules,
     playerNames,
     players = canonicalSoloPlayers(randomSeed, playerNames),
+    prismPlayerIds,
   }) {
     return {
       sourceUrl: "./game.lua",
@@ -62,6 +65,7 @@ export function createMahjongSoloMatchController({
       playerId: HUMAN_ID,
       randomSeed,
       matchId,
+      ...(prismPlayerIds !== undefined ? { prismPlayerIds } : {}),
       viewerRelativeProjection: true,
       settings: {
         matchType,
@@ -106,6 +110,7 @@ export function createMahjongSoloMatchController({
         opponentNames.left,
       ];
       const canonicalPlayers = canonicalSoloPlayers(randomSeed, playerNames);
+      const prismPlayerIds = careerPrismPlayers({ tier: getCareerTier?.(), seed: randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
       const playerPresentations =
         themeController.getPaipuPlayerPresentations?.(
           canonicalPlayers,
@@ -119,6 +124,7 @@ export function createMahjongSoloMatchController({
           rules,
           playerNames,
           players: canonicalPlayers,
+          prismPlayerIds,
         }),
       );
       const [createdGame] = await Promise.all([
@@ -138,6 +144,7 @@ export function createMahjongSoloMatchController({
         opponentPortraits: themeController.getPortraits(),
         opponentNames,
         playerPresentations,
+        prismPlayerIds,
       });
       setSoloSave(save);
       await persistSave(save);
@@ -179,6 +186,7 @@ export function createMahjongSoloMatchController({
             player.name,
       );
       const canonicalPlayers = canonicalSoloPlayers(save.randomSeed, playerNames);
+      const prismPlayerIds = save.prismPlayerIds ?? careerPrismPlayers({ tier: getCareerTier?.(), seed: save.randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
       restored = await createGame(
         soloGameOptions({
           randomSeed: save.randomSeed,
@@ -187,6 +195,7 @@ export function createMahjongSoloMatchController({
           rules: save.rules,
           playerNames,
           players: canonicalPlayers,
+          prismPlayerIds,
         }),
       );
       const projection = await replayMahjongSoloSave({
@@ -208,8 +217,9 @@ export function createMahjongSoloMatchController({
           canonicalPlayers,
           HUMAN_ID,
         ) || {};
-      if (JSON.stringify(save.playerPresentations || {}) !== JSON.stringify(playerPresentations)) {
-        const updatedSave = { ...save, playerPresentations };
+      if (JSON.stringify(save.playerPresentations || {}) !== JSON.stringify(playerPresentations) ||
+        JSON.stringify(save.prismPlayerIds) !== JSON.stringify(prismPlayerIds)) {
+        const updatedSave = { ...save, playerPresentations, ...(prismPlayerIds !== undefined ? { prismPlayerIds } : {}) };
         setSoloSave?.(updatedSave);
         await persistSave(updatedSave);
       }

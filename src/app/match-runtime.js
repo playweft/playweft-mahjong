@@ -749,6 +749,10 @@ export function createMahjongMatchRuntime({
       multipleRon: true, tripleRonAbort: false, abortiveDraws: true,
       nagashiMangan: true, pao: true, bankruptcy: true, extensions: true, agariYame: true,
     } : null,
+    getCareerTier: () => {
+      const career = careerStore?.activeSlot ? careerStore.read(careerStore.activeSlot) : null;
+      return career?.phase === "ranked" ? career.tier : null;
+    },
     onMatchReady: async () => {
       if (!careerStore?.activeSlot) return;
       // Also repairs settlement after restoring an already finished checkpoint.

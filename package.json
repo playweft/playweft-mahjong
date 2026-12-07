@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "check": "npm run build && npm test",
     "test": "node --import tsx --test tests/*.test.js",
+    "verify:prism": "node build/prism/verify_webgpu.mjs",
     "fonts:check": "node --import tsx build/fonts/mahjong-brush-text.js --check"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "fake-indexeddb": "^6.2.6",
     "happy-dom": "^21.0.3",
     "luamin": "^1.0.4",
+    "playwright-core": "1.65.2",
     "preact-render-to-string": "^6.8.2",
     "tsx": "^4.23.15",
     "vite": "8.1.5"

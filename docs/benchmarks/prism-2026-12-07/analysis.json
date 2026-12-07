@@ -1,0 +1,92 @@
+{
+  "status": "complete",
+  "games": 4096,
+  "seed_blocks": 512,
+  "bootstrap_replicates": 10000,
+  "bootstrap_unit": "complete eight-game seed block",
+  "model_decisions": 1365969,
+  "one-prism": {
+    "games": 2048,
+    "rank_counts": [
+      722,
+      614,
+      470,
+      242
+    ],
+    "mean_pt": {
+      "mean": 11.84458010720482,
+      "ci95": [
+        10.488293475303271,
+        13.194206542131996
+      ]
+    },
+    "mean_rank": {
+      "mean": 2.11328125,
+      "ci95": [
+        2.0712890625,
+        2.1552734375
+      ]
+    },
+    "first_rate": {
+      "mean": 0.3525390625,
+      "ci95": [
+        0.3330078125,
+        0.37158203125
+      ]
+    },
+    "fourth_rate": {
+      "mean": 0.1181640625,
+      "ci95": [
+        0.1044921875,
+        0.1318359375
+      ]
+    },
+    "dealins_per_discard": 0.005970949321381508
+  },
+  "one-lua": {
+    "games": 2048,
+    "rank_counts": [
+      375,
+      356,
+      493,
+      824
+    ],
+    "mean_pt": {
+      "mean": -11.565136670251377,
+      "ci95": [
+        -13.064080758407362,
+        -10.066619828474359
+      ]
+    },
+    "mean_rank": {
+      "mean": 2.8623046875,
+      "ci95": [
+        2.81689453125,
+        2.9072265625
+      ]
+    },
+    "first_rate": {
+      "mean": 0.18310546875,
+      "ci95": [
+        0.1669921875,
+        0.19921875
+      ]
+    },
+    "fourth_rate": {
+      "mean": 0.40234375,
+      "ci95": [
+        0.38232421875,
+        0.421875
+      ]
+    },
+    "dealins_per_discard": 0.01311938153083036
+  },
+  "reciprocal_pt_contrast": {
+    "mean": 11.704858388728098,
+    "ci95": [
+      10.578931873623105,
+      12.80446837794052
+    ],
+    "definition": "0.5 * (Prism solo mean pt - Lua solo mean pt); not a single-lineup score"
+  }
+}

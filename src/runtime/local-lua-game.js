@@ -1,5 +1,6 @@
 import { LuaFactory } from "wasmoon";
 import { fetchGameResource } from "../offline/game-offline-cache.js";
+import { PRISM_LUA_BRIDGE } from "./prism-lua-bridge.js";
 
 const LOCAL_BRIDGE = String.raw`
 local __local_state = nil
@@ -151,6 +152,52 @@ function __playweft_local_ai_turn(viewer_id, server_time)
   decision.result = result
   decision.projection = __playweft_local_view(viewer_id, server_time)
   return decision
+end
+
+function __playweft_local_prism_requests(viewer_id, prism_player_ids)
+  if not __local_state.prismHistory then return nil end
+  local selected
+  if type(prism_player_ids) == "table" then
+    selected = {}
+    for _, id in ipairs(prism_player_ids) do selected[id] = true end
+  end
+  local function uses_prism(actor_id) return selected == nil or selected[actor_id] == true end
+  local requests = {}
+  local function append(actor_id)
+    local request = __playweft_prism_request(__local_state, actor_id)
+    if not request then return false end
+    request.actorId = actor_id
+    requests[#requests+1] = request
+    return true
+  end
+  if __local_state.phase == "claiming" then
+    local lua_actors = {}
+    for _, claimant in ipairs(__local_state.claimants or {}) do
+      if claimant.playerId ~= viewer_id and pending_claimant_for_player(__local_state, claimant.playerId) then
+        if uses_prism(claimant.playerId) then
+          if not append(claimant.playerId) then return nil end
+        else lua_actors[#lua_actors+1] = claimant.playerId end
+      end
+    end
+    local human
+    local _, claimant = pending_claimant_for_player(__local_state, viewer_id)
+    if claimant then
+      human = {distance=claimant.distance, options={}}
+      for index, option in ipairs(claimant.options) do
+        human.options[#human.options+1] = {option=index, priority=option_priority(option.kind)}
+      end
+    end
+    local current = __local_state.claimants[__local_state.claimIndex]
+    return {status="claiming", actorId=current and current.playerId, version=__local_version, requests=requests,
+      luaDecisions=ai_claim_decisions(__local_state, lua_actors), human=human}
+  elseif __local_state.phase == "playing" then
+    local actor_id = __local_state.players[__local_state.turnIndex]
+    if actor_id == viewer_id then return {status="waiting_for_human", actorId=actor_id, version=__local_version, requests={}} end
+    if not uses_prism(actor_id) then return {status="lua", actorId=actor_id, version=__local_version, requests={}} end
+    if not append(actor_id) then return nil end
+    return {status="acted", actorId=actor_id, version=__local_version, requests=requests}
+  end
+  return {status="idle", version=__local_version, requests={}}
 end
 
 function __playweft_local_ai_decision(viewer_id)
@@ -516,7 +563,7 @@ export async function createLocalLuaGame({
   let closed = false;
 
   try {
-    await lua.doString(`${source}\n${LOCAL_BRIDGE}`);
+    await lua.doString(`${source}\n${PRISM_LUA_BRIDGE}\n${LOCAL_BRIDGE}`);
     const setupLocal = lua.global.get("__playweft_local_setup");
     const readView = lua.global.get("__playweft_local_view");
     const applyAction = lua.global.get("__playweft_local_action");
@@ -524,6 +571,7 @@ export async function createLocalLuaGame({
     const advanceAiTurn = lua.global.get("__playweft_local_ai_turn");
     const decideCurrentAiAction = lua.global.get("__playweft_local_ai_decision");
     const decideAiClaims = lua.global.get("__playweft_local_ai_claim_decisions");
+    const readPrismRequests = lua.global.get("__playweft_local_prism_requests");
     const applyClaimResponse = lua.global.get("__playweft_local_claim_response");
     const decideAiAction = lua.global.get("__playweft_local_ai_action");
     const reviewAiAction = lua.global.get("__playweft_local_ai_review");
@@ -586,6 +634,10 @@ export async function createLocalLuaGame({
       aiClaimDecisions(viewerId = playerId) {
         ensureOpen(closed);
         return decideAiClaims(viewerId);
+      },
+      prismRequests(viewerId = playerId, prismPlayerIds) {
+        ensureOpen(closed);
+        return readPrismRequests(viewerId, prismPlayerIds);
       },
       claimResponse(action, actorId, expectedVersion) {
         ensureOpen(closed);

@@ -1,0 +1,68 @@
+{
+  "parity": {
+    "samples": 12,
+    "maxAbsError": 1.1920928955078125e-07,
+    "mismatches": 0,
+    "medianMs": 2.899999976158142,
+    "p95Ms": 4.099999904632568,
+    "events": 26,
+    "actions": 14,
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    }
+  },
+  "match": {
+    "steps": 724,
+    "matchEnded": true,
+    "scores": [
+      29300,
+      -10100,
+      37800,
+      43000
+    ]
+  },
+  "speed": {
+    "steps": 724,
+    "matchEnded": true,
+    "cold": {
+      "luaMs": 37,
+      "prismMs": 195.19999992847443
+    },
+    "timing": "same positions, alternating measurement order, complete decision without presentation delay",
+    "discard": {
+      "cases": 531,
+      "lua": {
+        "medianMs": 27.800000071525574,
+        "p95Ms": 144.30000007152557
+      },
+      "prism": {
+        "medianMs": 6.799999952316284,
+        "p95Ms": 11.400000095367432
+      }
+    },
+    "forced": {
+      "cases": 28,
+      "lua": {
+        "medianMs": 0,
+        "p95Ms": 0.10000002384185791
+      },
+      "prism": {
+        "medianMs": 6.600000023841858,
+        "p95Ms": 10.5
+      }
+    },
+    "claiming": {
+      "cases": 155,
+      "lua": {
+        "medianMs": 7.599999904632568,
+        "p95Ms": 27.800000071525574
+      },
+      "prism": {
+        "medianMs": 6.299999952316284,
+        "p95Ms": 11.800000071525574
+      }
+    }
+  },
+  "fallbacks": []
+}

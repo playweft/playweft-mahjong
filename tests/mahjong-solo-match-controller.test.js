@@ -3,13 +3,14 @@ import test from "node:test";
 import { createMahjongSoloMatchController } from "../src/app/solo-match-controller.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 
-function fixture(matchType, { failReplay = false } = {}) {
+function fixture(matchType, { failReplay = false, prismPlayerIds, tier } = {}) {
   const save = createMahjongSoloSave({
     randomSeed: "0123456789abcdef0123456789abcdef",
     matchId: "saved-match",
     matchType,
     rules: { kuitan: true },
     playerName: "存档玩家",
+    prismPlayerIds,
     actions: [{ actorId: "human", action: { type: "discard", tileId: "saved-tile" } }],
   });
   const calls = [];
@@ -35,6 +36,7 @@ function fixture(matchType, { failReplay = false } = {}) {
     getGameInitializing: () => initializing,
     setGameInitializing: (next) => { initializing = next; },
     getSoloSave: () => save,
+    getCareerTier: () => tier,
     setSoloSave: () => assert.fail("must not replace saved match"),
     getPlayerName: () => "新玩家",
     setPlayerName: (name) => calls.push(["name", name]),
@@ -91,4 +93,11 @@ test("a failed Mahjong restore returns to the lobby and keeps the save for retry
   assert.ok(f.calls.some(([name, message]) => name === "error" && message === "restore failed"));
   await f.controller.initialize("east");
   assert.equal(f.calls.filter(([name]) => name === "create").length, 2);
+});
+
+test("resuming a career keeps saved bot strategies even if a different tier is now reported", async () => {
+  const f = fixture("hanchan", { prismPlayerIds: ["mahjong-ai-2"], tier: "A1" });
+  await f.controller.initialize("hanchan");
+  const options = f.calls.find(([name]) => name === "create")[1];
+  assert.deepEqual(options.prismPlayerIds, ["mahjong-ai-2"]);
 });

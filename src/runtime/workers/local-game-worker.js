@@ -1,8 +1,12 @@
 import { createLocalLuaGame } from "../local-lua-game.js";
 
 import { evaluateCareerDecision } from "../../game/career/evaluate-decision.js";
+import { createPrismPolicy } from "../prism-webgpu.js";
+import { createNeuralGameAi } from "../neural-game-ai.js";
 
 let game;
+let policy;
+let neuralAi;
 
 self.addEventListener("message", ({ data }) => {
   void handleRequest(data);
@@ -26,8 +30,13 @@ async function handleRequest({ id, type, payload = {} }) {
 
 async function handle(type, payload) {
   if (type === "init") {
+    policy?.close();
     game?.close();
     game = await createLocalLuaGame(payload.options);
+    const prismPlayerIds = payload.options?.prismPlayerIds;
+    policy = createPrismPolicy({ enabled: payload.options?.aiPolicy !== "lua" && prismPlayerIds?.length !== 0,
+      resourceMode: payload.options?.resourceMode, resourcePolicy: payload.options?.resourcePolicy, buildVersion: payload.options?.buildVersion });
+    neuralAi = createNeuralGameAi(game, policy, { prismPlayerIds });
     return {
       matchId: game.matchId,
       projection: game.view(payload.viewerId),
@@ -38,16 +47,21 @@ async function handle(type, payload) {
   if (type === "checkpoint") return game.checkpoint();
   if (type === "exportPaipu") return game.exportPaipu();
   if (type === "restoreCheckpoint") {
+    policy.reset();
     return {
       projection: game.restoreCheckpoint(payload.checkpoint, payload.viewerId),
     };
   }
   if (type === "loadReplayHand") {
+    policy.reset();
     return {
       projection: game.loadReplayHand(payload.hand, payload.viewerId),
     };
   }
-  if (type === "replayActions") return replayActions(payload);
+  if (type === "replayActions") {
+    policy.reset();
+    return replayActions(payload);
+  }
   if (type === "reviewCareerDecision") {
     return evaluateCareerDecision(game, payload.action, payload.actorId, payload.state);
   }
@@ -72,12 +86,12 @@ async function handle(type, payload) {
     };
   }
   if (type === "aiTurn") {
-    return game.aiTurn(payload.viewerId);
+    return neuralAi.aiTurn(payload.viewerId);
   }
   if (type === "aiDecision") {
-    return game.aiDecision(payload.viewerId);
+    return neuralAi.aiDecision(payload.viewerId);
   }
-  if (type === "aiClaimDecisions") return game.aiClaimDecisions(payload.viewerId);
+  if (type === "aiClaimDecisions") return neuralAi.aiClaimDecisions(payload.viewerId);
   if (type === "aiAction") {
     return game.aiAction(payload.state, payload.actorId);
   }

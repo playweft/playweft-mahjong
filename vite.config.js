@@ -28,6 +28,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     appType: "mpa",
     base,
+    worker: { format: "es" },
     define: {
       __MAHJONG_SITE_BASE__: JSON.stringify(base),
       __MAHJONG_PACKAGE_BASE__: JSON.stringify(base),

@@ -1,0 +1,14 @@
+{
+  "step": 575,
+  "matchEnded": true,
+  "cold_ms": 40.199999928474426,
+  "median_ms": 8.5,
+  "p95_ms": 110.39999997615814,
+  "warnings": [],
+  "base_path": "/mahjong-test/",
+  "prismPlayerIds": [
+    "p1",
+    "p3"
+  ],
+  "timing_scope": "mixed Lua/Prism full requests; not neural inference alone"
+}
