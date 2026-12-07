@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { useTranslation } from "../../i18n/preact.jsx";
 
@@ -43,7 +44,7 @@ export function CareerResourceDownload({ progress, onCancel }) {
         </svg>
         <span aria-hidden="true">{percent}%</span>
       </div>
-      <button type="button" onClick={onCancel}>{t("common.cancel")}</button>
+      <Button type="button" onClick={onCancel}>{t("common.cancel")}</Button>
     </dialog>
   );
 }

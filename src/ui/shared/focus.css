@@ -1,0 +1,35 @@
+:root {
+  --focus-surface: rgb(255 255 255 / 12%);
+  --focus-icon-surface: rgb(255 255 255 / 20%);
+  --focus-thumb-halo: rgb(255 226 155 / 28%);
+}
+
+/* Each surface supplies its own replacement visual below or in its feature
+ * stylesheet. Native inputs keep focus, tab order and their platform picker. */
+[data-focus-target]:focus,
+[data-focus-target] :is(input, select, textarea):focus {
+  outline: none;
+}
+
+[data-focus-target][data-focus-visible] input[type="range"]:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px var(--focus-thumb-halo);
+}
+
+[data-focus-target][data-focus-visible] input[type="range"]:focus::-moz-range-thumb {
+  box-shadow: 0 0 0 6px var(--focus-thumb-halo);
+}
+
+/* Preserve an identifiable focus surface when system contrast settings remove
+ * shadows/gradients. This uses system colors instead of a replacement ring. */
+@media (forced-colors: active) {
+  [data-focus-target][data-focus-visible] {
+    background: Highlight !important;
+    color: HighlightText !important;
+    forced-color-adjust: none;
+    text-decoration: underline;
+  }
+  [data-focus-target][data-focus-visible] :is(input, select) {
+    color: HighlightText;
+    accent-color: Highlight;
+  }
+}

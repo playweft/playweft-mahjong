@@ -1,3 +1,4 @@
+import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { CareerSlots } from "./CareerSlots.jsx";
 import { Icon } from "../shared/Icon.jsx";
@@ -53,7 +54,7 @@ export class Lobby extends ViewComponent {
                 hidden={page !== "home"}
               >
                 <div class="setup-match-options" aria-label={t("lobby.chooseMode")}>
-                  <button
+                  <Button
                     class="setup-route-sign setup-route-east"
                     type="button"
                     data-lobby-target="career"
@@ -65,16 +66,16 @@ export class Lobby extends ViewComponent {
                     <span class="setup-route-name setup-career-name">
                       {t("lobby.career")}
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     class="setup-route-sign"
                     type="button"
                     data-lobby-target="training"
                     onClick={() => onNavigate?.("training")}
                   >
                     <span class="setup-route-name">{t("lobby.training")}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     id="create-room-button"
                     class="setup-route-sign setup-room-entry"
                     type="button"
@@ -86,7 +87,7 @@ export class Lobby extends ViewComponent {
                     <span class="setup-route-name" data-room-entry-label="">
                       {roomBusy ? t("lobby.creating") : t("lobby.friends")}
                     </span>
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div
@@ -95,18 +96,18 @@ export class Lobby extends ViewComponent {
                 hidden={page !== "training"}
               >
                 <header class="setup-submenu-header">
-                  <button
+                  <Button
                     type="button"
                     data-lobby-target="home"
                     onClick={() => onNavigate?.("home")}
                     aria-label={t("common.backHome")}
                   >
                     ‹ {t("common.back")}
-                  </button>
+                  </Button>
                   <h2>{t("lobby.training")}</h2>
                 </header>
                 <div class="setup-match-options" aria-label={t("lobby.chooseLength")}>
-                  <button
+                  <Button
                     class="setup-route-sign setup-route-east"
                     type="button"
                     data-match-type="east"
@@ -114,8 +115,8 @@ export class Lobby extends ViewComponent {
                   >
                     <span class="setup-route-name">{t("lobby.east")}</span>
                     <Icon name="chevron-right" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     class="setup-route-sign setup-route-south"
                     type="button"
                     data-match-type="hanchan"
@@ -123,7 +124,7 @@ export class Lobby extends ViewComponent {
                   >
                     <span class="setup-route-name">{t("lobby.south")}</span>
                     <Icon name="chevron-right" />
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div
@@ -132,14 +133,14 @@ export class Lobby extends ViewComponent {
                 hidden={page !== "career"}
               >
                 <header class="setup-submenu-header">
-                  <button
+                  <Button
                     type="button"
                     data-lobby-target="home"
                     onClick={() => onNavigate?.("home")}
                     aria-label={t("common.backHome")}
                   >
                     ‹ {t("common.back")}
-                  </button>
+                  </Button>
                   <h2>{t("lobby.career")}</h2>
                 </header>
                 <div
@@ -154,7 +155,7 @@ export class Lobby extends ViewComponent {
                   />
                 </div>
                 <details class="career-guide">
-                  <summary>{t("lobby.guide")}</summary>
+                  <FocusSurface as="summary">{t("lobby.guide")}</FocusSurface>
                   <p class="career-rules">
                     {t("lobby.placementRules")}
                     <br />
@@ -171,77 +172,77 @@ export class Lobby extends ViewComponent {
                 <span></span>
               </div>
               <div class="setup-secondary-actions">
-                <button
+                <Button
                   class="setup-secondary-entry setup-paipu-entry"
                   type="button"
                   aria-label={t("lobby.replays")}
                 >
                   <Icon name="book-open" />
                   <span>{t("lobby.replays")}</span>
-                </button>
+                </Button>
               </div>
               <details class="rule-options" hidden={page !== "training"}>
-                <summary>
+                <FocusSurface as="summary">
                   {t("lobby.advanced")}
                   <Icon name="chevron-right" />
-                </summary>
+                </FocusSurface>
                 <div class="rule-options-list">
-                  <label>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="multipleRon"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.multipleRon")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input type="checkbox" data-rule="tripleRonAbort" />{" "}
                     {t("lobby.rules.tripleRon")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="abortiveDraws"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.abortive")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="nagashiMangan"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.nagashi")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input type="checkbox" data-rule="pao" defaultChecked />{" "}
                     {t("lobby.rules.pao")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="bankruptcy"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.bankruptcy")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="extensions"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.extensions")}
-                  </label>
-                  <label>
+                  </FocusSurface>
+                  <FocusSurface as="label" within>
                     <input
                       type="checkbox"
                       data-rule="agariYame"
                       defaultChecked
                     />{" "}
                     {t("lobby.rules.agariYame")}
-                  </label>
+                  </FocusSurface>
                 </div>
               </details>
             </div>

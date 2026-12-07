@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 
@@ -47,14 +48,14 @@ export class ReplayPanel extends ViewComponent {
       >
         <div class="paipu-card" tabIndex={-1}>
           <header class="paipu-header">
-            <button
+            <Button
               id="paipu-close-button"
               class="paipu-close"
               type="button"
               aria-label="关闭牌谱"
             >
               <Icon name="x" />
-            </button>
+            </Button>
             <div>
               <h2>牌谱</h2>
             </div>
@@ -111,7 +112,7 @@ export class ReplayPanel extends ViewComponent {
                     </div>
                   </div>
                   <div class="paipu-entry-actions">
-                    <button
+                    <Button
                       type="button"
                       class="paipu-entry-action"
                       aria-label="回放"
@@ -119,8 +120,8 @@ export class ReplayPanel extends ViewComponent {
                       onClick={() => onReplay?.(summary.id)}
                     >
                       <Icon name="play" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       class="paipu-entry-action"
                       aria-label={summary.pinned ? "取消收藏" : "收藏"}
@@ -132,7 +133,7 @@ export class ReplayPanel extends ViewComponent {
                       <Icon
                         name={summary.pinned ? "bookmark-check" : "bookmark"}
                       />
-                    </button>
+                    </Button>
                   </div>
                 </li>
               );

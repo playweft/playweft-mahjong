@@ -1,3 +1,4 @@
+import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 
@@ -28,7 +29,7 @@ export class OfflineResources extends ViewComponent {
           aria-label={t("offline.label")}
         >
           <li class="settings-general-list-item">
-            <button
+            <Button
               id="mahjong-offline-action-button"
               class={`settings-list-item-button settings-offline-action${downloading ? " is-downloading" : ""}`}
               type="button"
@@ -42,7 +43,7 @@ export class OfflineResources extends ViewComponent {
                 <span>{label}</span>
                 <Icon name={icon} />
               </span>
-            </button>
+            </Button>
           </li>
           <li
             id="mahjong-offline-policy-row"
@@ -52,7 +53,7 @@ export class OfflineResources extends ViewComponent {
           >
             <div class="settings-offline-policy-content">
               <hr />
-              <label
+              <FocusSurface as="label" within
                 class="settings-list-item-button"
                 htmlFor="mahjong-offline-policy-setting"
               >
@@ -73,7 +74,7 @@ export class OfflineResources extends ViewComponent {
                     name="chevrons-up-down"
                   />
                 </span>
-              </label>
+              </FocusSurface>
             </div>
           </li>
         </ul>

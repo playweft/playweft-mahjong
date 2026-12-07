@@ -138,9 +138,15 @@ a {
   stroke-width: 2.1;
 }
 
-.table-control:hover {
+.table-control[data-hovered] {
   border-color: rgba(245, 217, 145, 0.72);
   background: rgba(20, 52, 46, 0.82);
+}
+
+.table-control[data-focus-visible],
+.auto-action-control[data-focus-visible] {
+  background-color: var(--focus-icon-surface);
+  opacity: 1;
 }
 
 .auto-action-controls {
@@ -193,21 +199,14 @@ a {
   filter: drop-shadow(0 0 7px rgba(234, 195, 105, 0.48));
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .auto-action-control:hover {
-    color: #fff;
-    opacity: 1;
-  }
-
-  .auto-action-control[aria-pressed="true"]:hover {
-    color: #fff3bf;
-    filter: drop-shadow(0 0 10px rgba(255, 220, 128, 0.72));
-  }
+.auto-action-control[data-hovered] {
+  color: #fff;
+  opacity: 1;
 }
 
-.auto-action-control:focus-visible {
-  outline: 2px solid rgba(255, 229, 160, 0.94);
-  outline-offset: 3px;
+.auto-action-control[aria-pressed="true"][data-hovered] {
+  color: #fff3bf;
+  filter: drop-shadow(0 0 10px rgba(255, 220, 128, 0.72));
 }
 
 .table-status-stack {

@@ -71,8 +71,13 @@
 .career-result-actions .career-result-primary { border-color: #b39359; background: url("../../assets/lobby-grain.svg"), linear-gradient(115deg, #304737, #192f27); color: #f9e9bd; box-shadow: inset 0 0 0 2px #eac36950, 0 3px 4px #24180d66; }
 .career-result-primary::before { position: absolute; inset: 0 0 0 auto; width: 100px; background: url("../../assets/lobby-bamboo.svg") right center / cover; opacity: .12; pointer-events: none; content: ""; }
 .career-result-primary > [aria-hidden] { position: absolute; right: 16px; font-family: Georgia, serif; font-size: 36px; }
-.career-result-actions button:hover { filter: brightness(1.06); }
-.career-result-actions button:focus-visible { outline: 3px solid #b98532; outline-offset: 4px; }
+
+.career-result-actions button[data-hovered] { filter: brightness(1.06); }
+.career-result-actions button[data-focus-visible] {
+  filter: brightness(1.12);
+  box-shadow: inset 0 -5px 0 #a9753b, 0 6px 14px #44260f45;
+}
+
 .career-result-actions button:disabled { opacity: .55; cursor: wait; }
 
 /* Eight match rows share the same paper without scrolling or covering the actions. */

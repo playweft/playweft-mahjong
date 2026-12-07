@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { CAREER_RESULT_LABELS } from "./labels.js";
 
@@ -75,15 +76,15 @@ export class CareerResult extends ViewComponent {
               <strong id="career-result-total">{pointsText(total)} pt</strong>
             </p>
             <div class="career-result-actions">
-              <button
+              <Button
                 id="career-result-back"
                 type="button"
                 disabled={busy}
                 onClick={onBack}
               >
                 <span data-career-brush="">返回大厅</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 id="career-result-start"
                 class="career-result-primary"
                 type="button"
@@ -92,7 +93,7 @@ export class CareerResult extends ViewComponent {
               >
                 <span data-career-brush="">{labels.action}</span>
                 <span aria-hidden="true">›</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

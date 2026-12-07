@@ -223,15 +223,13 @@
   opacity: 0.48;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .paipu-entry-action:hover {
-    background: rgba(255, 239, 204, 0.12);
-    color: #fff8e7;
-  }
+.paipu-entry-action[data-hovered] {
+  background: rgba(255, 239, 204, 0.12);
+  color: #fff8e7;
+}
 
-  .paipu-entry-action:active {
-    background: rgba(255, 239, 204, 0.18);
-  }
+.paipu-entry-action:active {
+  background: rgba(255, 239, 204, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -462,21 +460,13 @@ html:lang(ko) .setup-route-name {
   opacity: 0.65;
 }
 
-.setup-menu button:focus-visible,
-.rule-options summary:focus-visible {
-  outline: 3px solid #b66e1e;
-  outline-offset: 3px;
+.setup-menu button[data-hovered]:not(:disabled),
+.rule-options summary[data-hovered] {
+  filter: brightness(1.12);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .setup-menu button:hover:not(:disabled),
-  .rule-options summary:hover {
-    filter: brightness(1.12);
-  }
-
-  .setup-menu button:active:not(:disabled) {
-    filter: brightness(0.94);
-  }
+.setup-menu button:active:not(:disabled) {
+  filter: brightness(0.94);
 }
 
 .rule-options {
@@ -700,3 +690,30 @@ html:lang(ko) .setup-route-name {
 .setup-panel[data-lobby-view="career"] .setup-menu-divider { display: none; }
 .setup-panel[data-lobby-view="career"] .setup-menu-paper { overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .setup-menu-paper > * { transition: none; } }
+
+.setup-route-sign[data-focus-visible],
+.setup-secondary-entry[data-focus-visible] {
+  filter: brightness(1.12);
+  box-shadow: inset 0 -5px 0 #a9753b, 0 6px 14px #44260f45;
+}
+
+.career-slot[data-focus-visible] {
+  background-color: #fff6e4b3;
+  box-shadow: inset 5px 0 0 #8b6341;
+}
+
+.paipu-close[data-focus-visible],
+.paipu-entry-action[data-focus-visible] {
+  background-color: var(--focus-icon-surface);
+}
+
+.setup-submenu-header button[data-focus-visible],
+.setup-menu summary[data-focus-visible] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.rule-options-list label[data-focus-visible] {
+  background-color: #b9853229;
+}

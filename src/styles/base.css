@@ -44,12 +44,6 @@ button:disabled {
   cursor: default;
 }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid #1e6e59;
-  outline-offset: 2px;
-}
-
 .game-header {
   display: flex;
   height: 60px;

@@ -54,6 +54,28 @@ Vite. UI fixtures mount `App` instead of duplicating its markup. Font tooling
 renders the component tree to HTML with `preact-render-to-string`, so brush
 coverage continues to follow the actual interface.
 
+Focus and hover behavior use React Aria's `useFocusRing` and `useHover`, composed
+by the function component `src/ui/shared/FocusSurface.jsx`. `Button` renders a
+native button; `FocusSurface` can render a native label, list item or summary.
+`within` puts the focus feedback on a containing row while its native input
+keeps focus and its original picker anchor. Ref forwarding, IDs and existing
+handlers are preserved. Static rendering does not install browser interactions.
+
+Styles consume component-level `data-focus-visible` and `data-hovered` states.
+There is no application-defined global input-mode attribute or focus-method
+patch. React Aria owns browser and assistive-input compatibility. Shared focus
+tokens and native-outline resets live in `src/ui/shared/focus.css`; each feature
+owns its surface, icon, tab, range-thumb or material-button feedback. Selection
+and pressed states remain separate from navigation focus. Hover is detected by
+the hook, so a mouse works on a touch device without leaving synthetic touch
+hover behind. Replace a control's old outline only together with its replacement
+focus style.
+
+`react` and `react-dom` are npm aliases to `@preact/compat`, not additional React
+runtimes. These aliases let the same hooks work in Node tooling as well as Vite,
+whose existing Preact preset supplies the browser aliases. React Aria is pinned
+and imported through its public hook subpaths.
+
 ## Interface languages
 
 General settings has an Appearance group above Resources. The language picker

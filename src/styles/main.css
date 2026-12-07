@@ -8,6 +8,7 @@
 @import "../ui/lobby/lobby.css";
 @import "../ui/result/career-result.css";
 @import "../ui/shared/transient-notice.css";
+@import "../ui/shared/focus.css";
 
 body {
   user-select: none;

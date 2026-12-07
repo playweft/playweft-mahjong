@@ -1,3 +1,4 @@
+import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { OfflineResources } from "./OfflineResources.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
@@ -60,7 +61,7 @@ export class SettingsDialog extends ViewComponent {
       >
         <div class="settings-dialog-card" tabIndex="-1">
           <header class="settings-dialog-header">
-            <button
+            <Button
               id="settings-close-button"
               class="settings-dialog-close"
               type="button"
@@ -68,9 +69,9 @@ export class SettingsDialog extends ViewComponent {
               onClick={onClose}
             >
               <Icon name="x" />
-            </button>
+            </Button>
             <div class="settings-tabs" role="tablist" aria-label={t("settings.content")}>
-              <button
+              <Button
                 id="settings-operation-tab"
                 type="button"
                 role="tab"
@@ -82,8 +83,8 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.operation")}
-              </button>
-              <button
+              </Button>
+              <Button
                 id="settings-offline-tab"
                 type="button"
                 role="tab"
@@ -95,8 +96,8 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.general")}
-              </button>
-              <button
+              </Button>
+              <Button
                 id="settings-theme-tab"
                 type="button"
                 role="tab"
@@ -108,8 +109,8 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.theme")}
-              </button>
-              <button
+              </Button>
+              <Button
                 id="settings-appearance-tab"
                 type="button"
                 role="tab"
@@ -121,8 +122,8 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.appearance")}
-              </button>
-              <button
+              </Button>
+              <Button
                 id="settings-sound-tab"
                 type="button"
                 role="tab"
@@ -134,8 +135,8 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.sound")}
-              </button>
-              <button
+              </Button>
+              <Button
                 id="settings-help-tab"
                 type="button"
                 role="tab"
@@ -147,7 +148,7 @@ export class SettingsDialog extends ViewComponent {
                 onKeyDown={onTabKeyDown}
               >
                 {t("settings.tabs.help")}
-              </button>
+              </Button>
             </div>
           </header>
           <div class="settings-dialog-body">
@@ -159,7 +160,7 @@ export class SettingsDialog extends ViewComponent {
               data-settings-panel="operation"
               hidden={tab !== "operation"}
             >
-              <label class="settings-option" htmlFor="game-hints-setting">
+              <FocusSurface as="label" within class="settings-option" htmlFor="game-hints-setting">
                 <input
                   id="game-hints-setting"
                   type="checkbox"
@@ -169,8 +170,8 @@ export class SettingsDialog extends ViewComponent {
                   }
                 />
                 <span>{t("settings.hints")}</span>
-              </label>
-              <label
+              </FocusSurface>
+              <FocusSurface as="label" within
                 class="settings-option"
                 htmlFor="auto-win-after-riichi-setting"
               >
@@ -183,8 +184,8 @@ export class SettingsDialog extends ViewComponent {
                   }
                 />
                 <span>{t("settings.autoWin")}</span>
-              </label>
-              <label
+              </FocusSurface>
+              <FocusSurface as="label" within
                 class="settings-option"
                 htmlFor="double-click-tsumogiri-setting"
               >
@@ -197,8 +198,8 @@ export class SettingsDialog extends ViewComponent {
                   }
                 />
                 <span>{t("settings.tsumogiri")}</span>
-              </label>
-              <label
+              </FocusSurface>
+              <FocusSurface as="label" within
                 class="settings-option"
                 htmlFor="double-click-pass-setting"
               >
@@ -211,7 +212,7 @@ export class SettingsDialog extends ViewComponent {
                   }
                 />
                 <span>{t("settings.pass")}</span>
-              </label>
+              </FocusSurface>
             </div>
             <div
               id="settings-sound-panel"
@@ -227,7 +228,7 @@ export class SettingsDialog extends ViewComponent {
                   class="settings-list-card settings-sound-list"
                   aria-label={t("settings.audio.label")}
                 >
-                  <li>
+                  <FocusSurface as="li" within>
                     <label htmlFor="master-volume-setting">{t("settings.audio.master")}</label>
                     <span class="settings-sound-control">
                       <input
@@ -249,8 +250,8 @@ export class SettingsDialog extends ViewComponent {
                         {volumeLabel(values.master)}
                       </output>
                     </span>
-                  </li>
-                  <li>
+                  </FocusSurface>
+                  <FocusSurface as="li" within>
                     <label htmlFor="music-volume-setting">{t("settings.audio.music")}</label>
                     <span class="settings-sound-control">
                       <input
@@ -272,8 +273,8 @@ export class SettingsDialog extends ViewComponent {
                         {volumeLabel(values.music)}
                       </output>
                     </span>
-                  </li>
-                  <li>
+                  </FocusSurface>
+                  <FocusSurface as="li" within>
                     <label htmlFor="voice-volume-setting">{t("settings.audio.voice")}</label>
                     <span class="settings-sound-control">
                       <input
@@ -295,8 +296,8 @@ export class SettingsDialog extends ViewComponent {
                         {volumeLabel(values.voice)}
                       </output>
                     </span>
-                  </li>
-                  <li>
+                  </FocusSurface>
+                  <FocusSurface as="li" within>
                     <label htmlFor="discard-volume-setting">{t("settings.audio.effects")}</label>
                     <span class="settings-sound-control">
                       <input
@@ -318,7 +319,7 @@ export class SettingsDialog extends ViewComponent {
                         {volumeLabel(values.discard)}
                       </output>
                     </span>
-                  </li>
+                  </FocusSurface>
                 </ul>
               </section>
               <section class="settings-sound-card">
@@ -362,7 +363,7 @@ export class SettingsDialog extends ViewComponent {
               data-settings-panel="theme"
               hidden={tab !== "theme"}
             >
-              <label
+              <FocusSurface as="label" within
                 class="settings-theme-upload"
                 htmlFor="settings-theme-upload"
               >
@@ -372,7 +373,7 @@ export class SettingsDialog extends ViewComponent {
                   type="file"
                   accept=".zip,application/zip,application/x-zip-compressed"
                 />
-              </label>
+              </FocusSurface>
               <ul
                 id="settings-theme-list"
                 class="settings-list-card settings-theme-list"
@@ -390,7 +391,7 @@ export class SettingsDialog extends ViewComponent {
               <section class="settings-appearance-card">
                 <h2 class="settings-appearance-card-title">{t("settings.avatar.title")}</h2>
                 <ul class="settings-list-card settings-appearance-list">
-                  <li>
+                  <FocusSurface as="li" within>
                     <label
                       class="settings-appearance-list-item"
                       htmlFor="avatar-source-preference-setting"
@@ -410,7 +411,7 @@ export class SettingsDialog extends ViewComponent {
                         <Icon name="chevrons-up-down" />
                       </span>
                     </label>
-                  </li>
+                  </FocusSurface>
                 </ul>
               </section>
               <div
@@ -441,7 +442,7 @@ export class SettingsDialog extends ViewComponent {
             </div>
           </div>
           <footer class="settings-dialog-footer">
-            <button
+            <Button
               id="settings-end-match-button"
               class="settings-dialog-end-match"
               type="button"
@@ -449,15 +450,15 @@ export class SettingsDialog extends ViewComponent {
               onClick={onEndMatch}
             >
               {roomActive ? t("common.lobby") : t({ "结束本局": "settings.endMatch", "暂时离开": "settings.leave", "保存并返回": "settings.saveLeave" }[endLabel], { defaultValue: endLabel })}
-            </button>
-            <button
+            </Button>
+            <Button
               id="settings-return-button"
               class="settings-dialog-return"
               type="button"
               onClick={onClose}
             >
               {soloActive || roomActive ? t("common.resume") : t("common.lobby")}
-            </button>
+            </Button>
           </footer>
         </div>
       </section>

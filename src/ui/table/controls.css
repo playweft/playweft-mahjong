@@ -89,14 +89,20 @@
   box-shadow: 0 0 14px rgba(139, 195, 74, 0.32);
 }
 
-.action-bar > .tenpai-status-badge:focus-visible {
-  outline: 2px solid #fff5cb;
-  outline-offset: -3px;
-}
-
 .claim-actions {
   display: flex;
   gap: 6px;
+}
+
+.action-bar > button[data-focus-visible],
+.claim-action[data-focus-visible] {
+  filter: brightness(1.2);
+}
+
+.action-bar .claim-choice[data-focus-visible],
+.tile-hand[data-focus-visible] {
+  box-shadow: 0 4px 0 #ebcc79;
+  filter: brightness(1.12);
 }
 
 .claim-action-group {
@@ -253,15 +259,9 @@
   box-shadow: none;
 }
 
-.action-bar .claim-choice:hover {
+.action-bar .claim-choice[data-hovered] {
   border-color: transparent;
   background: transparent;
-  filter: brightness(1.12);
-}
-
-.action-bar .claim-choice:focus-visible {
-  outline: 0;
-  box-shadow: 0 3px 0 #ebcc79;
   filter: brightness(1.12);
 }
 
@@ -341,8 +341,8 @@
     border-color 140ms ease;
 }
 
-.action-bar button:hover:not(:disabled),
-.result-panel button:hover {
+.action-bar button[data-hovered]:not(:disabled),
+.result-panel button[data-hovered] {
   filter: brightness(1.1);
 }
 

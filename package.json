@@ -17,6 +17,9 @@
     "fflate": "^0.8.3",
     "lucide": "1.25.0",
     "preact": "^11.1.0",
+    "react": "npm:@preact/compat@18.3.2",
+    "react-aria": "3.48.0",
+    "react-dom": "npm:@preact/compat@18.3.2",
     "three": "^0.185.1",
     "wasmoon": "1.16.0"
   },

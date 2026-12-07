@@ -1,3 +1,4 @@
+import { Button } from "./FocusSurface.jsx";
 import { useRef, useState } from "preact/hooks";
 
 export function StorageFailure({ error, retry, saving }) {
@@ -22,7 +23,7 @@ export function StorageFailure({ error, retry, saving }) {
         {saving ? "存档保存失败" : "存档读取失败"}
       </h2>
       <p id="game-storage-reason">{`${error?.code ? `[${error.code}]\n` : ""}${error?.message || String(error)}\n${saving ? "当前进度仍保留在本页，请重试保存。" : "旧存档已保留，请重试读取。"}`}</p>
-      <button
+      <Button
         type="button"
         ref={button}
         disabled={busy}
@@ -37,7 +38,7 @@ export function StorageFailure({ error, retry, saving }) {
         }}
       >
         {saving ? "重试保存" : "重试读取"}
-      </button>
+      </Button>
     </div>
   );
 }

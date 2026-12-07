@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 
@@ -31,7 +32,7 @@ export class TableControls extends ViewComponent {
             data-connection-level="weak"
           />
         </span>
-        <button
+        <Button
           id="settings-button"
           class="table-control table-control-settings"
           type="button"
@@ -41,7 +42,7 @@ export class TableControls extends ViewComponent {
           onClick={this.state.onSettings}
         >
           <Icon name="cog" />
-        </button>
+        </Button>
       </nav>
     );
   }

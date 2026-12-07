@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 import { Tile, TileBack } from "./Tile.jsx";
@@ -183,14 +184,14 @@ export class PlayerDock extends ViewComponent {
         </aside>
         <div id="action-bar" class="action-bar" aria-live="polite">
           <span id="action-hint">{hint}</span>
-          <button
+          <Button
             id="abort-button"
             class="secondary-action"
             type="button"
             hidden={!normal || !legal.canAbortNine}
           >
             流局
-          </button>
+          </Button>
           <div id="claim-actions" class="claim-actions" hidden={!available}>
             {normal &&
               ["chi", "pon"].map(
@@ -208,7 +209,7 @@ export class PlayerDock extends ViewComponent {
               )}
             {normal &&
               grouped.immediate.map((claim) => (
-                <button
+                <Button
                   key={claim.option}
                   type="button"
                   class={`claim-action claim-${claim.kind}`}
@@ -217,11 +218,11 @@ export class PlayerDock extends ViewComponent {
                   }
                 >
                   {CLAIM_LABELS[claim.kind] ?? claim.kind}
-                </button>
+                </Button>
               ))}
             {normal &&
               asArray(legal.selfKans).map((kan, index) => (
-                <button
+                <Button
                   key={`kan-${index}`}
                   type="button"
                   class="claim-action claim-kan"
@@ -234,10 +235,10 @@ export class PlayerDock extends ViewComponent {
                   }
                 >
                   {CLAIM_LABELS[kan.kind] ?? "杠"}
-                </button>
+                </Button>
               ))}
           </div>
-          <button
+          <Button
             id="riichi-button"
             class="gold-action"
             type="button"
@@ -245,24 +246,24 @@ export class PlayerDock extends ViewComponent {
             onClick={onRiichi}
           >
             立直
-          </button>
-          <button
+          </Button>
+          <Button
             id="tsumo-button"
             class="win-action"
             type="button"
             hidden={!normal || !legal.canTsumo}
           >
             自摸
-          </button>
-          <button
+          </Button>
+          <Button
             id="pass-button"
             class="secondary-action"
             type="button"
             hidden={!normal || !claims.length}
           >
             跳过
-          </button>
-          <button
+          </Button>
+          <Button
             id="cancel-riichi-button"
             class="riichi-cancel-action"
             type="button"
@@ -272,8 +273,8 @@ export class PlayerDock extends ViewComponent {
             onClick={onCancelRiichi}
           >
             <Icon name="x" />
-          </button>
-          <button
+          </Button>
+          <Button
             id="tenpai-count-badge"
             class="tenpai-status-badge tenpai-count-badge"
             type="button"
@@ -282,8 +283,8 @@ export class PlayerDock extends ViewComponent {
             {...pressedPreview}
           >
             {tenpai?.total ?? 0} 张
-          </button>
-          <button
+          </Button>
+          <Button
             id="furiten-badge"
             class="tenpai-status-badge furiten-badge"
             type="button"
@@ -294,7 +295,7 @@ export class PlayerDock extends ViewComponent {
             {...pressedPreview}
           >
             振听
-          </button>
+          </Button>
         </div>
         <ActionCountdown />
         <div

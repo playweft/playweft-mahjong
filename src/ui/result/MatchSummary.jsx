@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 
 export class MatchSummary extends ViewComponent {
@@ -62,12 +63,12 @@ export class MatchSummary extends ViewComponent {
             </tbody>
           </table>
           <div class="match-summary-actions">
-            <button id="match-summary-rematch" type="button">
+            <Button id="match-summary-rematch" type="button">
               再来一局
-            </button>
-            <button id="match-summary-setup" type="button" hidden={room}>
+            </Button>
+            <Button id="match-summary-setup" type="button" hidden={room}>
               返回大厅
-            </button>
+            </Button>
           </div>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 
@@ -12,31 +13,31 @@ export class PlaybackControls extends ViewComponent {
         aria-label="牌谱回放控制"
         hidden
       >
-        <div class="paipu-playback-card">
+        <FocusSurface as="div" within class="paipu-playback-card">
           <div class="paipu-playback-toolbar">
-            <button
+            <Button
               id="paipu-replay-previous-hand"
               type="button"
               aria-label="上一局"
               title="上一局"
             >
               <Icon name="skip-back" />
-            </button>
+            </Button>
             <span
               id="paipu-replay-status"
               class="paipu-playback-round"
               role="status"
               aria-live="polite"
             ></span>
-            <button
+            <Button
               id="paipu-replay-next-hand"
               type="button"
               aria-label="下一局"
               title="下一局"
             >
               <Icon name="skip-forward" />
-            </button>
-            <button
+            </Button>
+            <Button
               id="paipu-replay-toggle"
               class="paipu-playback-toggle"
               type="button"
@@ -45,37 +46,37 @@ export class PlaybackControls extends ViewComponent {
             >
               <Icon name="play" />
               <Icon name="pause" hidden />
-            </button>
-            <button
+            </Button>
+            <Button
               id="paipu-replay-step-back"
               type="button"
               aria-label="上一手"
               title="上一手"
             >
               <Icon name="chevron-left" />
-            </button>
+            </Button>
             <span
               id="paipu-replay-step-status"
               class="paipu-playback-step"
               role="status"
               aria-live="polite"
             ></span>
-            <button
+            <Button
               id="paipu-replay-step-forward"
               type="button"
               aria-label="下一手"
               title="下一手"
             >
               <Icon name="chevron-right" />
-            </button>
-            <button
+            </Button>
+            <Button
               id="paipu-replay-speed"
               class="paipu-playback-speed"
               type="button"
               aria-label="回放速度"
             >
               1×
-            </button>
+            </Button>
           </div>
           <input
             id="paipu-replay-progress"
@@ -87,7 +88,7 @@ export class PlaybackControls extends ViewComponent {
             step="1"
             aria-label="回放进度"
           />
-        </div>
+        </FocusSurface>
       </section>
     );
   }

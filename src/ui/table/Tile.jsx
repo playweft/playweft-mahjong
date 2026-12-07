@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { tileFace } from "../../game/rules/game-format.js";
 import { tileFaceFrameIndex } from "../../render/tile-texture-map.js";
 
@@ -12,7 +13,7 @@ export function Tile({
 }) {
   const face = tileFace(type);
   const frame = tileFaceFrameIndex(type, red);
-  const Tag = size === "hand" ? "button" : "span";
+  const Tag = size === "hand" ? Button : "span";
   return (
     <Tag
       class={`mahjong-tile tile-${size} suit-${face.suit}${red ? " is-red-five" : ""}${dora ? " is-dora" : ""}${extra ? ` ${extra}` : ""}`}

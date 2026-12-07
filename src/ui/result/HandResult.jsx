@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { MatchSummary } from "./MatchSummary.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { ResultHand } from "./ResultHand.jsx";
@@ -82,7 +83,7 @@ export class HandResult extends ViewComponent {
               hidden={!scores}
             ></div>
             <div class="result-footer">
-              <button
+              <Button
                 id="rematch-button"
                 class="result-start-control"
                 type="button"
@@ -99,7 +100,7 @@ export class HandResult extends ViewComponent {
                 >
                   {label}
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

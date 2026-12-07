@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
 
@@ -13,7 +14,7 @@ export class AutoActions extends ViewComponent {
         class="auto-action-controls"
         aria-label="自动操作"
       >
-        <button
+        <Button
           id="replay-hand-visibility-button"
           class="auto-action-control replay-hand-visibility-control"
           type="button"
@@ -24,8 +25,8 @@ export class AutoActions extends ViewComponent {
         >
           <Icon name="eye" />
           <Icon name="eye-off" hidden />
-        </button>
-        <button
+        </Button>
+        <Button
           id="auto-win-button"
           class="auto-action-control"
           type="button"
@@ -55,8 +56,8 @@ export class AutoActions extends ViewComponent {
               d="M9.25 15.2h1.5v2.05l-2.2 3.35h-1.6l2.3-3.5Zm5.5 0h-1.5v2.05l2.2 3.35h1.6l-2.3-3.5ZM5 20.6h14v1.8H5Z"
             ></path>
           </svg>
-        </button>
-        <button
+        </Button>
+        <Button
           id="pass-claims-button"
           class="auto-action-control"
           type="button"
@@ -86,8 +87,8 @@ export class AutoActions extends ViewComponent {
               d="M18 16.25v-5.5c0-3.03-1.75-5.57-4.75-6.25v-.75a1.25 1.25 0 0 0-2.5 0v.75C7.75 5.18 6 7.72 6 10.75v5.5l-2 2V20h16v-1.75l-2-2Zm-6 7.25c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2Z"
             ></path>
           </svg>
-        </button>
-        <button
+        </Button>
+        <Button
           id="auto-tsumogiri-button"
           class="auto-action-control"
           type="button"
@@ -102,7 +103,7 @@ export class AutoActions extends ViewComponent {
             <rect x="9.5" y="17" width="5" height="4" rx=".8"></rect>
             <rect x="16" y="17" width="5" height="4" rx=".8"></rect>
           </svg>
-        </button>
+        </Button>
       </nav>
     );
   }

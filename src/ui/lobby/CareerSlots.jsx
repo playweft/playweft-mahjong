@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { careerSummary } from "../../game/career/career.js";
 import { useTranslation } from "../../i18n/preact.jsx";
 
@@ -11,7 +12,7 @@ export function CareerSlots({ careers = [], pending = false, onStart }) {
       last &&
       t(`career.${last.outcome}`, { tier: last.nextTier });
     return (
-      <button
+      <Button
         key={slot}
         type="button"
         class={`career-slot${career ? "" : " is-empty"}`}
@@ -36,7 +37,7 @@ export function CareerSlots({ careers = [], pending = false, onStart }) {
         <span class="career-slot-arrow" aria-hidden="true">
           ›
         </span>
-      </button>
+      </Button>
     );
   });
 }

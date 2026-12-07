@@ -1,10 +1,11 @@
+import { Button, FocusSurface } from "../../shared/FocusSurface.jsx";
 import { render } from "preact";
 import { Icon } from "../../shared/Icon.jsx";
 import { I18nProvider, useTranslation } from "../../../i18n/preact.jsx";
 
 function PackAction({ label, action, id = "", url, icon }) {
   return (
-    <button
+    <Button
       type="button"
       class="settings-theme-icon-button"
       data-pack-action={action}
@@ -14,7 +15,7 @@ function PackAction({ label, action, id = "", url, icon }) {
       title={label}
     >
       <Icon name={icon} />
-    </button>
+    </Button>
   );
 }
 function ThemePacks({ packs, remote }) {
@@ -27,7 +28,7 @@ function ThemePacks({ packs, remote }) {
           class={pack.active ? "is-active" : ""}
           data-pack-id={pack.id}
         >
-          <button
+          <Button
             type="button"
             class="settings-theme-select"
             data-pack-action="activate"
@@ -42,7 +43,7 @@ function ThemePacks({ packs, remote }) {
                   : t("settings.theme.items", { count: pack.assetNames.length })}
               </small>
             </span>
-          </button>
+          </Button>
           <span class="settings-theme-actions">
             {pack.active && (
               <span
@@ -89,7 +90,7 @@ function AppearanceList({ rows }) {
     <ul class="settings-list-card settings-appearance-list">
       {rows.map((row) => (
         <li key={row.key}>
-          <label
+          <FocusSurface as="label" within
             class={`settings-appearance-list-item${row.disabled ? " is-disabled" : ""}`}
           >
             <span>{t(`settings.appearance.${row.key.startsWith("portrait:") ? "self" : row.key}`, { defaultValue: row.label })}</span>
@@ -108,7 +109,7 @@ function AppearanceList({ rows }) {
               </select>
               <Icon name="chevrons-up-down" />
             </span>
-          </label>
+          </FocusSurface>
         </li>
       ))}
     </ul>

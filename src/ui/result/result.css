@@ -557,8 +557,8 @@
   letter-spacing: 0.08em;
 }
 
-.result-panel .match-summary-actions button:hover,
-.result-panel .match-summary-actions button:focus-visible {
+.result-panel .match-summary-actions button[data-hovered],
+.result-panel .match-summary-actions button[data-focus-visible] {
   border-color: #f4d878;
   background: rgba(62, 49, 24, 0.78);
 }
@@ -673,18 +673,12 @@
   white-space: nowrap;
 }
 
-.result-start-control:hover .result-start-control-cap,
-.result-start-control:focus-visible .result-start-control-cap {
+.result-start-control[data-hovered] .result-start-control-cap,
+.result-start-control[data-focus-visible] .result-start-control-cap {
   filter: brightness(1.12) saturate(1.08);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.92),
     inset 0 -5px 7px rgba(70, 0, 0, 0.72);
-}
-
-.result-start-control:focus-visible {
-  outline: 2px solid rgba(244, 220, 165, 0.94);
-  outline-offset: 4px;
-  border-radius: 14px;
 }
 
 .result-start-control:active .result-start-control-cap {
@@ -714,10 +708,6 @@
   min-height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.result-start-control.is-three-button:focus-visible {
-  outline-color: rgba(244, 220, 165, 0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

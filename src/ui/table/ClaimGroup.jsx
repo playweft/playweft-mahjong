@@ -1,3 +1,4 @@
+import { Button } from "../shared/FocusSurface.jsx";
 import { useRef, useState } from "preact/hooks";
 import { flushSync } from "preact/compat";
 import { CLAIM_LABELS } from "../../game/rules/constants.js";
@@ -17,7 +18,7 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
   if (claims.length === 1)
     return (
       <div class="claim-action-group">
-        <button
+        <Button
           type="button"
           class={`claim-action claim-${kind}`}
           onClick={() =>
@@ -25,12 +26,12 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
           }
         >
           {label}
-        </button>
+        </Button>
       </div>
     );
   return (
     <div class="claim-action-group">
-      <button
+      <Button
         ref={button}
         type="button"
         class={`claim-action claim-${kind}`}
@@ -40,7 +41,7 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
         onClick={() => setOpen(!open)}
       >
         {label}
-      </button>
+      </Button>
       <div
         class="claim-choice-layer"
         hidden={!open}
@@ -69,7 +70,7 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
             {claims.map((claim) => {
               const preview = claimPreviewTiles(claim);
               return (
-                <button
+                <Button
                   key={claim.option}
                   type="button"
                   class="claim-choice"
@@ -88,7 +89,7 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
                       aria-hidden="true"
                     />
                   ))}
-                </button>
+                </Button>
               );
             })}
           </div>

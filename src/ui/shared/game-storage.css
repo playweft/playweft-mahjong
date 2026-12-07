@@ -47,8 +47,8 @@
   cursor: pointer;
   font: inherit;
 }
-.game-storage-error button:focus-visible,
-.game-message-card button:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 3px;
+
+.game-storage-error button[data-focus-visible],
+.game-message-card button[data-focus-visible] {
+  background-color: #ffffff59;
 }
