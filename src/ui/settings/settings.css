@@ -17,32 +17,32 @@
   display: none;
 }
 
-/* Keyboard/assistive focus is a component state, separate from selection. */
-.settings-tabs button[data-focus-visible] {
+/* The shared detector determines visible focus; selection remains separate. */
+.settings-tabs button[data-focus-visible-added] {
   border-radius: 8px 8px 0 0;
   background-color: var(--focus-surface);
 }
 
-.settings-dialog-close[data-focus-visible],
-.settings-theme-actions button[data-focus-visible] {
+.settings-dialog-close[data-focus-visible-added],
+.settings-theme-actions button[data-focus-visible-added] {
   background-color: var(--focus-icon-surface);
   color: #fff8e7;
 }
 
-.settings-dialog-footer button[data-focus-visible] {
+.settings-dialog-footer button[data-focus-visible-added] {
   filter: brightness(1.18);
 }
 
-.settings-list-item-button[data-focus-visible],
-.settings-option[data-focus-visible],
-.settings-theme-upload[data-focus-visible],
-.settings-appearance-list-item[data-focus-visible],
-.settings-list-card > li[data-focus-visible],
-.settings-theme-list li:has(.settings-theme-select[data-focus-visible]) {
+.settings-list-item-button:is([data-focus-visible-added], :has(select[data-focus-visible-added])),
+.settings-option:has(input[data-focus-visible-added]),
+.settings-theme-upload:has(input[data-focus-visible-added]),
+.settings-appearance-list-item:has(select[data-focus-visible-added]),
+.settings-list-card > li:has(input[data-focus-visible-added]),
+.settings-theme-list li:has(.settings-theme-select[data-focus-visible-added]) {
   background-color: var(--focus-surface);
 }
 
-.settings-option[data-focus-visible] {
+.settings-option:has(input[data-focus-visible-added]) {
   border-radius: 6px;
 }
 
@@ -158,13 +158,17 @@
   stroke-width: 2.2;
 }
 
-.settings-tabs button[data-hovered] {
-  color: #fff4d4;
+@media (hover: hover) {
+  .settings-tabs button:hover:not(:disabled) {
+    color: #fff4d4;
+  }
 }
 
-.settings-dialog-close[data-hovered] {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff8e7;
+@media (hover: hover) {
+  .settings-dialog-close:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff8e7;
+  }
 }
 
 .settings-dialog-close:active {
@@ -261,24 +265,28 @@
   color: #ffe4a0;
 }
 
-.settings-dialog-footer .settings-dialog-end-match[data-hovered] {
-  border-color: rgba(204, 135, 113, 0.76);
-  background: linear-gradient(
+@media (hover: hover) {
+  .settings-dialog-footer .settings-dialog-end-match:hover:not(:disabled) {
+    border-color: rgba(204, 135, 113, 0.76);
+    background: linear-gradient(
     180deg,
     rgba(101, 66, 55, 0.82),
     rgba(48, 30, 27, 0.92)
   );
-  color: rgba(245, 198, 178, 0.94);
+    color: rgba(245, 198, 178, 0.94);
+  }
 }
 
-.settings-dialog-footer .settings-dialog-return[data-hovered] {
-  border-color: rgba(255, 224, 144, 0.96);
-  background: linear-gradient(
+@media (hover: hover) {
+  .settings-dialog-footer .settings-dialog-return:hover:not(:disabled) {
+    border-color: rgba(255, 224, 144, 0.96);
+    background: linear-gradient(
     180deg,
     rgba(88, 132, 112, 0.98),
     rgba(20, 67, 58, 0.98)
   );
-  color: #fff0bf;
+    color: #fff0bf;
+  }
 }
 
 .settings-dialog-footer button:active {
@@ -389,8 +397,10 @@
   cursor: pointer;
 }
 
-.settings-list-item-button[data-hovered] {
-  background: rgba(255, 255, 255, 0.04);
+@media (hover: hover) {
+  .settings-list-item-button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.04);
+  }
 }
 
 .settings-list-item-button:active {
@@ -627,9 +637,11 @@
     border-color 120ms ease;
 }
 
-.settings-theme-upload[data-hovered] {
-  border-color: rgba(255, 226, 155, 0.9);
-  background: rgba(58, 112, 91, 0.28);
+@media (hover: hover) {
+  .settings-theme-upload:hover:not(:disabled) {
+    border-color: rgba(255, 226, 155, 0.9);
+    background: rgba(58, 112, 91, 0.28);
+  }
 }
 
 .settings-theme-upload.is-drag-over {
@@ -658,12 +670,16 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-.settings-theme-list li:has([data-hovered]) {
-  background: rgba(255, 255, 255, 0.04);
+@media (hover: hover) {
+  .settings-theme-list li:has(button:enabled:hover) {
+    background: rgba(255, 255, 255, 0.04);
+  }
 }
 
-.settings-theme-list li.is-active:has([data-hovered]) {
-  background: rgba(255, 255, 255, 0.12);
+@media (hover: hover) {
+  .settings-theme-list li.is-active:has(button:enabled:hover) {
+    background: rgba(255, 255, 255, 0.12);
+  }
 }
 
 .settings-theme-select {
@@ -743,18 +759,22 @@
     color 120ms ease;
 }
 
-.settings-theme-actions button[data-hovered] {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff2cc;
+@media (hover: hover) {
+  .settings-theme-actions button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff2cc;
+  }
 }
 
 .settings-theme-actions button[data-pack-action="delete"] {
   color: rgba(239, 173, 164, 0.72);
 }
 
-.settings-theme-actions button[data-pack-action="delete"][data-hovered] {
-  background: rgba(239, 173, 164, 0.12);
-  color: #efada4;
+@media (hover: hover) {
+  .settings-theme-actions button[data-pack-action="delete"]:hover:not(:disabled) {
+    background: rgba(239, 173, 164, 0.12);
+    color: #efada4;
+  }
 }
 
 .settings-appearance-list > li {

@@ -247,10 +247,12 @@
   content: "";
 }
 
-.career-result-actions button[data-hovered] {
-  filter: brightness(1.06);
+@media (hover: hover) {
+  .career-result-actions button:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
 }
-.career-result-actions button[data-focus-visible] {
+.career-result-actions button[data-focus-visible-added] {
   filter: brightness(1.12);
   box-shadow:
     inset 0 -5px 0 #a9753b,

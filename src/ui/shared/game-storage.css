@@ -49,7 +49,7 @@
   font-size: 0.875em;
 }
 
-.game-storage-error button[data-focus-visible],
-.game-message-card button[data-focus-visible] {
+.game-storage-error button[data-focus-visible-added],
+.game-message-card button[data-focus-visible-added] {
   background-color: #ffffff59;
 }

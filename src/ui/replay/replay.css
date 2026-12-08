@@ -15,7 +15,7 @@
   display: none;
 }
 
-.paipu-playback-card button[data-focus-visible] {
+.paipu-playback-card button[data-focus-visible-added] {
   background-color: var(--focus-icon-surface);
   color: #fff8df;
 }
@@ -117,13 +117,17 @@
   filter: brightness(1.25);
 }
 
-.paipu-playback-card button:not(:disabled)[data-hovered] {
-  color: #fff8df;
-  filter: brightness(1.15);
+@media (hover: hover) {
+  .paipu-playback-card button:not(:disabled):hover {
+    color: #fff8df;
+    filter: brightness(1.15);
+  }
 }
 
-.paipu-playback-card button.paipu-playback-toggle:not(:disabled)[data-hovered] {
-  color: #ffe8a8;
+@media (hover: hover) {
+  .paipu-playback-card button.paipu-playback-toggle:not(:disabled):hover {
+    color: #ffe8a8;
+  }
 }
 
 .paipu-playback-speed {

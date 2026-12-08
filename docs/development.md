@@ -54,27 +54,34 @@ Vite. UI fixtures mount `App` instead of duplicating its markup. Font tooling
 renders the component tree to HTML with `preact-render-to-string`, so brush
 coverage continues to follow the actual interface.
 
-Focus and hover behavior use React Aria's `useFocusRing` and `useHover`, composed
-by the function component `src/ui/shared/FocusSurface.jsx`. `Button` renders a
-native button; `FocusSurface` can render a native label, list item or summary.
-`within` puts the focus feedback on a containing row while its native input
-keeps focus and its original picker anchor. Ref forwarding, IDs and existing
-handlers are preserved. Static rendering does not install browser interactions.
+Focus surfaces use the shared `src/ui/shared/FocusSurface.jsx` wrapper. `Button`
+renders a native button; other surfaces can render a label, list item or summary.
+Refs, IDs and caller event handlers pass through without a hook-driven rerender.
+`within` marks a composed surface while its input keeps native focus and the
+original picker anchor.
 
-Styles consume component-level `data-focus-visible` and `data-hovered` states.
-There is no application-defined global input-mode attribute or focus-method
-patch. React Aria owns browser and assistive-input compatibility. Shared focus
-tokens and native-outline resets live in `src/ui/shared/focus.css`; each feature
-owns its surface, icon, tab, range-thumb or material-button feedback. Selection
-and pressed states remain separate from navigation focus. Hover is detected by
-the hook, so a mouse works on a touch device without leaving synthetic touch
-hover behind. Replace a control's old outline only together with its replacement
-focus style.
+The framework-independent WICG `focus-visible` module is initialized once and
+supplies `data-focus-visible-added` on keyboard-focused controls. We use its
+public marker rather than the native pseudo-class because Chromium also matches
+native selects after pointer activation. A small shared pointer adapter clears
+the module-owned marker when an already keyboard-focused non-text control is
+pressed, without blurring it or moving focus. Text-entry focus is preserved.
+There is no application input-mode flag or replacement for the browser focus API.
 
-`react` and `react-dom` are npm aliases to `@preact/compat`, not additional React
-runtimes. These aliases let the same hooks work in Node tooling as well as Vite,
-whose existing Preact preset supplies the browser aliases. React Aria is pinned
-and imported through its public hook subpaths.
+Feature styles consume the shared marker, using local `:has()` selectors to
+highlight a containing row. Each feature owns its surface, icon, tab or range-thumb
+feedback; selection and pressed states remain separate. Shared focus colors,
+native-outline resets and forced-colors support live in `src/ui/shared/focus.css`.
+CSS hover styles are restricted to `(hover: hover)` devices and disabled buttons
+do not receive hover feedback. This follows the primary device capability; it
+does not classify individual pointer events on hybrid mouse/touch hardware.
+
+The career guide is a small Preact component with pointer-aware hover delay,
+keyboard focus, click-to-pin, Escape and outside-interaction dismissal. Its
+listeners are installed synchronously with the visible state and removed on
+close/unmount. React Aria, React Stately and the `react`/`react-dom` npm aliases
+are no longer dependencies; existing `preact/compat` utilities remain part of
+Preact itself.
 
 ## Interface languages
 

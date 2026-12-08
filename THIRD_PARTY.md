@@ -1,4 +1,4 @@
-# Third-party AI components
+# Third-party components
 
 The game's existing code remains under the root MIT license. The optional Prism
 policy includes separately licensed components:
@@ -27,3 +27,9 @@ check with an equivalent loop, load the hand table explicitly, and avoid Gson's
 unused reflective adapters. One observation rule is extended to represent
 Playweft's immediately visible open-kan dora. The released model weights are
 unchanged. The deployed weights omit training-only auxiliary heads.
+
+## Interface interaction helpers
+
+The shared focus surface uses [focus-visible 5.2.1](https://github.com/WICG/focus-visible)
+under the [W3C license](https://github.com/WICG/focus-visible/blob/main/LICENSE.md).
+It provides the keyboard-focus marker without a React runtime dependency.

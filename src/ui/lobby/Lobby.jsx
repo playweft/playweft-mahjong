@@ -1,6 +1,7 @@
 import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { CareerSlots } from "./CareerSlots.jsx";
+import { CareerGuide } from "./CareerGuide.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { CareerResourceDownload } from "./CareerResourceDownload.jsx";
 import { createPortal } from "preact/compat";
@@ -145,7 +146,10 @@ export class Lobby extends ViewComponent {
                     <Icon name="chevron-left" />
                     {t("common.back")}
                   </Button>
-                  <h2>{t("lobby.career")}</h2>
+                  <div class="setup-submenu-title">
+                    <h2>{t("lobby.career")}</h2>
+                    {page === "career" && <CareerGuide />}
+                  </div>
                 </header>
                 <div
                   id="career-slots"
@@ -159,19 +163,6 @@ export class Lobby extends ViewComponent {
                     onDelete={onDelete}
                   />
                 </div>
-                <details class="career-guide">
-                  <FocusSurface as="summary">{t("lobby.guide")}</FocusSurface>
-                  <p class="career-rules">
-                    {t("lobby.placementRules")}
-                    <br />
-                    {t("lobby.leagueRules")}
-                    <br />
-                    E1 → D3 → D2 → D1 → C3 → C2 → C1 → B2 → B1 → A2 → A1
-                  </p>
-                  <p class="career-evaluation-note">
-                    {t("lobby.evaluationNote")}
-                  </p>
-                </details>
               </div>
               <div class="setup-menu-divider" aria-hidden="true">
                 <span></span>

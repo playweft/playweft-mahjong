@@ -4,31 +4,32 @@
   --focus-thumb-halo: rgb(255 226 155 / 28%);
 }
 
-/* Each surface supplies its own replacement visual below or in its feature
- * stylesheet. Native inputs keep focus, tab order and their platform picker. */
+/* The shared focus-visible detector only marks keyboard navigation. Native
+ * controls retain their tab order and picker. Each component provides
+ * its own visible focus style, including the enclosing surface for inputs. */
 [data-focus-target]:focus,
-[data-focus-target] :is(input, select, textarea):focus {
+[data-focus-within] :is(input, select, textarea):focus {
   outline: none;
 }
 
-[data-focus-target][data-focus-visible] input[type="range"]:focus::-webkit-slider-thumb {
+[data-focus-within] input[type="range"][data-focus-visible-added]::-webkit-slider-thumb {
   box-shadow: 0 0 0 6px var(--focus-thumb-halo);
 }
 
-[data-focus-target][data-focus-visible] input[type="range"]:focus::-moz-range-thumb {
+[data-focus-within] input[type="range"][data-focus-visible-added]::-moz-range-thumb {
   box-shadow: 0 0 0 6px var(--focus-thumb-halo);
 }
 
-/* Preserve an identifiable focus surface when system contrast settings remove
- * shadows/gradients. This uses system colors instead of a replacement ring. */
+/* System colors preserve focus when shadows and gradients are unavailable. */
 @media (forced-colors: active) {
-  [data-focus-target][data-focus-visible] {
+  [data-focus-target][data-focus-visible-added],
+  [data-focus-within]:has([data-focus-visible-added]) {
     background: Highlight !important;
     color: HighlightText !important;
     forced-color-adjust: none;
     text-decoration: underline;
   }
-  [data-focus-target][data-focus-visible] :is(input, select) {
+  [data-focus-within]:has([data-focus-visible-added]) :is(input, select) {
     color: HighlightText;
     accent-color: Highlight;
   }

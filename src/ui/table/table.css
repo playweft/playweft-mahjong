@@ -133,13 +133,15 @@ a {
   stroke-width: 2.1;
 }
 
-.table-control[data-hovered] {
-  border-color: rgba(245, 217, 145, 0.72);
-  background: rgba(20, 52, 46, 0.82);
+@media (hover: hover) {
+  .table-control:hover:not(:disabled) {
+    border-color: rgba(245, 217, 145, 0.72);
+    background: rgba(20, 52, 46, 0.82);
+  }
 }
 
-.table-control[data-focus-visible],
-.auto-action-control[data-focus-visible] {
+.table-control[data-focus-visible-added],
+.auto-action-control[data-focus-visible-added] {
   background-color: var(--focus-icon-surface);
   opacity: 1;
 }
@@ -199,14 +201,18 @@ a {
   pointer-events: none;
 }
 
-.auto-action-control[data-hovered] {
-  color: #fff;
-  opacity: 1;
+@media (hover: hover) {
+  .auto-action-control:hover:not(:disabled) {
+    color: #fff;
+    opacity: 1;
+  }
 }
 
-.auto-action-control[aria-pressed="true"][data-hovered] {
-  color: #fff3bf;
-  filter: drop-shadow(0 0 10px rgba(255, 220, 128, 0.72));
+@media (hover: hover) {
+  .auto-action-control[aria-pressed="true"]:hover:not(:disabled) {
+    color: #fff3bf;
+    filter: drop-shadow(0 0 10px rgba(255, 220, 128, 0.72));
+  }
 }
 
 .auto-action-control:disabled {
