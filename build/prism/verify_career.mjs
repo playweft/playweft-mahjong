@@ -13,11 +13,13 @@ const resourcePaths = new Set(manifest.resources.map(({ url }) => url));
 const network = [];
 let blockResources = false;
 let downloadGate;
+let metadataGate;
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".wasm": "application/wasm", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
   network.push(path);
+  if (path === base + "ai/prism-v760/package.json" && metadataGate) await metadataGate;
   if (blockResources && resourcePaths.has(path)) { response.writeHead(503); response.end("Neural network intentionally offline"); return; }
   if (resourcePaths.has(path) && downloadGate) await downloadGate;
   const file = resolve(root, `.${decodeURIComponent(path)}`, path.endsWith("/") ? "index.html" : "");
@@ -43,19 +45,25 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${port}${base}`);
   await page.locator("#setup-panel").waitFor({ state: "visible" });
+  let releaseMetadata;
+  metadataGate = new Promise((resolve) => { releaseMetadata = resolve; });
   const question = page.waitForEvent("dialog");
-  const firstClick = page.locator('[data-lobby-target="career"]').click({ noWaitAfter: true });
+  await page.locator('[data-lobby-target="career"]').click();
+  await page.locator('[data-lobby-page="career"]').waitFor({ state: "visible" });
+  assert.equal(await page.locator('[data-lobby-target="career"]').isDisabled(), false);
+  assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(({ scope }) => scope)), []);
+  releaseMetadata();
+  metadataGate = undefined;
   const first = await question;
   assert.match(first.message(), /^模块将占用约 7\.9 MB/);
   await first.dismiss();
-  await firstClick;
-  await page.waitForFunction(() => document.querySelector("#setup-panel").dataset.lobbyView === "home");
+  await page.waitForFunction(() => document.querySelector("#setup-panel").dataset.lobbyView === "career");
   assert.deepEqual(network.filter((path) => resourcePaths.has(path)), []);
   const menuBeforeDownload = await page.locator(".setup-menu-paper").boundingBox();
   let releaseDownload;
   downloadGate = new Promise((resolve) => { releaseDownload = resolve; });
   const approved = page.waitForEvent("dialog");
-  const secondClick = page.locator('[data-lobby-target="career"]').click({ noWaitAfter: true });
+  const secondClick = page.locator('[data-career-slot="1"]').click({ noWaitAfter: true });
   await (await approved).accept();
   await secondClick;
   const progress = page.locator("dialog.career-resource-download");
@@ -78,13 +86,16 @@ try {
   releaseDownload();
   downloadGate = undefined;
   await page.setViewportSize({ width: 1440, height: 900 });
-  assert.equal(await page.locator("#setup-panel").getAttribute("data-lobby-view"), "home");
+  assert.equal(await page.locator("#setup-panel").getAttribute("data-lobby-view"), "career");
+  await page.locator('[data-lobby-page="career"] [data-lobby-target="home"]').click();
+  await page.locator('[data-lobby-page="home"]').waitFor({ state: "visible" });
   network.length = 0;
   const retryQuestion = page.waitForEvent("dialog");
   const retryClick = page.locator('[data-lobby-target="career"]').click({ noWaitAfter: true });
   await (await retryQuestion).accept();
   await retryClick;
   await page.locator('[data-lobby-page="career"]').waitFor({ state: "visible", timeout: 30000 });
+  await page.locator("dialog.career-resource-download").waitFor({ state: "detached" });
   await page.screenshot({ path: "/tmp/playweft-prism-career-menu.png" });
   const downloads = network.filter((path) => resourcePaths.has(path));
   assert.equal(downloads.length, resourcePaths.size);
@@ -162,9 +173,11 @@ try {
   assert.deepEqual(network.filter((path) => resourcePaths.has(path)), [], "new workers must use Cache Storage with HTTP cache cleared and inference endpoints disabled");
   assert.deepEqual(warnings, []);
   assert.deepEqual(errors, []);
+  assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(({ scope }) => scope)), []);
+  assert.ok(!network.some((path) => path.endsWith("/sw.js")));
   console.log(JSON.stringify({ base, bytes: manifest.resources.reduce((sum, resource) => sum + resource.bytes, 0),
     resourceFiles: resourcePaths.size, cancelPreventedDownload: true, modalDownloadCancellation: true, cachedEntrySkippedPrompt: true,
-    inferenceNetworkRequestsAfterReload: 0, match, warnings, errors }, null, 2));
+    inferenceNetworkRequestsAfterReload: 0, serviceWorkerRegistrations: 0, match, warnings, errors }, null, 2));
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

@@ -19,6 +19,18 @@ export function createMahjongLobbyMenu({
     transitioning = false,
     pending = false,
     destroyed = false;
+  let careerPreparation;
+  function prepareResources(options) {
+    if (careerPreparation) return careerPreparation;
+    const task = Promise.resolve().then(() => destroyed ? false : prepareCareerResources(options)).catch((error) => {
+      if (!destroyed) showError(error.message || "模块下载失败，请重试");
+      return false;
+    }).finally(() => {
+      if (careerPreparation === task) careerPreparation = undefined;
+    });
+    careerPreparation = task;
+    return task;
+  }
   const pause = (duration) =>
     new Promise((resolve) =>
       window.setTimeout(
@@ -30,18 +42,12 @@ export function createMahjongLobbyMenu({
     );
   async function navigate(next, { animate = true, focus = true } = {}) {
     if (transitioning || pending || destroyed) return;
-    if (next === "career") {
-      pending = true;
-      refresh();
-      try {
-        if (!await prepareCareerResources() || destroyed) return;
-      } catch (error) {
-        showError(error.message || "模块下载失败，请重试");
-        return;
-      } finally { pending = false; refresh(); }
-    }
     transitioning = true;
     view.update({ transitioning: true, fading: true });
+    let finishNavigation;
+    const navigationDone = new Promise((resolve) => { finishNavigation = resolve; });
+    if (next === "career") void prepareResources({ beforeConfirm: () => navigationDone });
+    else cancelResourceDownload?.();
     try {
       if (animate) await pause(160);
       if (destroyed) return;
@@ -51,6 +57,7 @@ export function createMahjongLobbyMenu({
       view.update({ fading: false });
       if (animate) await pause(160);
     } finally {
+      finishNavigation();
       transitioning = false;
       if (!destroyed) {
         view.update({ transitioning: false, fading: false });
@@ -79,7 +86,7 @@ export function createMahjongLobbyMenu({
     refresh();
     try {
       // Resources may have been evicted while the save-slot menu was open.
-      if (!await prepareCareerResources() || destroyed) return;
+      if (!await prepareResources() || destroyed) return;
       await startCareer(slot);
     } catch (error) {
       showError(error.message || "生涯对局准备失败，请重试");

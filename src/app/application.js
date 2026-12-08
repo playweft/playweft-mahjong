@@ -82,7 +82,7 @@ export async function createMahjongApplication({
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
     startCareer: (slot) => enter((readyRuntime) => readyRuntime.startCareer(slot)),
     showError: (message) => transientNotice.show(message),
-    prepareCareerResources: () => careerResources.prepare(),
+    prepareCareerResources: (options) => careerResources.prepare(options),
     cancelResourceDownload: () => careerResources.cancel(),
     prepareContentScores: (careers) => runtime?.prepareCareerContentScores(careers),
   });

@@ -43,13 +43,6 @@ self.addEventListener("fetch", (event) => {
 
 async function handleRequest(request, clientId, event) {
   if (request.headers?.get("X-Playweft-AI-Download") === "1") return fetch(request);
-  // Explicitly downloaded AI modules are local-first regardless of the
-  // full-game offline mode. Only verified entries written by the downloader
-  // live here; source archives and unrelated application files never do.
-  if (await caches.keys().then((names) => names.includes("playweft-ai:mahjong:prism-v760"))) {
-    const cached = await (await caches.open("playweft-ai:mahjong:prism-v760")).match(request);
-    if (cached?.headers.has("X-Playweft-AI-Revision")) return cached;
-  }
   const gameId = await resolveGameId(request, clientId);
   const isNavigation = request.mode === "navigate";
   if (isNavigation) {

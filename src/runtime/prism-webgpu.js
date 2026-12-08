@@ -3,6 +3,7 @@ import { gameBasePath } from "./package-paths.js";
 import { fetchGameResource } from "../offline/game-offline-cache.js";
 import { decompressPrismAsset } from "./prism-binary.js";
 import { fetchCachedPrismResource } from "../offline/prism-resource-cache.js";
+import { importPrismModule } from "./prism-module.js";
 
 const values = (table) => Array.isArray(table) ? table : Object.values(table ?? {});
 let nextPolicyId = 0;
@@ -15,8 +16,8 @@ export function createPrismPolicy({
   resourceMode,
   resourcePolicy,
   buildVersion,
-  loadRuntime = () => import("./prism/gpu-network.js"),
-  loadEncoder = () => import("./prism/encoder.generated.js"),
+  loadRuntime = () => importPrismModule(baseUrl + "network.js", fetchResource),
+  loadEncoder = () => importPrismModule(baseUrl + "encoder.js", fetchResource),
   fetchResource = (url) => fetchCachedPrismResource(url,
     (url) => fetchGameResource(url, { gameId: "mahjong", mode: resourceMode, policy: resourcePolicy, buildVersion })),
   onUnavailable = (error) => console.warn("Prism WebGPU unavailable; using Lua AI", error),

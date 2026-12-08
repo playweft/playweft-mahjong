@@ -47,7 +47,6 @@ import { DEFAULT_MATCH_MUSIC_VOLUME } from "../ui/settings/theme/media-config.js
 import {
   notifyGameOfflineSettings,
   readGameOfflineSettings,
-  registerMahjongOfflineServiceWorker,
 } from "../offline/game-offline-cache.js";
 import { readMahjongSoloSave, writeMahjongSoloSave, clearMahjongSoloSave } from "../storage/solo-save.js";
 import { setMahjongSoloOpponentPortraits } from "../game/replay/solo-save.js";
@@ -338,9 +337,6 @@ export function createMahjongMatchRuntime({
     scheduleAi,
   });
 
-  void registerMahjongOfflineServiceWorker().then(() => {
-    notifyGameOfflineSettings("mahjong");
-  });
   const matchMusicController = new MahjongMatchMusic({
     audio: matchMusic,
     getVolumeScale: () =>

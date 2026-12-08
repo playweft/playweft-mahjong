@@ -41,15 +41,16 @@ export function createPrismResourceCache({
     });
     return { ...manifest, resources };
   }
-  async function status() {
+  async function status({ signal } = {}) {
     if (!cacheStorage) throw new Error("浏览器无法保存模块，请检查存储权限");
     const cache = await cacheStorage.open(PRISM_CACHE_NAME);
     let manifest;
     try {
-      const response = await fetchImpl(manifestUrl, { cache: "no-cache" });
+      const response = await fetchImpl(manifestUrl, { cache: "no-cache", signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       manifest = await response.json();
     } catch (error) {
+      if (signal?.aborted) throw error;
       const cached = await cache.match(manifestUrl);
       if (!cached) throw error;
       manifest = await cached.json();

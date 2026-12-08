@@ -44,12 +44,51 @@ async function fixture(t) {
   const policyRow = document.querySelector("#mahjong-offline-policy-row");
   const select = policyRow.querySelector("select");
   setGlobal("fetch", async () => new Response("test resource"));
+  let registrations = 0;
+  setGlobal("navigator", { serviceWorker: {
+    register: async () => { registrations++; return {}; },
+    ready: Promise.resolve({ active: { postMessage() {} } }),
+  } });
   const options = { button, policyRow, feedback: document.querySelector("#mahjong-offline-feedback"),
     createIconsImpl() {}, confirm: async () => true };
   const controller = createMahjongOfflineResourceController(options);
   await controller.ready;
-  return { controller, caches, button, policyRow, select, options, storage, setGlobal };
+  return { controller, caches, button, policyRow, select, options, storage, setGlobal,
+    get registrations() { return registrations; } };
 }
+
+test("service workers register only for an explicitly downloaded offline package or its restoration", async (t) => {
+  const f = await fixture(t);
+  assert.equal(f.registrations, 0);
+  await f.controller.refresh();
+  assert.equal(f.registrations, 0);
+  await f.controller.download();
+  assert.equal(f.registrations, 1);
+  const restored = createMahjongOfflineResourceController(f.options);
+  await restored.ready;
+  assert.equal(f.registrations, 2);
+  await restored.clear();
+  await restored.refresh();
+  assert.equal(f.registrations, 2);
+});
+
+test("finishing worker registration cannot re-enable an offline package deleted in the meantime", async (t) => {
+  const f = await fixture(t);
+  let finishRegistration;
+  const messages = [];
+  f.setGlobal("navigator", { serviceWorker: {
+    register: () => new Promise((resolve) => { finishRegistration = resolve; }),
+    controller: { postMessage: (message) => messages.push(message) },
+  } });
+  const downloading = f.controller.download();
+  await until(() => finishRegistration);
+  await f.controller.clear();
+  finishRegistration({});
+  await downloading;
+  assert.equal(f.controller.state, "idle");
+  assert.equal(readGameOfflineSettings("mahjong").mode, "none");
+  assert.deepEqual(messages.map(({ mode }) => mode), ["none"]);
+});
 
 test("resource policy expands with its divider only after success and collapses accessibly on deletion", async (t) => {
   const f = await fixture(t);

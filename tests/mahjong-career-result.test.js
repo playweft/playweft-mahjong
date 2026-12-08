@@ -225,7 +225,7 @@ for (const [outcome, title, scores, nextTier, total] of [
       assert.equal(f.panel.querySelectorAll("tbody tr").length, 8);
       assert.match(f.panel.querySelector("tbody tr:last-child").textContent, /^第八场/);
       assert.equal(f.panel.querySelector("#career-result-total").textContent, total);
-      assert.equal(f.panel.querySelector("#career-result-start").textContent, "开始下一期›");
+      assert.equal(f.panel.querySelector("#career-result-start").textContent, "开始下一期");
       assert.equal(f.panel.querySelector(".career-result-caption").textContent, outcome === "retained" ? "第 1 期 · C3 保级" : `第 1 期 · C3 → ${nextTier}`);
       assert.equal(f.panel.classList.contains("is-league-result"), true);
       assert.doesNotMatch(f.panel.textContent, /决策|一致率|AI|评价|%/);

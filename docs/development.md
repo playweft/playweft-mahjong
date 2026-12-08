@@ -264,17 +264,26 @@ scroll cancellation, or leaving the page cancels the hold. A completed hold
 suppresses its release click. Deletion uses the existing platform/native
 confirmation, awaits storage acknowledgement, and restores the slot's cached
 record if storage fails. Empty slots cannot be deleted.
-On WebGPU devices, opening career checks a separate AI resource package. Missing
+Opening career starts the slot-menu transition immediately and checks a separate
+AI resource package in parallel on WebGPU devices. Missing
 resources prompt “模块将占用约 xxx MB 的下载流量和本地存储空间，是否继续？”;
-cancelling stays in the current menu. The amount rounds missing uncompressed
+cancelling keeps the slot menu open without starting a match. Download confirmation
+waits until the menu transition finishes. Starting a match awaits an in-flight
+check/download, or rechecks the actual cache if preparation has already completed.
+Concurrent consumers share preparation rather than duplicate prompts/downloads.
+The amount rounds missing uncompressed
 resource bytes upward to 0.1 MB, a conservative transfer/storage estimate.
 The full FP32 package is approximately 7.9 MB: weights 7.066 MB, encoder 0.433 MB,
 compressed shape table 0.368 MB, GPU code 0.020 MB, plus metadata/module helpers.
 The source archive is not downloaded. A build-generated `ai/prism-v760/package.json`
-lists exact resource sizes, SHA-256 hashes and transitive module dependencies.
+lists exact resource sizes and SHA-256 hashes. Network and encoder code are built
+as two self-contained ES modules, shared by both inference workers.
 Verified responses live in `playweft-ai:mahjong:prism-v760` Cache Storage, independently
-of full-game offline settings and app build versions. The service worker serves
-these modules locally; AI workers read cached data directly. Interrupted downloads
+of full-game offline settings and app build versions. AI workers read cached data
+directly and import cached JS using temporary Blob URLs, revoked after import.
+AI preparation never registers or waits for a Service Worker. Registration occurs
+only after the user downloads the full-game offline package, or when restoring a
+complete package they previously enabled. Interrupted downloads
 retain completed files, and changed/missing entries alone are downloaded again.
 Browser eviction is detected by checking actual entries, not a saved boolean.
 Matching resources already present in a full-game offline cache are verified

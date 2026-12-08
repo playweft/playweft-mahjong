@@ -6,6 +6,7 @@ import {
   notifyGameOfflineSettings,
   readBuildContentVersion,
   readGameOfflineSettings,
+  registerGameOfflineServiceWorker,
   writeGameOfflineSettings,
 } from "./game-offline-cache.js";
 import { viewFor } from "../ui/shared/component.js";
@@ -69,6 +70,8 @@ export function createMahjongOfflineResourceController({
           mode: "download",
           version: buildVersion,
         });
+        await registerGameOfflineServiceWorker();
+        if (currentOperation !== operationId) return;
         await notifyGameOfflineSettings(gameId, settings);
       }
     } catch (error) {
@@ -126,6 +129,11 @@ export function createMahjongOfflineResourceController({
     if (currentOperation !== operationId) return;
     state = available ? "complete" : "idle";
     checking = false;
+    if (available) {
+      await registerGameOfflineServiceWorker();
+      if (currentOperation !== operationId) return;
+      await notifyGameOfflineSettings(gameId, settings);
+    }
     if (!available && settings.mode === "download") {
       const next = writeGameOfflineSettings(gameId, {
         ...settings,
