@@ -1,7 +1,5 @@
-import { decisionRecommendationScore as replayRecommendationScore } from "../career/decision-quality.js";
+import { decisionRecommendationScores } from "../career/decision-quality.js";
 import { asArray, isRedFive, tileType } from "../rules/game-format.js";
-
-export { replayRecommendationScore };
 
 /** Runs inside the rules worker. Only the actor's public observation leaves it. */
 export function replayAnalysisRequest(game, actorId) {
@@ -27,12 +25,14 @@ export function replayDiscardScores({ request, tiles, drawnTile }, scores) {
   const candidates = new Map();
   options.forEach(({ action, wire }, index) => {
     if (action.type !== "discard") return;
-    candidates.set(identity(action.tileId, wire.tsumogiri === true), scores[index]);
+    const key = identity(action.tileId, wire.tsumogiri === true);
+    candidates.set(key, Math.max(candidates.get(key) ?? -Infinity, scores[index]));
   });
   if (!candidates.size) return [];
   const best = Math.max(...candidates.values());
+  const recommendations = decisionRecommendationScores([...candidates.values()].map((value) => best - value));
+  const byTile = new Map([...candidates.keys()].map((key, index) => [key, recommendations[index]]));
   return tiles.map((tileId) => {
-    const value = candidates.get(identity(tileId, tileId === drawnTile));
-    return { tileId, score: value === undefined ? null : replayRecommendationScore(Math.max(0, best - value)) };
+    return { tileId, score: byTile.get(identity(tileId, tileId === drawnTile)) ?? null };
   });
 }

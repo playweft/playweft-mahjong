@@ -350,14 +350,20 @@ On WebGPU, `prism-review.js` evaluates all candidates together, including riichi
 and dama. Loss is `max(scores) - selectedScore` in the model's
 `[2/3, 1/3, 0, -1]` placement utility. It is not this game's raw match pt.
 Single-action review and replay recommendations share `decision-quality.js`.
-Continuous quality is `100 - 40 * loss / 0.005` for loss up to 0.005. Above
-that anchor, `u = (loss - 0.005) / 0.0075` and quality is
-`60 / (1 + u + u*u)`. The curve is linear from 100 to 60, matches its first
-two derivatives at the join, and approaches zero as loss increases. It has no
-loss tolerance or maximum-loss clamp. Display scores are rounded, with 100
-reserved for exactly zero loss and positive losses capped at 99. Thus loss
-0.005 scores 60 and loss 0.006 displays 52. Invalid losses fail explicitly.
-This per-action mapping does not change the Bayesian match content estimator.
+For all semantically distinct legal options, use the precision likelihood
+`q(a|beta) = softmax(-beta * loss(a))` and a shared uniform prior on
+`r = tanh(beta * 0.005 / 2)` in `[0,1]`. Deterministic integration gives
+`b(a) = E[r * q(a|beta)] / E[q(a|beta)]`; relative action quality is
+`100 * b(a) / b(best)`. The whole candidate menu contributes to this score.
+Duplicate physical copies are merged, retaining red and hand/draw distinctions.
+There is no separate loss interpolation curve. Two alternatives separated by
+0.005 have relative quality 60 in the continuous model; other menus can differ.
+Display scores are rounded, with 100 reserved for exactly zero loss and positive
+losses capped at 99. Invalid losses fail explicitly. This is deterministic
+single-action display scoring, not posterior sampling or whole-match skill.
+Career content scores and placement continue using their existing mixture
+posterior and prior unchanged; displayed action scores are not averaged into it.
+Unavailable Prism review returns unavailable and never falls back to Lua review.
 Legacy review records may retain their loss >=0.01 major-mistake flags for
 save compatibility; those flags do not affect placement.
 No loss tolerance is subtracted. Exact action agreement remains a

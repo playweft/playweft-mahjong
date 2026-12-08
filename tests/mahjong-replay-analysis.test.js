@@ -5,42 +5,7 @@ import { Window } from "happy-dom";
 import { mountUi } from "./helpers/ui.jsx";
 import { createMahjongReplayController } from "../src/app/replay-controller.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
-import { replayRecommendationScore, replayDiscardScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
-import { decisionQuality, decisionRecommendationScore } from "../src/game/career/decision-quality.js";
-
-test("action quality is linear from 100 to 60, then decays smoothly toward zero", () => {
-  assert.equal(decisionQuality(0), 100);
-  assert.equal(decisionQuality(.001), 92);
-  assert.equal(decisionQuality(.0025), 80);
-  assert.equal(decisionQuality(.005), 60);
-  assert.ok(decisionQuality(.005 - 1e-9) > 60);
-  assert.ok(decisionQuality(.005 + 1e-9) < 60);
-  assert.ok(decisionQuality(5 / 3) < .01);
-  for (let i = 1; i <= 10000; i++) {
-    assert.ok(decisionQuality(i / 6000) <= decisionQuality((i - 1) / 6000));
-  }
-});
-
-test("replay uses the shared quality mapping, reserving 100 for exact zero loss", () => {
-  assert.equal(replayRecommendationScore, decisionRecommendationScore);
-  for (const score of [decisionRecommendationScore, replayRecommendationScore]) {
-    assert.equal(score(0), 100);
-    assert.equal(score(Number.EPSILON), 99);
-    assert.equal(score(.00001), 99);
-    assert.equal(score(.001), 92);
-    assert.equal(score(.002), 84);
-    assert.equal(score(.005), 60);
-    assert.equal(score(.006), 52);
-    assert.equal(score(.01), 28);
-    assert.equal(score(5 / 3), 0);
-    assert.equal(score(100), 0);
-    const losses = [0, .00001, .001, .002, .005, .006, .01, .1, .5, 1, 5 / 3, 2];
-    assert.ok(losses.every((loss, i) => i === 0 || score(loss) <= score(losses[i - 1])));
-  }
-  for (const score of [decisionQuality, decisionRecommendationScore, replayRecommendationScore]) {
-    for (const loss of [-.001, NaN, Infinity, -Infinity]) assert.throws(() => score(loss), RangeError);
-  }
-});
+import { replayDiscardScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
 
 test("discard analysis shares equivalent copies but separates red tiles and tsumogiri", () => {
   const discard = (tileId, tsumogiri = false) => ({ action: { type: "discard", tileId }, wire: { type: "discard", tsumogiri } });
@@ -50,11 +15,20 @@ test("discard analysis shares equivalent copies but separates red tiles and tsum
   ] } };
   const scores = [0, -.01, -.00001, -.02, -.04, 100];
   assert.deepEqual(replayDiscardScores(observation, scores), [
-    { tileId: 1, score: 100 }, { tileId: 2, score: 100 }, { tileId: 5, score: 28 },
-    { tileId: 4, score: 99 }, { tileId: 17, score: 9 }, { tileId: 18, score: 2 }, { tileId: 9, score: null },
+    { tileId: 1, score: 100 }, { tileId: 2, score: 100 }, { tileId: 5, score: 44 },
+    { tileId: 4, score: 99 }, { tileId: 17, score: 26 }, { tileId: 18, score: 13 }, { tileId: 9, score: null },
   ]);
   assert.deepEqual(replayDiscardScores(observation, scores.map((value) => value + 2)), replayDiscardScores(observation, scores));
   assert.throws(() => replayDiscardScores(observation, [NaN]), /Invalid/);
+});
+
+test("duplicated physical copies cannot change the posterior action quality", () => {
+  const discard = (tileId) => ({ action: { type: "discard", tileId }, wire: { type: "discard", tsumogiri: false } });
+  const base = { drawnTile: 0, tiles: [1, 2, 5], request: { options: [discard(1), discard(5)] } };
+  const expected = replayDiscardScores(base, [0, -.005]);
+  const duplicate = { ...base, request: { options: [discard(1), discard(5), discard(2)] } };
+  assert.deepEqual(replayDiscardScores(duplicate, [0, -.005, 0]), expected);
+  assert.deepEqual(replayDiscardScores(duplicate, [0, -.005, -.0001]), expected);
 });
 
 test("replay observations stay canonical, hide opponents even in an open-hand view, and never mutate the engine", async (t) => {

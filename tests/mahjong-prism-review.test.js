@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { evaluatePrismCareerDecision, PRISM_REVIEW_MODEL } from "../src/game/career/prism-review.js";
-import { decisionRecommendationScore } from "../src/game/career/decision-quality.js";
+import { decisionRecommendationScores } from "../src/game/career/decision-quality.js";
 import { accumulateReview, summarizeReviews } from "../src/game/career/review-statistics.js";
 import { createCareer, parseCareer, placementTier } from "../src/game/career/career.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
@@ -20,17 +20,18 @@ async function review(scores, action = { type: "discard", tileId: 1 }, overrides
   { available: true, evaluate: async () => ({ scores }) }, action, "human", { ...state, ...overrides });
 }
 
-test("quality uses value loss without a tolerance, independent of score offsets", async () => {
+test("review shares posterior action quality while retaining raw Bayesian evidence", async () => {
   const equal = await review([0, 0.001]);
-  assert.equal(equal.review.quality, 92);
+  assert.equal(equal.review.quality, 89);
   assert.equal(equal.agreed, false, "exact agreement remains distinct from decision quality");
   const bad = await review([0, 0.012]);
-  assert.equal(bad.review.quality, 21);
+  assert.equal(bad.review.quality, 37);
   assert.equal(bad.review.major, true);
   assert.equal(bad.review.policy, PRISM_REVIEW_MODEL);
+  assert.deepEqual(bad.skillObservation, { losses: [.012, 0], selected: 0 });
   assert.equal((await review([10, 10.012])).review.quality, bad.review.quality);
   for (const loss of [0, .002, .005, .01, .02, .1]) {
-    assert.equal((await review([0, loss])).review.quality, decisionRecommendationScore(loss));
+    assert.equal((await review([0, loss])).review.quality, decisionRecommendationScores([loss, 0])[0]);
   }
 });
 
@@ -66,8 +67,12 @@ test("forced, invalid and unavailable neural reviews cannot manufacture bad deci
   assert.deepEqual(await review([0, .1], { type: "discard", tileId: 42 }), { unavailable: true });
   let fallbacks = 0;
   const fallback = { aiActionReview() { fallbacks++; return null; } };
-  assert.equal(await evaluatePrismCareerDecision(fallback, { available: false }, { type: "discard", tileId: 1 }, "human", state), null);
-  assert.equal(fallbacks, 1);
+  assert.deepEqual(await evaluatePrismCareerDecision(fallback, { available: false }, { type: "discard", tileId: 1 }, "human", state), { unavailable: true });
+  assert.deepEqual(await evaluatePrismCareerDecision({ ...fallback, prismRequest: () => null }, { available: true },
+    { type: "discard", tileId: 1 }, "human", state), { unavailable: true });
+  assert.deepEqual(await evaluatePrismCareerDecision({ ...fallback, prismRequest: () => ({ options: [discard(1), discard(5)] }) },
+    { available: true, evaluate: async () => null }, { type: "discard", tileId: 1 }, "human", state), { unavailable: true });
+  assert.equal(fallbacks, 0, "unavailable Prism must never produce heuristic action quality");
 });
 
 function record(analysis, hand, quality = 100, major = false) {

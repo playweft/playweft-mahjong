@@ -2,7 +2,10 @@
 
 This model provides an offline skill experiment and the career placement
 screen's **content score**, which also supplies placement quality corrections
-and the C2 quality gate. Single-action replay scores remain separate. The implementation is
+and the C2 quality gate. Single-action display uses the same choice likelihood
+with a shared uniform discrimination prior and best-action normalization in
+`decision-quality.js`. It is not averaged into the match posterior and does not
+change the career prior. The implementation is
 [`prism-skill.js`](../src/game/career/prism-skill.js); the command-line runner is
 [`estimate_skill.mjs`](../build/prism/estimate_skill.mjs).
 
