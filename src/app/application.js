@@ -12,6 +12,7 @@ import { createMahjongTransientNotice } from "../ui/shared/transient-notice.js";
 import { createMahjongRoomEntry } from "../ui/lobby/room-entry.js";
 import { createMahjongRuntimePreloader } from "../runtime/runtime-preloader.js";
 import { createCareerResourcePreparation } from "../ui/lobby/career-resources.js";
+import { createAiResourceController } from "../offline/ai-resource-controller.js";
 import { viewFor } from "../ui/shared/component.js";
 import { initializeLanguage } from "../i18n/index.js";
 import defaultTableBackgroundUrl from "../assets/moonlit-table-v3.jpg?url";
@@ -74,9 +75,19 @@ export async function createMahjongApplication({
   const storage = await initializeMahjongStorage(client);
   const releaseLanguage = await initializeLanguage({ storage, document, navigator: window.navigator });
   const careerStore = createCareerStore(storage);
+  let aiResourceController;
   const careerResources = createCareerResourcePreparation({ window,
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
-    onProgress: (resourceDownload) => viewFor(elements.setup).update({ resourceDownload }),
+    onProgress: (resourceDownload) => {
+      viewFor(elements.setup).update({ resourceDownload });
+      aiResourceController?.setProgress(resourceDownload);
+    },
+  });
+  aiResourceController = createAiResourceController({
+    element: document.querySelector("#ai-resources"), resources: careerResources,
+    confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
+    showError: (message) => transientNotice.show(message),
+    available: Boolean(window.navigator.gpu),
   });
   const lobbyMenu = createMahjongLobbyMenu({ document, window, careerStore,
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
@@ -145,6 +156,7 @@ export async function createMahjongApplication({
         careerStore, lobbyMenu,
         prepareAiResources: () => careerResources.prepare(),
         cancelAiResourceDownload: () => careerResources.cancel(),
+        refreshAiResources: () => aiResourceController.refresh(),
         releaseFixedViewport, initialContext, initialState,
         setBridgeHandlers: (next) => { handlers = next; },
       });
@@ -204,6 +216,7 @@ export async function createMahjongApplication({
     window.removeEventListener("pagehide", onPageHide);
     preloader.destroy();
     lobbyMenu.destroy();
+    aiResourceController.destroy();
     if (!runtime) {
       roomEntry.destroy();
       releaseFixedViewport();

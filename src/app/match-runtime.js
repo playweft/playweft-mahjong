@@ -71,6 +71,7 @@ export function createMahjongMatchRuntime({
   lobbyMenu,
   prepareAiResources,
   cancelAiResourceDownload,
+  refreshAiResources,
   playweftClient,
   roomEntry,
   releaseFixedViewport,
@@ -323,7 +324,10 @@ export function createMahjongMatchRuntime({
       helpIframePortal.setActive(open && elements.settingsHelpPanel?.hidden === false),
     onTabChange: (name) => {
       helpIframePortal.setActive(name === "help");
-      if (name === "offline") void offlineResourceController.refresh();
+      if (name === "offline") {
+        void offlineResourceController.refresh();
+        void refreshAiResources?.();
+      }
     },
   });
   const autoActionController = createMahjongAutoActionController({
@@ -803,7 +807,7 @@ export function createMahjongMatchRuntime({
       const snapshot = await matchCoordinator.getGame().checkpoint();
       await persistCareerMatch(soloSaveController.get(), snapshot.state);
       await storage.flush();
-      settingsDialog.setEndMatchLabel("暂时离开");
+      settingsDialog.setEndMatchLabel("settings.leave");
     },
     tableController,
     themeController,
@@ -972,7 +976,7 @@ export function createMahjongMatchRuntime({
     await storage.flush();
     setupScreen.show();
     settingsDialog.setSoloMatchActive(false);
-    settingsDialog.setEndMatchLabel("结束本局");
+    settingsDialog.setEndMatchLabel("settings.endMatch");
     await themeController.clearMatchPortraits();
   }
 

@@ -1,6 +1,7 @@
 import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { ViewComponent } from "../shared/component.js";
 import { Icon } from "../shared/Icon.jsx";
+import { AiResources } from "./AiResources.jsx";
 
 export class OfflineResources extends ViewComponent {
   state = { status: "idle", checking: true, animate: false, feedback: "" };
@@ -77,6 +78,7 @@ export class OfflineResources extends ViewComponent {
               </FocusSurface>
             </div>
           </li>
+          <AiResources />
         </ul>
         <p
           id="mahjong-offline-feedback"

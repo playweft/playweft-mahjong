@@ -12,6 +12,7 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
 }) {
   let controller;
   let preparation;
+  let clearing;
   async function prepare(signal, { beforeConfirm = () => {} } = {}) {
     const cache = createCache();
     const state = await cache.status({ signal });
@@ -28,8 +29,9 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
     }
     return !signal.aborted;
   }
-  return {
+  const resources = {
     prepare(options) {
+      if (clearing) return clearing.then(() => resources.prepare(options));
       if (!window.navigator.gpu) return Promise.resolve(true);
       if (preparation) return preparation;
       const operation = new AbortController();
@@ -43,6 +45,22 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
       });
       return preparation;
     },
+    status() {
+      // Inspect only this package; opening settings must not silently restore
+      // files that the user cleared from another resource cache.
+      return createCache().status({ reuseOffline: false });
+    },
+    clear() {
+      if (clearing) return clearing;
+      controller?.abort();
+      const pending = preparation;
+      clearing = (async () => {
+        await pending;
+        await createCache().clear();
+      })().finally(() => { clearing = undefined; });
+      return clearing;
+    },
     cancel() { controller?.abort(); },
   };
+  return resources;
 }

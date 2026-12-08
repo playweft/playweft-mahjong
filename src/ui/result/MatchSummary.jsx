@@ -11,6 +11,7 @@ export class MatchSummary extends ViewComponent {
     portraitLoaded: false,
   };
   render() {
+    const { t } = this.context;
     const {
       visible,
       room,
@@ -67,7 +68,7 @@ export class MatchSummary extends ViewComponent {
               再来一局
             </Button>
             <Button id="match-summary-setup" type="button" hidden={room}>
-              返回大厅
+              {t("common.lobby")}
             </Button>
           </div>
         </div>

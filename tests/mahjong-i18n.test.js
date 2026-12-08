@@ -143,6 +143,18 @@ test("general settings places appearance above resources and switches both class
     assert.equal(entries.get(LANGUAGE_STORAGE_KEY), language);
     assert.equal(document.documentElement.lang, language);
     assert.match(document.querySelector("#mahjong-offline-feedback").textContent, /4/);
+    const common = translationResources[language].common;
+    assert.equal(document.querySelector("#settings-return-button").textContent, common.lobby);
+    assert.equal(document.querySelector("#match-summary-setup").textContent, common.lobby);
+    assert.equal(document.querySelector("#career-result-back").textContent, common.lobby);
+    settings.setSoloMatchActive(true);
+    settings.setEndMatchLabel("common.lobby");
+    assert.equal(document.querySelector("#settings-end-match-button").textContent, common.lobby);
+    assert.equal(document.querySelector("#settings-return-button").textContent, common.resume);
+    settings.setEndMatchLabel("settings.leave");
+    assert.equal(document.querySelector("#settings-end-match-button").textContent, translationResources[language].settings.leave);
+    settings.setEndMatchLabel("settings.endMatch");
+    settings.setSoloMatchActive(false);
   }
 });
 

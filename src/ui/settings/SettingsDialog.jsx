@@ -13,7 +13,7 @@ export class SettingsDialog extends ViewComponent {
     soloActive: false,
     roomActive: false,
     roomIsOwner: false,
-    endLabel: "结束本局",
+    endLabel: "settings.endMatch",
     values: {
       gameHints: true,
       autoWin: false,
@@ -449,7 +449,7 @@ export class SettingsDialog extends ViewComponent {
               hidden={!soloActive && !(roomActive && roomIsOwner)}
               onClick={onEndMatch}
             >
-              {roomActive ? t("common.lobby") : t({ "结束本局": "settings.endMatch", "暂时离开": "settings.leave", "保存并返回": "settings.saveLeave" }[endLabel], { defaultValue: endLabel })}
+              {t(roomActive ? "common.lobby" : endLabel)}
             </Button>
             <Button
               id="settings-return-button"

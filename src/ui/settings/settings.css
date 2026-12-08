@@ -336,6 +336,10 @@
   border-bottom: 0;
 }
 
+.settings-offline-list > .settings-ai-resources {
+  border-top: 1px solid rgba(231, 198, 116, 0.16);
+}
+
 .settings-offline-list > .settings-offline-policy {
   display: grid;
   grid-template-rows: 0fr;

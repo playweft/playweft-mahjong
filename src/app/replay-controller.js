@@ -141,7 +141,7 @@ export function createMahjongReplayController({
       elements.loading.hidden = true;
       elements.app.setAttribute("aria-busy", "false");
       settingsDialog.setSoloMatchActive(true);
-      settingsDialog.setEndMatchLabel("返回大厅");
+      settingsDialog.setEndMatchLabel("common.lobby");
       replayElements.controls.hidden = false;
       renderControls();
     } catch (error) {
@@ -720,7 +720,7 @@ export function createMahjongReplayController({
       setPlayMode("solo");
       settingsDialog.setOpen(false, { restoreFocus: false, animate: false });
       settingsDialog.setSoloMatchActive(false);
-      settingsDialog.setEndMatchLabel("结束本局");
+      settingsDialog.setEndMatchLabel("settings.endMatch");
       if (returnToSetup) showSetup();
     }
   }

@@ -82,7 +82,7 @@
   },
   "offline": {
     "title": "Resources",
-    "label": "Offline resources",
+    "label": "Resource settings",
     "package": "Offline resource pack",
     "downloading": "Downloading",
     "cancel": "Cancel download",
@@ -98,6 +98,16 @@
     "failed": "Download failed. Please try again later.",
     "deleted": "Offline resources deleted.",
     "confirmDelete": "Delete offline resources? You will need to download them again for offline use."
+  },
+  "aiResources": {
+    "package": "AI modules",
+    "complete": "Downloaded",
+    "repair": "Complete download",
+    "download": "Download AI modules",
+    "clear": "Clear AI modules",
+    "confirmClear": "Clear AI modules? They will need to be prepared again when you use AI features.",
+    "failed": "Unable to manage AI modules. Please try again.",
+    "unavailable": "Unavailable"
   },
   "download": {
     "title": "Downloading modules",

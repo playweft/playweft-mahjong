@@ -82,7 +82,7 @@
   },
   "offline": {
     "title": "리소스 관리",
-    "label": "오프라인 설정",
+    "label": "리소스 설정",
     "package": "오프라인 리소스",
     "downloading": "다운로드 중",
     "cancel": "다운로드 취소",
@@ -98,6 +98,16 @@
     "failed": "다운로드에 실패했습니다. 나중에 다시 시도해 주세요.",
     "deleted": "오프라인 캐시를 삭제했습니다.",
     "confirmDelete": "오프라인 리소스를 삭제할까요? 오프라인으로 이용하려면 다시 다운로드해야 합니다."
+  },
+  "aiResources": {
+    "package": "AI 모듈",
+    "complete": "다운로드됨",
+    "repair": "다운로드 완료하기",
+    "download": "AI 모듈 다운로드",
+    "clear": "AI 모듈 삭제",
+    "confirmClear": "AI 모듈을 삭제할까요? 다음에 AI 기능을 사용할 때 모듈을 다시 준비해야 합니다.",
+    "failed": "AI 모듈 작업에 실패했습니다. 다시 시도해 주세요.",
+    "unavailable": "사용 불가"
   },
   "download": {
     "title": "모듈 다운로드 중",

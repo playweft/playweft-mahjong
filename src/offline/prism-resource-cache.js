@@ -41,7 +41,7 @@ export function createPrismResourceCache({
     });
     return { ...manifest, resources };
   }
-  async function status({ signal } = {}) {
+  async function status({ signal, reuseOffline = true } = {}) {
     if (!cacheStorage) throw new Error("浏览器无法保存模块，请检查存储权限");
     const cache = await cacheStorage.open(PRISM_CACHE_NAME);
     let manifest;
@@ -56,7 +56,7 @@ export function createPrismResourceCache({
       manifest = await cached.json();
     }
     manifest = validate(manifest);
-    const previousCaches = (await cacheStorage.keys())
+    const previousCaches = (reuseOffline ? await cacheStorage.keys() : [])
       .filter((name) => name.startsWith("playweft-offline:mahjong:") || name.startsWith("playweft-runtime:"));
     const missing = [];
     for (const resource of manifest.resources) {
@@ -118,7 +118,11 @@ export function createPrismResourceCache({
     }
     await cache.put(manifestUrl, Response.json(state.manifest));
   }
-  return { status, download };
+  async function clear() {
+    if (!cacheStorage) throw new Error("浏览器无法保存模块，请检查存储权限");
+    await cacheStorage.delete(PRISM_CACHE_NAME);
+  }
+  return { status, download, clear };
 }
 
 /** Used by either AI worker, independently of the full-game offline setting. */

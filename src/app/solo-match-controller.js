@@ -155,7 +155,7 @@ export function createMahjongSoloMatchController({
       elements.setup.hidden = true;
       elements.loading.hidden = true;
       settingsDialog.setSoloMatchActive(true);
-      settingsDialog.setEndMatchLabel("结束本局");
+      settingsDialog.setEndMatchLabel("settings.endMatch");
       await onMatchReady?.();
       scheduleAi({ afterDealIn: true });
     } catch (error) {
@@ -232,7 +232,7 @@ export function createMahjongSoloMatchController({
       elements.setup.hidden = true;
       elements.loading.hidden = true;
       settingsDialog.setSoloMatchActive(true);
-      settingsDialog.setEndMatchLabel("结束本局");
+      settingsDialog.setEndMatchLabel("settings.endMatch");
       await onMatchReady?.();
       scheduleAi();
     } catch (error) {

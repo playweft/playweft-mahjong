@@ -75,6 +75,20 @@ test("existing full-game offline downloads are verified and reused before prompt
   assert.deepEqual(new Uint8Array(await cached.arrayBuffer()), new Uint8Array([1, 2, 3]));
 });
 
+test("AI cache inspection and clearing do not restore or delete full-game offline resources", async (t) => {
+  const f = fixture(t);
+  const previous = await f.caches.open("playweft-offline:mahjong:old-build");
+  const url = "https://game.example/ai/prism-v760/weights.bin";
+  await previous.put(url, new Response(new Uint8Array([1, 2, 3])));
+  assert.equal((await f.store.status({ reuseOffline: false })).missing.length, 2);
+  await f.store.download(await f.store.status());
+  assert.equal((await f.store.status()).missing.length, 0);
+  await f.store.clear();
+  assert.equal(await f.caches.has(PRISM_CACHE_NAME), false);
+  assert.deepEqual(new Uint8Array(await (await previous.match(url)).arrayBuffer()), new Uint8Array([1, 2, 3]));
+  assert.equal((await f.store.status({ reuseOffline: false })).missing.length, 2);
+});
+
 test("cancelling while bytes arrive does not cache an incomplete model", async (t) => {
   const f = fixture(t);
   const controller = new AbortController();

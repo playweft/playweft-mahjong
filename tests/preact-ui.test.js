@@ -210,7 +210,7 @@ test("room settings expose lobby return only to the current host and keep resume
   assert.equal(exit.hidden, true);
   assert.equal(resume.textContent, "返回大厅");
   settings.setSoloMatchActive(true);
-  settings.setEndMatchLabel("暂时离开");
+  settings.setEndMatchLabel("settings.leave");
   assert.equal(exit.hidden, false);
   assert.equal(exit.textContent, "暂时离开");
   assert.equal(resume.textContent, "返回对局");

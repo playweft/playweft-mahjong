@@ -93,7 +93,7 @@ export class CareerResult extends ViewComponent {
                 disabled={busy}
                 onClick={onBack}
               >
-                <span data-career-brush="">返回大厅</span>
+                <span data-career-brush="">{t("common.lobby")}</span>
               </Button>
               <Button
                 id="career-result-start"
