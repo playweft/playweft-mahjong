@@ -86,7 +86,7 @@ test("lobby navigation keeps training lengths in the submenu and exposes three c
 
 test("the actual local Lua facade reviews a discard without mutating authoritative state", async (t) => {
   const { createLocalLuaGame } = await import("../src/runtime/local-lua-game.js");
-  const { evaluateCareerDecision } = await import("../src/game/career/evaluate-decision.js");
+  const { evaluateCareerDecision } = await import("./fixtures/legacy-career/evaluate-decision.js");
   t.mock.method(globalThis, "fetch", async () => new Response(source));
   const game = await createLocalLuaGame({ sourceUrl: "https://games.example.test/mahjong/game.lua", playerId: "mahjong-player",
     players: [{ id: "mahjong-player" }, { id: "a" }, { id: "b" }, { id: "c" }],

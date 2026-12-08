@@ -1,7 +1,8 @@
+import { effectiveReviewCount } from "../src/game/career/review-samples.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assessDecisionEvidence } from "../src/game/career/decision-evidence.js";
-import { accumulateReview, summarizeReviews, validReviewEvidence } from "../src/game/career/review-statistics.js";
+import { assessDecisionEvidence } from "./fixtures/legacy-career/decision-evidence.js";
+import { accumulateReview, summarizeReviews, validReviewEvidence } from "./fixtures/legacy-career/review-statistics.js";
 import { createCareer, parseCareer, placementTier } from "../src/game/career/career.js";
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
@@ -139,7 +140,11 @@ test("Bayesian content score keeps raw C2 route; legacy ability quality and majo
 test("career evidence persists across reloads and rejects malformed new metrics", () => {
   const career = createCareer();
   record(career.analysis, "1:1:0:1", { defense: entry(80, true) });
-  assert.deepEqual(parseCareer(JSON.stringify(career)), career);
+  const restored = parseCareer(JSON.stringify(career));
+  assert.equal(effectiveReviewCount([restored.analysis]), summarizeReviews([career.analysis]).reviewed);
+  assert.equal(restored.analysis.evidence, undefined);
+  assert.equal(restored.analysis.qualityTotal, undefined);
+  assert.deepEqual(parseCareer(JSON.stringify(restored)), restored);
   const original = createCareer();
   assert.deepEqual(parseCareer(JSON.stringify(original)), original, "legacy saves need no rewrite");
   for (const mutation of [
@@ -166,8 +171,9 @@ test("resuming a match preserves legacy counters while new evidence affects sett
   } });
   const resumed = store.read(1);
   assert.equal(resumed.analysis.reviewed, 2);
-  assert.equal(resumed.analysis.evidence.legacy.reviewed, 1);
-  assert.equal(summarizeReviews([resumed.analysis]).majorRate, 1);
+  assert.equal(effectiveReviewCount([resumed.analysis]), 2);
+  assert.equal(resumed.analysis.evidence, undefined);
+  assert.equal(resumed.analysis.majorMistakes, undefined);
   store.persistMatch(save, { matchEnded: true, players: ["mahjong-player", "a", "b", "c"], scores: [40000, 20000, 20000, 20000] });
   assert.deepEqual(store.read(1).placement[0].analysis.evidence, resumed.analysis.evidence);
 });

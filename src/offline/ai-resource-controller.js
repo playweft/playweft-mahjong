@@ -1,12 +1,12 @@
-import { viewFor } from "../ui/shared/component.js";
+import { uiStateFor } from "../ui/shared/state.jsx";
 import { t } from "../i18n/index.js";
 
 export function createAiResourceController({ element, resources, confirm, showError, available }) {
-  const view = viewFor(element);
+  const view = uiStateFor(element.ownerDocument).aiResources;
   let complete = false, partial = false, checking = true, busy = false, downloading = false;
   let generation = 0, destroyed = false;
   function render() {
-    if (!destroyed) view.update({ complete, partial, checking, busy, downloading, available });
+    if (!destroyed) view.commit({ complete, partial, checking, busy, downloading, available });
   }
   async function refresh() {
     if (destroyed || busy || downloading) return;
@@ -45,7 +45,7 @@ export function createAiResourceController({ element, resources, confirm, showEr
       if (restoreFocus && !destroyed) element.querySelector("button")?.focus({ preventScroll: true });
     }
   }
-  view.update({ onAction: () => void handleAction() });
+  view.commit({ onAction: () => void handleAction() });
   render();
   return {
     refresh,
@@ -62,7 +62,7 @@ export function createAiResourceController({ element, resources, confirm, showEr
     destroy() {
       destroyed = true;
       ++generation;
-      view.update({ onAction: undefined });
+      view.commit({ onAction: undefined });
     },
   };
 }

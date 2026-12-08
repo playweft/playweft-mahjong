@@ -1,38 +1,29 @@
+import { uiStateFor, commitUi } from "../shared/state.jsx";
 const DEFAULT_EXIT_DURATION_MS = 560;
 
 /** Owns setup-screen visibility and its one transition used before a deal. */
 export function createMahjongSetupScreenController({
   window,
   elements,
+  ui = uiStateFor(elements.setup.ownerDocument),
   closePaipuPanel,
   transientNotice,
   getSoloSave,
   exitDuration = DEFAULT_EXIT_DURATION_MS,
 }) {
-  const matchTypeButtons = () =>
-    elements.setup.querySelectorAll("[data-match-type]");
 
   function show({ room = false } = {}) {
-    elements.setup.inert = false;
-    if (elements.setup.dataset) elements.setup.dataset.room = String(room);
     closePaipuPanel({ animate: false, restoreFocus: false });
-    elements.setup.classList.remove(
-      "is-leaving",
-      "is-prepared-for-result-exit",
-    );
-    const savedMatchType = room ? null : getSoloSave()?.matchType;
-    for (const button of matchTypeButtons()) {
-      button.disabled = Boolean(
-        savedMatchType && button.dataset.matchType !== savedMatchType,
-      );
-    }
-    elements.setup.hidden = false;
+    ui.lobby.commit({
+      inert: false, room, leaving: false, preparedForResultExit: false,
+      savedMatchType: room ? null : getSoloSave()?.matchType,
+      matchTypeBusy: false, visible: true,
+    });
   }
 
   function showRoom() {
     show({ room: true });
-    elements.loading.classList.remove("is-room-waiting");
-    elements.loading.hidden = true;
+    ui.loading.commit({ waiting: false, visible: false });
   }
 
   function showRecoveryError(message) {
@@ -41,10 +32,10 @@ export function createMahjongSetupScreenController({
 
   function beginExit() {
     const menu = elements.setup.querySelector(".setup-menu");
-    elements.setup.inert = true;
-    elements.setup.classList.add("is-leaving");
-    elements.loading.classList.add("is-active");
-    for (const button of matchTypeButtons()) button.disabled = true;
+    commitUi(() => {
+      ui.lobby.patch({ inert: true, leaving: true, matchTypeBusy: true });
+      ui.loading.patch({ active: true });
+    });
     return new Promise((resolve) => {
       let settled = false;
       const finish = () => {

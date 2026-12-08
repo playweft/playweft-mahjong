@@ -1,20 +1,17 @@
-import { ViewComponent } from "./component.js";
+import { useUiModel } from "./state.jsx";
 import { Icon } from "./Icon.jsx";
 
-export class TransientNotice extends ViewComponent {
-  state = { message: "", visible: false, shown: false };
-  render() {
-    return (
-      <p
-        ref={this.bind}
-        id="mahjong-transient-notice"
-        class={`mahjong-transient-notice${this.state.shown ? " is-visible" : ""}`}
-        role="status"
-        aria-live="polite"
-        hidden={!this.state.visible}
-      >
-        {this.state.message}
-      </p>
-    );
-  }
+export function TransientNotice() {
+  const [state] = useUiModel("notice");
+  return (
+    <p
+      id="mahjong-transient-notice"
+      class={`mahjong-transient-notice${state.shown ? " is-visible" : ""}`}
+      role="status"
+      aria-live="polite"
+      hidden={!state.visible}
+    >
+      {state.message}
+    </p>
+  );
 }

@@ -1,38 +1,30 @@
+import { Window } from "happy-dom";
+import { mountUi } from "./helpers/ui.jsx";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createMahjongSetupScreenController } from "../src/ui/lobby/setup-screen-controller.js";
 
-function fixture(initialSave = null) {
+function fixture(t, initialSave = null) {
   let save = initialSave;
-  const menu = new EventTarget();
-  const buttons = ["east", "hanchan"].map((matchType) => ({
-    disabled: true, dataset: { matchType },
-  }));
-  const classes = new Set();
-  const classList = {
-    add: (...names) => names.forEach((name) => classes.add(name)),
-    remove: (...names) => names.forEach((name) => classes.delete(name)),
-  };
-  const setup = {
-    hidden: true, inert: true, classList,
-    querySelector: (selector) => selector === ".setup-menu" ? menu : null,
-    querySelectorAll: () => buttons,
-  };
+  const window = new Window();
+  const unmount = mountUi(window.document);
+  t.after(async () => { unmount(); await window.happyDOM.close(); });
+  const setup = window.document.querySelector("#setup-panel");
+  const menu = setup.querySelector(".setup-menu");
+  const buttons = [...setup.querySelectorAll("[data-match-type]")];
+  const loading = window.document.querySelector("#loading-panel");
   let fallback;
-  const loading = { hidden: false, classList };
   const controller = createMahjongSetupScreenController({
     elements: { setup, loading },
     window: { setTimeout(callback) { fallback = callback; return 1; }, clearTimeout() {} },
-    closePaipuPanel() {}, transientNotice: { show() {} },
-    getSoloSave: () => save,
+    closePaipuPanel() {}, transientNotice: { show() {} }, getSoloSave: () => save,
   });
-  return { controller, setup, loading, buttons, menu, fallback: () => fallback(),
-    clearSave: () => { save = null; },
-  };
+  return { controller, window, setup, loading, buttons, menu, fallback: () => fallback(),
+    clearSave: () => { save = null; } };
 }
 
-test("Mahjong lobby restores controls for solo and room entry", () => {
-  const f = fixture();
+test("Mahjong lobby restores controls for solo and room entry", (t) => {
+  const f = fixture(t);
   f.controller.show();
   assert.equal(f.setup.inert, false);
   assert.equal(f.setup.hidden, false);
@@ -41,27 +33,27 @@ test("Mahjong lobby restores controls for solo and room entry", () => {
   assert.equal(f.loading.hidden, true);
 });
 
-test("Mahjong waits for menu fade-out and blocks keyboard input while entering a match", async () => {
-  const f = fixture();
+test("Mahjong waits for menu fade-out and blocks keyboard input while entering a match", async (t) => {
+  const f = fixture(t);
   f.controller.show();
   let finished = false;
   const exit = f.controller.beginExit().then(() => { finished = true; });
   assert.equal(f.setup.inert, true);
   assert.ok(f.buttons.every((button) => button.disabled));
-  const transform = new Event("transitionend");
+  const transform = new f.window.Event("transitionend");
   Object.defineProperty(transform, "propertyName", { value: "transform" });
   f.menu.dispatchEvent(transform);
   await Promise.resolve();
   assert.equal(finished, false);
-  const opacity = new Event("transitionend");
+  const opacity = new f.window.Event("transitionend");
   Object.defineProperty(opacity, "propertyName", { value: "opacity" });
   f.menu.dispatchEvent(opacity);
   await exit;
   assert.equal(finished, true);
 });
 
-test("Mahjong's lobby exit also completes when reduced motion omits transition events", async () => {
-  const f = fixture();
+test("Mahjong's lobby exit also completes when reduced motion omits transition events", async (t) => {
+  const f = fixture(t);
   const exit = f.controller.beginExit();
   f.fallback();
   await exit;
@@ -70,8 +62,8 @@ test("Mahjong's lobby exit also completes when reduced motion omits transition e
 });
 
 for (const matchType of ["east", "hanchan"]) {
-  test(`Mahjong lobby keeps ${matchType} save pending and disables the other match type`, async () => {
-    const f = fixture({ matchType });
+  test(`Mahjong lobby keeps ${matchType} save pending and disables the other match type`, async (t) => {
+    const f = fixture(t, { matchType });
     f.controller.show();
     assert.equal(f.setup.hidden, false);
     assert.deepEqual(f.buttons.map((button) => button.disabled),

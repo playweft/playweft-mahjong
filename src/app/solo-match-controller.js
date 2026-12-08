@@ -1,3 +1,4 @@
+import { uiStateFor } from "../ui/shared/state.jsx";
 import { createLocalLuaGame } from "../runtime/workers/local-game-worker-client.js";
 import { HUMAN_ID, PLAYERS } from "../game/rules/constants.js";
 import {
@@ -11,6 +12,7 @@ import { careerPrismPlayers } from "../game/career/opponents.js";
 
 export function createMahjongSoloMatchController({
   elements,
+  ui = uiStateFor(elements.setup.ownerDocument),
   getGame,
   setGame,
   getGameInitializing,
@@ -87,9 +89,9 @@ export function createMahjongSoloMatchController({
     setGameInitializing(true);
     tableController.syncMatchMusic();
     const rules = getMatchRules?.() ?? selectedMatchRules();
-    elements.loading.classList.remove("is-active", "is-error");
-    elements.loadingMessage.hidden = true;
-    elements.loading.hidden = false;
+    ui.loading.commit({ active: false, error: false });
+    ui.loading.commit({ messageVisible: false });
+    ui.loading.commit({ visible: true });
     void elements.loadingSpinner.offsetWidth;
     const setupExit = beginSetupExit();
     const randomSeed = crypto.randomUUID().replaceAll("-", "");
@@ -152,8 +154,8 @@ export function createMahjongSoloMatchController({
         animateDealIn: true,
       });
       elements.app.setAttribute("aria-busy", "false");
-      elements.setup.hidden = true;
-      elements.loading.hidden = true;
+      ui.lobby.commit({ visible: false });
+      ui.loading.commit({ visible: false });
       settingsDialog.setSoloMatchActive(true);
       settingsDialog.setEndMatchLabel("settings.endMatch");
       await onMatchReady?.();
@@ -172,9 +174,9 @@ export function createMahjongSoloMatchController({
     const save = getSoloSave();
     if (!save) return;
     setGameInitializing(true);
-    elements.loading.classList.remove("is-active", "is-error");
-    elements.loadingMessage.hidden = true;
-    elements.loading.hidden = false;
+    ui.loading.commit({ active: false, error: false });
+    ui.loading.commit({ messageVisible: false });
+    ui.loading.commit({ visible: true });
     void elements.loadingSpinner.offsetWidth;
     const setupExit = beginSetupExit();
     let restored;
@@ -229,8 +231,8 @@ export function createMahjongSoloMatchController({
       await tableController.refresh(projection);
       tableController.syncMatchMusic();
       elements.app.setAttribute("aria-busy", "false");
-      elements.setup.hidden = true;
-      elements.loading.hidden = true;
+      ui.lobby.commit({ visible: false });
+      ui.loading.commit({ visible: false });
       settingsDialog.setSoloMatchActive(true);
       settingsDialog.setEndMatchLabel("settings.endMatch");
       await onMatchReady?.();
@@ -243,7 +245,7 @@ export function createMahjongSoloMatchController({
       tableController.reset();
       settingsDialog.setSoloMatchActive(false);
       showSetup();
-      elements.loading.hidden = true;
+      ui.loading.commit({ visible: false });
       showSetupRecoveryError(
         error instanceof Error && error.message
           ? error.message

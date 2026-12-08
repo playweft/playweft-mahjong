@@ -8,7 +8,6 @@
  */
 const STRONG_MAX_MS = 100;
 const MEDIUM_MAX_MS = 220;
-const LEVEL_CLASSES = ["is-strong", "is-medium", "is-weak"];
 
 export const MAHJONG_CONNECTION_LEVEL_LABELS = Object.freeze({
   strong: "强",
@@ -46,36 +45,21 @@ export const MAHJONG_CONNECTION_LEVELS = Object.freeze([
   "weak",
 ]);
 
-export function createMahjongConnectionStatus({
-  element,
-  latencyElement,
-  resolveIcon,
-} = {}) {
+export function createMahjongConnectionStatus({ publish = () => {} } = {}) {
   let level = "";
   let rttMs = 0;
   let inRoom = false;
 
   function render() {
     const visible = inRoom && level !== "";
-    if (element) element.hidden = !visible;
-    if (!visible) return;
-    // Resolve the icons on every render instead of caching them: the table is
-    // re-rendered by other controllers, and a cached node would keep receiving
-    // the level while the visible icon stayed at its original state.
-    for (const name of MAHJONG_CONNECTION_LEVELS) {
-      resolveIcon?.(name)?.toggleAttribute?.("hidden", name !== level);
-    }
-    if (latencyElement)
-      latencyElement.textContent = formatMahjongLatency(rttMs);
-    element?.classList?.remove?.(...LEVEL_CLASSES);
-    element?.classList?.add?.(`is-${level}`);
-    element?.setAttribute?.(
-      "aria-label",
-      `网络延时 ${Math.round(rttMs)} 毫秒，信号${MAHJONG_CONNECTION_LEVEL_LABELS[level]}`,
-    );
+    publish({
+      visible, level,
+      latencyText: formatMahjongLatency(rttMs),
+      label: level ? `网络延时 ${Math.round(rttMs)} 毫秒，信号${MAHJONG_CONNECTION_LEVEL_LABELS[level]}` : "",
+    });
   }
 
-  // Start from the rendered state so the markup does not decide visibility.
+  // Publish the initial state before any platform latency sample.
   render();
 
   return {

@@ -1,4 +1,4 @@
-import { viewFor } from "../../shared/component.js";
+import { uiStateFor } from "../../shared/state.jsx";
 import {
   activateMahjongAssetPack,
   configureMahjongAssetPackAppearance,
@@ -485,7 +485,7 @@ export function createMahjongThemeController({
   function syncDefaultMusicCopyright() {
     if (!copyrightElement) return;
     const copyright = getMahjongMatchMusicCopyright();
-    viewFor(copyrightElement.closest("#settings-dialog")).update({ copyright });
+    uiStateFor(copyrightElement.ownerDocument).settings.commit({ copyright });
   }
 
   function renderThemePacks() {

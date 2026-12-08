@@ -35,14 +35,18 @@ The practice-save model is in `src/game/replay/solo-save.js`, while
 
 ## UI ownership
 
-Preact owns the interface markup and display state. Coordinators publish view
-models through the narrow `ViewComponent.update()` interface, which commits
-synchronously so a legal-action update is visible before the next input. Rules,
-AI, replay progression, and save formats remain independent of Preact.
-Components own claim-picker state, settings fields and tabs, career-slot rows,
-result pages, replay lists, theme selections, and offline-resource controls.
-Native DOM access is reserved for input adapters, focus management, transitions,
-and integration with the existing Three.js and help-iframe surfaces.
+UI components are functions. Each feature subscribes to its own data snapshot
+through `useUiModel`; the application document owns these feature models through
+`uiStateFor`. Controllers publish state and actions without looking up component
+instances or reading component internals. Local gestures and transient interaction
+state belong to hooks. Ordinary model patches can batch naturally; commands that
+must immediately focus or measure DOM use `commit`, and related table/hand updates
+share one `commitUi` boundary. No component-instance registry is required.
+
+Native DOM access is reserved for focus/input adapters, animation measurement,
+and the Three.js/help-iframe hosts. Loading, lobby visibility, replay controls,
+settings, and result labels are component output rather than competing DOM writes.
+Rule actions and asynchronous AI inference remain outside this UI state layer.
 
 The table canvas uses a stable host in `TableScene`; ordinary UI updates do not
 replace it or recreate the renderer. The match runtime retains responsibility
@@ -82,6 +86,13 @@ listeners are installed synchronously with the visible state and removed on
 close/unmount. React Aria, React Stately and the `react`/`react-dom` npm aliases
 are no longer dependencies; existing `preact/compat` utilities remain part of
 Preact itself.
+
+The match runtime wires feature controllers. Table audio owns sound/voice playback
+and its cancellation, career progress owns queued posterior estimates and saving,
+and the renderer's input controller owns pointer capture, dragging, and tap history.
+Existing career data is validated at the legacy read boundary and normalized to
+sample counts; retired quality/mistake calculations are not part of browser code.
+Historical test oracles exercise old data and confirm the unchanged sample weights.
 
 ## Interface languages
 

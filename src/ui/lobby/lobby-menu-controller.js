@@ -1,4 +1,4 @@
-import { viewFor } from "../shared/component.js";
+import { uiStateFor } from "../shared/state.jsx";
 import { t } from "../../i18n/index.js";
 
 // Coordinates navigation and persistence; the Lobby component owns its DOM.
@@ -14,7 +14,7 @@ export function createMahjongLobbyMenu({
   prepareContentScores,
 }) {
   const setup = document.querySelector("#setup-panel");
-  const view = viewFor(setup);
+  const view = uiStateFor(document).lobby;
   let page = "home",
     transitioning = false,
     pending = false,
@@ -43,7 +43,7 @@ export function createMahjongLobbyMenu({
   async function navigate(next, { animate = true, focus = true } = {}) {
     if (transitioning || pending || destroyed) return;
     transitioning = true;
-    view.update({ transitioning: true, fading: true });
+    view.commit({ transitioning: true, fading: true });
     let finishNavigation;
     const navigationDone = new Promise((resolve) => { finishNavigation = resolve; });
     if (next === "career") void prepareResources({ beforeConfirm: () => navigationDone });
@@ -54,13 +54,13 @@ export function createMahjongLobbyMenu({
       page = next;
       refresh();
       void setup.querySelector(".setup-menu-paper").offsetWidth;
-      view.update({ fading: false });
+      view.commit({ fading: false });
       if (animate) await pause(160);
     } finally {
       finishNavigation();
       transitioning = false;
       if (!destroyed) {
-        view.update({ transitioning: false, fading: false });
+        view.commit({ transitioning: false, fading: false });
         if (focus && page === next)
           setup
             .querySelector(next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
@@ -71,7 +71,7 @@ export function createMahjongLobbyMenu({
   function refresh() {
     if (!destroyed) {
       const careers = [1, 2, 3].map((slot) => careerStore.read(slot));
-      view.update({
+      view.commit({
         page,
         pending,
         careers,
@@ -112,7 +112,7 @@ export function createMahjongLobbyMenu({
         setup.querySelector(`[data-career-slot="${slot}"]`)?.focus({ preventScroll: true });
     }
   }
-  view.update({
+  view.commit({
     onNavigate: navigate,
     onStart: start,
     onDelete: remove,
@@ -139,7 +139,7 @@ export function createMahjongLobbyMenu({
       destroyed = true;
       cancelResourceDownload?.();
       observer.disconnect();
-      view.update({
+      view.commit({
         onNavigate: undefined,
         onStart: undefined,
         onDelete: undefined,

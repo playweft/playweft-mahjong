@@ -1,3 +1,4 @@
+// Historical test oracle; never imported by browser code.
 import { assessDecisionEvidence } from "./decision-evidence.js";
 
 const tileKey = (id) => `${Math.floor((id - 1) / 4) + 1}:${[17, 53, 89].includes(id) ? "red" : "plain"}`;

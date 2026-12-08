@@ -1,5 +1,5 @@
 import { decisionRecommendationScores } from "../career/decision-quality.js";
-import { decisionKey } from "../career/evaluate-decision.js";
+import { decisionKey } from "../career/action-key.js";
 import { asArray, isRedFive, tileType } from "../rules/game-format.js";
 import { resolveReplayAction, tileCode } from "./replay-utils.js";
 

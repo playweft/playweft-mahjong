@@ -1,3 +1,4 @@
+import { createUiState } from "../src/ui/shared/state.jsx";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createMahjongSoloMatchController } from "../src/app/solo-match-controller.js";
@@ -30,7 +31,9 @@ function fixture(matchType, { failReplay = false, prismPlayerIds, tier } = {}) {
     loadingMessage: {}, loadingSpinner: {}, setup: { hidden: false },
     app: { setAttribute() {} },
   };
+  const ui = createUiState();
   const controller = createMahjongSoloMatchController({
+    ui,
     elements,
     getGame: () => game, setGame: (next) => { game = next; },
     getGameInitializing: () => initializing,
@@ -51,11 +54,11 @@ function fixture(matchType, { failReplay = false, prismPlayerIds, tier } = {}) {
     beginSetupExit: async () => { calls.push(["exit"]); },
     selectedMatchRules: () => assert.fail("must use saved rules"),
     scheduleAi: () => calls.push(["ai"]),
-    showSetup: () => { elements.setup.hidden = false; },
+    showSetup: () => { ui.lobby.commit({ visible: true }); },
     showSetupRecoveryError: (message) => calls.push(["error", message]),
     async createGame(options) { calls.push(["create", options]); return restored; },
   });
-  return { controller, calls, save, elements, restored, getGame: () => game,
+  return { ui, controller, calls, save, elements, restored, getGame: () => game,
     isInitializing: () => initializing, projection };
 }
 
@@ -75,7 +78,7 @@ for (const matchType of ["east", "hanchan"]) {
     assert.deepEqual(f.calls.find(([name]) => name === "replay")[1], f.save.actions);
     assert.deepEqual(f.calls.find(([name]) => name === "refresh")[1], f.projection);
     assert.equal(f.getGame(), f.restored);
-    assert.equal(f.elements.setup.hidden, true);
+    assert.equal(f.ui.lobby.getSnapshot().visible, false);
     const count = f.calls.length;
     await f.controller.initialize(matchType);
     assert.equal(f.calls.length, count);
@@ -88,7 +91,7 @@ test("a failed Mahjong restore returns to the lobby and keeps the save for retry
   await f.controller.initialize("east");
   assert.equal(f.getGame(), undefined);
   assert.equal(f.isInitializing(), false);
-  assert.equal(f.elements.setup.hidden, false);
+  assert.equal(f.ui.lobby.getSnapshot().visible, true);
   assert.ok(f.calls.some(([name]) => name === "close"));
   assert.ok(f.calls.some(([name, message]) => name === "error" && message === "restore failed"));
   await f.controller.initialize("east");

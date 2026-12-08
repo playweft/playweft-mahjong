@@ -1,3 +1,6 @@
+import { createMahjongTableResults } from "./table-results-controller.js";
+import { uiStateFor } from "../ui/shared/state.jsx";
+import { createMahjongTableAudio } from "./table-audio-controller.js";
 import {
   AUTO_DECISION_DELAY_MS,
   DRAW_REVEAL_CARD_DELAY_MS,
@@ -14,20 +17,12 @@ import {
   clearedTableState,
   deferredHandInsertion,
   exhaustiveDrawPresentation,
-  matchResultRows,
-  resultDetailPageCount,
 } from "../game/rules/game-format.js";
 import {
   applyMahjongPendingDiscard,
   createMahjongPendingDiscard,
   pendingDiscardState,
 } from "../ui/table/pending-discard.js";
-import { MAHJONG_YAKU_VOICE_KEYS } from "../storage/asset-packs.js";
-import {
-  hasMahjongRiichi,
-  mahjongMatchMusicTarget,
-} from "../render/audio/match-music.js";
-import { riverTileSoundCue } from "../render/audio-cues.js";
 import { createMahjongTableTenpaiState } from "../ui/table/table-tenpai-state.js";
 import {
   mahjongPresentationSeat,
@@ -36,18 +31,7 @@ import {
 import { roomActionStateKey } from "../game/rules/room-action-reconciliation.js";
 import { SCORE_DISPLAY_DURATION_MS } from "../render/three-console.js";
 
-const MATCH_MUSIC_FADE_DURATION_MS = 800;
-const RESULT_PAGE_TRANSITION_MS = 920;
-const RESULT_EXIT_DURATION_MS = 320;
-const NEW_HAND_TABLE_PAUSE_MS = 360;
 const KAN_DRAW_PAUSE_MS = 300;
-const MATCH_SUMMARY_PORTRAIT_POSITIONS = [
-  "0% 0%",
-  "100% 0%",
-  "0% 100%",
-  "100% 100%",
-];
-const MATCH_SUMMARY_POSITIONS = ["bottom", "right", "top", "left"];
 
 /**
  * Owns the table projection and every visual/audio consequence of it. The
@@ -88,6 +72,7 @@ export function createMahjongTableController({
   onRestartMatch,
   onShowMatchSummary,
 } = {}) {
+  const ui = uiStateFor(document);
   let state;
   let viewerSeat = 1;
   let viewerRole = "player";
@@ -96,14 +81,6 @@ export function createMahjongTableController({
   let selectedTileId = 0;
   let riichiMode = false;
   let selectionBeforeRiichi = 0;
-  let resultPageIndex = 0;
-  let resultPageKey = "";
-  let resultPageReadyPending = false;
-  let resultPageAnimating = false;
-  let matchSummaryVisible = false;
-  let voicedEventKey = "";
-  let playedRiverTileSoundKey = "";
-  let cancelRiverTileSound = null;
   let pendingDiscard = null;
   let pendingDiscardRecovery = null;
   let discardSubmissionPending = false;
@@ -113,6 +90,26 @@ export function createMahjongTableController({
   let riichiTenpaiKey = "";
   let scoreDisplayMode = "score";
   let scoreDisplayTimer = 0;
+  const audio = createMahjongTableAudio({
+    document, window: browserWindow, getState: () => state, getGame, getGameInitializing, getMode,
+    getThemeMatchMusicUrl, getThemeRiichiMusicUrl, getThemeAssetUrl, getRoomCharacterVoiceSource,
+    presentationViewerSeat, settingsDialog, matchMusicController, riverTileSound, visualRenderer, effectRunner,
+  });
+  const { syncMatchMusic, syncMatchMusicForHandState, applyMatchMusicVolume,
+    applyAudioVolumes, playRiverTileSound, playRoleVoices, cancelPendingRiverTileSound } = audio;
+  const results = createMahjongTableResults({
+    ui, elements, window: browserWindow, getState: () => state, getViewerSeat: () => viewerSeat,
+    getMode, getPlayerName, getThemeDefaultNames, viewerNameIsAuthoritative,
+    presentationViewerSeat, domView, resultHandRenderer, visualRenderer,
+    dispatch, isActionInFlight, renderCurrentState, renderResultExitTable, refresh,
+    syncMatchMusic, onRestartMatch, onReturnToSetup, onReplayAdvance,
+    onReplayResultExitStart, onRerollPortraits, onShowMatchSummary,
+  });
+  const { continueResult, restartMatchFromSummary, returnToSetupFromSummary,
+    dismissResultForReplay, syncResultPage, clearResultPageReadyPending,
+    renderMatchSummary, isResultBlankSpace } = results;
+
+
 
   function getState() {
     return state;
@@ -190,8 +187,7 @@ export function createMahjongTableController({
   }
 
   function reset() {
-    cancelPendingRiverTileSound();
-    playedRiverTileSoundKey = "";
+    audio.reset();
     pendingDiscard = null;
     pendingDiscardRecovery = null;
     discardSubmissionPending = false;
@@ -205,12 +201,7 @@ export function createMahjongTableController({
     serverTimeAtSync = 0;
     visibleEvents = [];
     clearActionUi();
-    resultPageIndex = 0;
-    resultPageKey = "";
-    resultPageReadyPending = false;
-    resultPageAnimating = false;
-    hideMatchSummary();
-    resetResultPageTrack();
+    results.reset();
     if (scoreDisplayTimer) browserWindow.clearTimeout(scoreDisplayTimer);
     scoreDisplayTimer = 0;
     scoreDisplayMode = "score";
@@ -422,7 +413,7 @@ export function createMahjongTableController({
             isDrawRevealState(state) &&
             presentation.drawRevealVisible &&
             !presentation.resultVisible,
-          resultPage: resultPageIndex,
+          resultPage: results.pageIndex,
           dealInKey: animateDealIn ? handDealInKey(state) : "",
           animateDealIn,
           riichiMode,
@@ -439,26 +430,26 @@ export function createMahjongTableController({
               : { viewerSeat }),
           hideCountdown: discardSubmissionPending,
           resultPageReady:
-            state?.resultPageReady === true || resultPageReadyPending,
+            state?.resultPageReady === true || results.readyPending,
           actionInFlight: Boolean(actionInFlight),
         },
       ),
     );
-    if (matchSummaryVisible) {
+    if (results.summaryVisible) {
       effectRunner.run("result hand cleanup", () => resultHandRenderer.hide());
       effectRunner.run("match summary", () => renderMatchSummary());
     } else {
       effectRunner.run("result hand", () =>
         resultHandRenderer.render(
           renderState,
-          resultPageIndex,
+          results.pageIndex,
           getPlayerName?.(),
           {
             defaultNames: getThemeDefaultNames?.(),
             playerNameIsAuthoritative: viewerNameIsAuthoritative(),
             viewerSeat: viewerSeat || 1,
             resultPageReady:
-              state?.resultPageReady === true || resultPageReadyPending,
+              state?.resultPageReady === true || results.readyPending,
           },
         ),
       );
@@ -510,508 +501,6 @@ export function createMahjongTableController({
         deferredHandInsertionIndex: 0,
       }),
     );
-  }
-
-  async function continueResult() {
-    if (
-      resultPageAnimating ||
-      state?.phase !== "hand_ended" ||
-      elements.result.hidden ||
-      elements.result.inert
-    )
-      return;
-    if (getMode?.() === "room") {
-      if (state.matchEnded && state.resultSummaryVisible) return;
-      if (
-        state.resultPageReady === true ||
-        resultPageReadyPending ||
-        isActionInFlight?.()
-      )
-        return;
-      resultPageReadyPending = true;
-      const defaultNames = getThemeDefaultNames?.();
-      domView.renderResult(state, getPlayerName?.(), true, resultPageIndex, {
-        defaultNames,
-        playerNameIsAuthoritative: viewerNameIsAuthoritative(),
-        viewerSeat: viewerSeat || 1,
-        resultPageReady: true,
-      });
-      resultHandRenderer.render(state, resultPageIndex, getPlayerName?.(), {
-        defaultNames,
-        playerNameIsAuthoritative: viewerNameIsAuthoritative(),
-        viewerSeat: viewerSeat || 1,
-        resultPageReady: true,
-      });
-      const waiting = await advanceFromResult({ type: "result_ready" });
-      if (!waiting) {
-        resultPageReadyPending = false;
-        renderCurrentState();
-      }
-      return;
-    }
-    const detailCount = resultDetailPageCount(state);
-    resultPageAnimating = true;
-    elements.rematch.disabled = true;
-    try {
-      if (resultPageIndex < detailCount) {
-        const outgoing = elements.resultDetailContent.cloneNode(true);
-        copyCanvasBitmaps(elements.resultDetailContent, outgoing);
-        for (const node of [outgoing, ...outgoing.querySelectorAll("[id]")])
-          node.removeAttribute("id");
-        outgoing.classList.add("is-step-previous");
-        outgoing.setAttribute("aria-hidden", "true");
-        elements.resultTrack.prepend(outgoing);
-        resultPageIndex += 1;
-        const defaultNames = getThemeDefaultNames?.();
-        domView.renderResult(state, getPlayerName?.(), true, resultPageIndex, {
-          defaultNames,
-          playerNameIsAuthoritative: viewerNameIsAuthoritative(),
-          viewerSeat: viewerSeat || 1,
-        });
-        resultHandRenderer.render(state, resultPageIndex, getPlayerName?.(), {
-          defaultNames,
-          playerNameIsAuthoritative: viewerNameIsAuthoritative(),
-          viewerSeat: viewerSeat || 1,
-        });
-        void elements.resultTrack.offsetWidth;
-        elements.resultTrack.classList.add("is-step-advancing");
-        await waitForAnimation(
-          elements.resultTrack,
-          "result-page-step",
-          RESULT_PAGE_TRANSITION_MS,
-        );
-        return;
-      }
-      if (state.matchEnded) {
-        showMatchSummary();
-        return;
-      }
-      syncMatchMusic({ transition: "next-hand" });
-      const advanced = await advanceFromResult({ type: "next_hand" });
-      if (!advanced && state?.phase === "hand_ended") syncMatchMusic();
-    } finally {
-      resultPageAnimating = false;
-      elements.rematch.disabled = false;
-      resetResultPageTrack();
-      if (state?.phase === "hand_ended")
-        elements.result.classList.remove("is-exiting");
-    }
-  }
-
-  async function restartMatchFromSummary() {
-    if (!matchSummaryVisible || !state?.matchEnded || resultPageAnimating)
-      return;
-    resultPageAnimating = true;
-    elements.matchSummaryRematch.disabled = true;
-    elements.matchSummarySetup.disabled = true;
-    try {
-      if (await onRestartMatch?.()) return;
-      syncMatchMusic({ transition: "next-hand" });
-      const advanced = await advanceFromResult({ type: "new_match" });
-      if (!advanced && state?.phase === "hand_ended") syncMatchMusic();
-    } finally {
-      resultPageAnimating = false;
-      elements.matchSummaryRematch.disabled = false;
-      elements.matchSummarySetup.disabled = false;
-      resetResultPageTrack();
-      if (state?.phase === "hand_ended")
-        elements.result.classList.remove("is-exiting");
-    }
-  }
-
-  async function returnToSetupFromSummary() {
-    if (
-      getMode?.() !== "solo" ||
-      !matchSummaryVisible ||
-      !state?.matchEnded ||
-      resultPageAnimating
-    )
-      return;
-    resultPageAnimating = true;
-    elements.matchSummaryRematch.disabled = true;
-    elements.matchSummarySetup.disabled = true;
-    try {
-      elements.setup.classList.remove("is-leaving");
-      elements.setup.classList.add("is-prepared-for-result-exit");
-      elements.setup.hidden = false;
-      elements.result.classList.add("is-exiting");
-      await waitForAnimation(
-        elements.result,
-        "result-screen-exit",
-        RESULT_EXIT_DURATION_MS,
-      );
-      hideMatchSummary();
-      syncMatchMusic({ enabled: false });
-      await onReturnToSetup?.();
-    } finally {
-      resultPageAnimating = false;
-      elements.matchSummaryRematch.disabled = false;
-      elements.matchSummarySetup.disabled = false;
-      resetResultPageTrack();
-      elements.result.classList.remove("is-exiting");
-    }
-  }
-
-  async function advanceFromResult(action) {
-    if (getMode?.() === "replay") return onReplayAdvance?.(action) ?? false;
-    if (getMode?.() === "room") {
-      if (!state || isActionInFlight?.()) return false;
-      await dispatch?.(action);
-      return isActionInFlight?.() === true;
-    }
-    return dispatch?.(action, {
-      onAcceptedProjection: async (projection) => {
-        renderResultExitTable(projection?.state);
-        elements.result.classList.add("is-exiting");
-        await waitForAnimation(
-          elements.result,
-          "result-screen-exit",
-          RESULT_EXIT_DURATION_MS,
-        );
-        hideMatchSummary();
-        elements.result.hidden = true;
-        elements.result.classList.remove("is-exiting");
-        await waitForDelay(NEW_HAND_TABLE_PAUSE_MS);
-        visualRenderer.prepareDealIn();
-        if (action.type === "new_match") await onRerollPortraits?.();
-        await refresh(projection, { animateDealIn: true });
-      },
-    });
-  }
-
-  async function dismissResultForReplay() {
-    if (state?.phase !== "hand_ended" || elements.result.hidden) return;
-    renderResultExitTable(state);
-    onReplayResultExitStart?.();
-    elements.result.classList.add("is-exiting");
-    try {
-      await waitForAnimation(
-        elements.result,
-        "result-screen-exit",
-        RESULT_EXIT_DURATION_MS,
-      );
-      hideMatchSummary();
-      elements.result.hidden = true;
-      await waitForDelay(NEW_HAND_TABLE_PAUSE_MS);
-      visualRenderer.prepareDealIn();
-    } finally {
-      elements.result.classList.remove("is-exiting");
-    }
-  }
-
-  function syncResultPage(current) {
-    const key =
-      current?.phase === "hand_ended"
-        ? [
-            current.roundWind,
-            current.handNumber,
-            current.moveCount,
-            current.winType || "draw",
-            ...asArray(current.winners),
-          ].join(":")
-        : "";
-    const page =
-      current?.phase === "hand_ended" && getMode?.() === "room"
-        ? Math.max(0, Number(current.resultPage) || 0)
-        : 0;
-    resultPageReadyPending = current?.resultPageReady === true;
-    const keyChanged = key !== resultPageKey;
-    const pageChanged = page !== resultPageIndex;
-    if (!keyChanged && !pageChanged) return;
-    resultPageKey = key;
-    resultPageIndex = page;
-    resultPageAnimating = false;
-    if (current?.resultSummaryVisible === true) showMatchSummary();
-    else hideMatchSummary();
-    elements.rematch.disabled = current?.resultPageReady === true;
-    elements.result.classList.remove("is-exiting");
-    resetResultPageTrack();
-  }
-
-  function clearResultPageReadyPending() {
-    if (!resultPageReadyPending) return;
-    resultPageReadyPending = false;
-    renderCurrentState();
-  }
-
-  function showMatchSummary() {
-    if (!state?.matchEnded) return;
-    if (onShowMatchSummary?.(state)) {
-      resultHandRenderer.hide();
-      return;
-    }
-    matchSummaryVisible = true;
-    domView.setMatchSummary({ visible: true, room: getMode?.() === "room" });
-    resultHandRenderer.hide();
-    renderMatchSummary();
-  }
-
-  function hideMatchSummary() {
-    matchSummaryVisible = false;
-    domView.setMatchSummary({ visible: false, room: false });
-  }
-
-  function renderMatchSummary() {
-    const rows = matchResultRows(state, getPlayerName?.(), {
-      defaultNames: getThemeDefaultNames?.(),
-      playerNameIsAuthoritative: viewerNameIsAuthoritative(),
-      viewerSeat: presentationViewerSeat(),
-    });
-    const winner = rows[0];
-    if (!winner) return;
-    domView.setMatchSummary({ rows });
-    renderMatchSummaryPortrait(winner.seat);
-  }
-
-  function renderMatchSummaryPortrait(seat) {
-    const index = mahjongPresentationSeat(seat, presentationViewerSeat()) - 1;
-    const position = MATCH_SUMMARY_POSITIONS[index] || "bottom";
-    const stationImage = elements.stations[position]?.querySelector(
-      "[data-player-avatar]",
-    );
-    const source = stationImage?.dataset.source || "";
-    domView.setMatchSummary({ portraitSource: source,
-      portraitPosition: MATCH_SUMMARY_PORTRAIT_POSITIONS[index] || "0% 0%" });
-  }
-
-  function isResultBlankSpace(target) {
-    return (
-      target === elements.result ||
-      target === elements.resultStage ||
-      target === elements.resultTrack ||
-      target === elements.resultDetailContent ||
-      target === elements.resultScoreContent
-    );
-  }
-
-  function copyCanvasBitmaps(source, clone) {
-    const sourceCanvases = source.querySelectorAll("canvas");
-    const cloneCanvases = clone.querySelectorAll("canvas");
-    sourceCanvases.forEach((canvas, index) => {
-      const copy = cloneCanvases[index];
-      if (!copy) return;
-      copy.width = canvas.width;
-      copy.height = canvas.height;
-      copy.getContext("2d")?.drawImage(canvas, 0, 0);
-    });
-  }
-
-  function resetResultPageTrack() {
-    const { resultTrack } = elements;
-    resultTrack.classList.add("is-step-resetting");
-    resultTrack
-      .querySelectorAll(".is-step-previous")
-      .forEach((page) => page.remove());
-    resultTrack.classList.remove("is-step-advancing");
-    void resultTrack.offsetWidth;
-    resultTrack.classList.remove("is-step-resetting");
-  }
-
-  function waitForDelay(duration) {
-    return new Promise((resolve) =>
-      browserWindow.setTimeout(resolve, duration),
-    );
-  }
-
-  function waitForAnimation(element, animationName, duration) {
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        element.removeEventListener("animationend", handleAnimationEnd);
-        browserWindow.clearTimeout(fallbackTimer);
-        resolve();
-      };
-      const handleAnimationEnd = (event) => {
-        if (event.target === element && event.animationName === animationName)
-          finish();
-      };
-      const fallbackTimer = browserWindow.setTimeout(finish, duration + 100);
-      element.addEventListener("animationend", handleAnimationEnd);
-    });
-  }
-
-  function syncMatchMusic({
-    enabled,
-    transition,
-    userGesture = false,
-    fadeIn = false,
-    fadeOut = false,
-    fadeOutBeforeSource = false,
-  } = {}) {
-    const target = mahjongMatchMusicTarget({
-      gameInitializing: getGameInitializing?.(),
-      game: getGame?.(),
-      playMode: getMode?.(),
-      state,
-      matchSource: getThemeMatchMusicUrl?.(),
-      riichiSource: getThemeRiichiMusicUrl?.(),
-      transition,
-    });
-    if (enabled === false) target.mode = "stopped";
-    if (userGesture && target.mode !== "playing") return;
-    if (target.source)
-      target.source = new URL(target.source, document.baseURI).href;
-    matchMusicController.sync(target, {
-      fadeIn:
-        fadeIn ||
-        (target.mode === "playing" && matchMusicController.gain === 0),
-      fadeOut,
-      ...(fadeOutBeforeSource ? { fadeOutBeforeSource: true } : {}),
-    });
-  }
-
-  function applyMatchMusicVolume() {
-    matchMusicController.applyVolume();
-  }
-
-  function applyAudioVolumes() {
-    matchMusicController.applyVolume();
-  }
-
-  function syncMatchMusicForHandState(previousState, currentState) {
-    const handWasEnded = previousState?.phase === "hand_ended";
-    const handIsEnded = currentState?.phase === "hand_ended";
-    if (!previousState) syncMatchMusic();
-    else if (!handWasEnded && handIsEnded) syncMatchMusic({ fadeOut: true });
-    else if (handWasEnded && !handIsEnded) syncMatchMusic({ fadeIn: true });
-    else if (
-      !handIsEnded &&
-      !hasMahjongRiichi(previousState) &&
-      hasMahjongRiichi(currentState)
-    ) {
-      syncMatchMusic({ fadeIn: true, fadeOutBeforeSource: true });
-    }
-  }
-
-  function playRiverTileSound(events) {
-    const cue = riverTileSoundCue(state, events);
-    if (!cue || cue.key === playedRiverTileSoundKey) return;
-    playedRiverTileSoundKey = cue.key;
-    cancelPendingRiverTileSound();
-    const play = () => effectRunner.run("river tile contact sound", () => {
-      cancelRiverTileSound = null;
-      const volume =
-        cue.volume * settingsDialog.masterVolumeScale * settingsDialog.discardVolumeScale;
-      if (volume <= 0) return;
-      riverTileSound.pause();
-      riverTileSound.currentTime = 0;
-      riverTileSound.volume = volume;
-      riverTileSound.playbackRate = cue.playbackRate;
-      void riverTileSound.play().catch(() => {});
-    });
-    cancelRiverTileSound = visualRenderer.afterRiverTileContact?.(cue.riverKey, play) ?? null;
-    if (!cancelRiverTileSound) play();
-  }
-
-  function cancelPendingRiverTileSound() {
-    cancelRiverTileSound?.();
-    cancelRiverTileSound = null;
-  }
-
-  function playRoleVoices(events) {
-    const voiceEvents = events.filter((event) => voiceCueForEvent(event));
-    if (!voiceEvents.length) return;
-    const key = [
-      Number(state?.moveCount) || 0,
-      ...voiceEvents.map(
-        (event) =>
-          `${event.type}:${event.kind ?? event.method ?? ""}:${event.playerIndex}`,
-      ),
-    ].join("|");
-    if (key === voicedEventKey) return;
-    voicedEventKey = key;
-    for (const event of voiceEvents) {
-      const cue = voiceCueForEvent(event);
-      if (event.type === "won")
-        playRoleVoiceSequence(event.playerIndex, [
-          cue,
-          ...winningYakuVoiceCues(event.playerIndex),
-        ]);
-      else playRoleVoice(event.playerIndex, cue);
-    }
-  }
-
-  function winningYakuVoiceCues(playerIndex) {
-    const score = asArray(state?.results).find(
-      (result) => Number(result?.winnerIndex) === Number(playerIndex),
-    );
-    return asArray(score?.yaku)
-      .map((yaku) => MAHJONG_YAKU_VOICE_KEYS[yaku?.name])
-      .map((cue) => cue && `yaku:${cue}`)
-      .filter(Boolean);
-  }
-
-  function voiceCueForEvent(event) {
-    if (event?.type === "claimed")
-      return ["chi", "pon", "kan"].includes(event.kind) ||
-        ["ankan", "kakan"].includes(event.kind)
-        ? event.kind === "ankan" || event.kind === "kakan"
-          ? "kan"
-          : event.kind
-        : "";
-    if (event?.type === "riichi") return "riichi";
-    if (event?.type === "won")
-      return event.method === "tsumo" ? "tsumo" : "ron";
-    return "";
-  }
-
-  function playerPosition(playerIndex) {
-    return ["", "self", "right", "opposite", "left"][
-      mahjongPresentationSeat(playerIndex, presentationViewerSeat())
-    ] ?? "";
-  }
-
-  function playRoleVoice(playerIndex, cue, delay = 0) {
-    void getRoleVoiceSource(playerIndex, cue).then((source) => {
-      if (!source) return;
-      browserWindow.setTimeout(() => {
-        const audio = new Audio(source);
-        audio.preload = "auto";
-        audio.volume = settingsDialog.masterVolumeScale * settingsDialog.voiceVolumeScale;
-        audio.addEventListener("ended", () => audio.remove(), { once: true });
-        audio.addEventListener("error", () => audio.remove(), { once: true });
-        void audio.play().catch(() => audio.remove());
-      }, delay);
-    });
-  }
-
-  function playRoleVoiceSequence(playerIndex, cues) {
-    void Promise.all(cues.map((cue) => getRoleVoiceSource(playerIndex, cue)))
-      .then((sources) => sources.filter(Boolean))
-      .then((sources) => {
-        if (!sources.length) return;
-        return sources.reduce(
-          (sequence, source) => sequence.then(() => playVoiceSource(source)),
-          Promise.resolve(),
-        );
-      });
-  }
-
-  function getRoleVoiceSource(playerIndex, cue) {
-    if (getMode?.() === "room") {
-      return Promise.resolve(getRoomCharacterVoiceSource?.(playerIndex, cue) || "");
-    }
-    const position = playerPosition(playerIndex);
-    const isYaku = cue.startsWith("yaku:");
-    const slot = `voice-${position}:${isYaku ? "yaku:" : ""}${isYaku ? cue.slice(5) : cue}`;
-    return Promise.resolve(position ? getThemeAssetUrl?.(slot) : "");
-  }
-
-  function playVoiceSource(source) {
-    return new Promise((resolve) => {
-      const audio = new Audio(source);
-      const finish = () => {
-        audio.remove();
-        resolve();
-      };
-      audio.preload = "auto";
-      audio.volume = settingsDialog.masterVolumeScale * settingsDialog.voiceVolumeScale;
-      audio.addEventListener("ended", finish, { once: true });
-      audio.addEventListener("error", finish, { once: true });
-      void audio.play().catch(finish);
-    });
   }
 
   function presentedState() {
@@ -1514,12 +1003,12 @@ export function createMahjongTableController({
   }
 
   function destroy() {
+    results.destroy();
     cancelPendingRiverTileSound();
     if (scoreDisplayTimer) browserWindow.clearTimeout(scoreDisplayTimer);
     scoreDisplayTimer = 0;
     presentation.destroy();
-    syncMatchMusic({ enabled: false });
-    riverTileSound.pause();
+    audio.destroy();
   }
 
   return {

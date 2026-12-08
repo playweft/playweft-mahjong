@@ -5,7 +5,7 @@ import { createMahjongSoloSaveController } from "../src/app/solo-save-controller
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
-import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
+import { evaluateCareerDecision } from "./fixtures/legacy-career/evaluate-decision.js";
 import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
 const human = "mahjong-player";
@@ -36,7 +36,7 @@ test("pending reviews do not hold the action journal and late results keep newer
   review.resolve(evaluation);
   await controller.flushEvaluations();
   assert.equal(store.read(1).analysis.reviewed, 1);
-  assert.equal(store.read(1).analysis.qualityTotal, 90);
+  assert.equal(store.read(1).analysis.qualityTotal, undefined);
   assert.equal(store.read(1).currentMatch.actions.length, 2);
   await controller.flushEvaluations();
   assert.equal(store.read(1).analysis.reviewed, 1, "flushing twice cannot count a decision twice");
@@ -106,7 +106,7 @@ test("failed background evaluation is unavailable, not an incorrect decision", a
   const { analysis } = store.read(1);
   assert.equal(analysis.unavailable, 1);
   assert.equal(analysis.reviewed, 0);
-  assert.equal(analysis.majorMistakes, 0);
+  assert.equal(analysis.majorMistakes, undefined);
 });
 
 test("a delayed policy review uses the pre-discard snapshot after the authoritative game advances", async (t) => {

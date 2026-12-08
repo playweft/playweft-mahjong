@@ -1,5 +1,5 @@
 import { getGameStorage } from "./game-storage-cache.js";
-import { accumulateReview } from "../game/career/review-statistics.js";
+import { recordReviewSample } from "../game/career/review-samples.js";
 import { appendSkillObservation, withSkillEstimate } from "../game/career/content-score.js";
 import {
   CAREER_KEYS, CAREER_AI_VERSION, createCareer, parseCareer,
@@ -71,7 +71,7 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       if (career.currentMatch && career.currentMatch.matchId !== save.matchId)
         throw new Error("生涯对局与存档不匹配");
       if (career.analysis.matchId !== save.matchId) {
-        career.analysis = { matchId: save.matchId, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, qualityTotal: 0, majorMistakes: 0, version: CAREER_AI_VERSION };
+        career.analysis = { matchId: save.matchId, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, version: CAREER_AI_VERSION };
       }
       career.currentMatch = save;
       if (evaluation?.skillObservation) appendSkillObservation(career.analysis, evaluation.skillObservation);
@@ -79,7 +79,7 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
         career.analysis.eligible += 1;
         career.analysis.agreed += evaluation.agreed ? 1 : 0;
         if (evaluation.review) {
-          accumulateReview(career.analysis, evaluation.review);
+          recordReviewSample(career.analysis, evaluation.review);
         }
       } else if (evaluation?.unavailable) career.analysis.unavailable += 1;
       career = settleCareer(career, state);

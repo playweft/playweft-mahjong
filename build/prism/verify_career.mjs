@@ -374,16 +374,15 @@ try {
         }
         if (reviews.some((review) => review.policy !== "epsilon-prism-v760"))
           throw new Error("Neural review fell back to heuristic scoring");
+        if (reviews.some((review) => "quality" in review || "major" in review))
+          throw new Error("Retired quality statistics leaked into career review");
         return {
           steps,
           matchEnded: final.matchEnded,
           reviews: reviews.length,
           snapshots,
           skipped,
-          majorMistakes: reviews.filter((review) => review.major).length,
-          meanRawQuality:
-            reviews.reduce((sum, review) => sum + review.quality, 0) /
-            reviews.length,
+          meanValueLoss: reviews.reduce((sum, review) => sum + review.scoreLoss, 0) / reviews.length,
         };
       } finally {
         game.worker.terminate();

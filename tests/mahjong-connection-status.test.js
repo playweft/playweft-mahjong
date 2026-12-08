@@ -1,3 +1,6 @@
+import { Window } from "happy-dom";
+import { mountUi } from "./helpers/ui.jsx";
+import { uiStateFor } from "../src/ui/shared/state.jsx";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -7,50 +10,17 @@ import {
   mahjongConnectionLevel,
 } from "../src/ui/shared/connection-status.js";
 
-function fakeElement() {
-  const classes = new Set();
-  return {
-    hidden: false,
-    textContent: "",
-    attributes: new Map(),
-    classes,
-    classList: {
-      add: (...names) => names.forEach((name) => classes.add(name)),
-      remove: (...names) => names.forEach((name) => classes.delete(name)),
-      contains: (name) => classes.has(name),
-    },
-    setAttribute(name, value) {
-      this.attributes.set(name, value);
-    },
-    toggleAttribute(name, force) {
-      const active = force ?? !this.attributes.has(name);
-      if (active) this.attributes.set(name, "");
-      else this.attributes.delete(name);
-      return active;
-    },
-  };
-}
-
-function createHarness() {
-  const element = fakeElement();
-  const latencyElement = fakeElement();
-  // The document owns the icons: `createIcons` can replace them at any time, so
-  // the controller must ask for the current element instead of caching one.
-  const icons = {
-    strong: fakeElement(),
-    medium: fakeElement(),
-    weak: fakeElement(),
-  };
-  const status = createMahjongConnectionStatus({
-    element,
-    latencyElement,
-    resolveIcon: (level) => icons[level],
-  });
-  const visibleIcons = () =>
-    Object.entries(icons)
-      .filter(([, icon]) => !icon.attributes.has("hidden"))
-      .map(([level]) => level);
-  return { status, element, latencyElement, icons, visibleIcons };
+function createHarness(t) {
+  const window = new Window();
+  const unmount = mountUi(window.document);
+  t.after(async () => { unmount(); await window.happyDOM.close(); });
+  const ui = uiStateFor(window.document);
+  const element = window.document.querySelector("#connection-status");
+  const latencyElement = window.document.querySelector("#connection-latency");
+  const icons = Object.fromEntries(["strong", "medium", "weak"].map((level) => [level, element.querySelector(`[data-connection-level="${level}"]`)]));
+  const status = createMahjongConnectionStatus({ publish: (connection) => ui.navigation.commit({ connection }) });
+  const visibleIcons = () => Object.entries(icons).filter(([, icon]) => !icon.hasAttribute("hidden")).map(([level]) => level);
+  return { status, ui, element, latencyElement, icons, visibleIcons };
 }
 
 test("mahjong latency buckets cover the boundary between signal levels", () => {
@@ -72,8 +42,8 @@ test("mahjong latency text rounds to whole milliseconds", () => {
   assert.equal(formatMahjongLatency(NaN), "");
 });
 
-test("mahjong connection status only shows while a room reports latency", () => {
-  const { status, element, latencyElement, visibleIcons } = createHarness();
+test("mahjong connection status only shows while a room reports latency", (t) => {
+  const { status, element, latencyElement, visibleIcons } = createHarness(t);
 
   assert.equal(element.hidden, true, "hidden before the first sample");
 
@@ -84,21 +54,21 @@ test("mahjong connection status only shows while a room reports latency", () => 
   assert.equal(element.hidden, false);
   assert.equal(latencyElement.textContent, "72ms");
   assert.deepEqual(visibleIcons(), ["strong"]);
-  assert.equal(element.classes.has("is-strong"), true);
-  assert.equal(element.attributes.get("aria-label"), "网络延时 72 毫秒，信号强");
+  assert.equal(element.classList.contains("is-strong"), true);
+  assert.equal(element.getAttribute("aria-label"), "网络延时 72 毫秒，信号强");
 
   status.setLatency(180);
   assert.equal(latencyElement.textContent, "180ms");
   assert.deepEqual(visibleIcons(), ["medium"]);
-  assert.equal(element.classes.has("is-strong"), false);
-  assert.equal(element.classes.has("is-medium"), true);
+  assert.equal(element.classList.contains("is-strong"), false);
+  assert.equal(element.classList.contains("is-medium"), true);
 
   status.setLatency(320);
   assert.equal(latencyElement.textContent, "320ms");
   assert.deepEqual(visibleIcons(), ["weak"]);
-  assert.equal(element.classes.has("is-medium"), false);
-  assert.equal(element.classes.has("is-weak"), true);
-  assert.equal(element.attributes.get("aria-label"), "网络延时 320 毫秒，信号弱");
+  assert.equal(element.classList.contains("is-medium"), false);
+  assert.equal(element.classList.contains("is-weak"), true);
+  assert.equal(element.getAttribute("aria-label"), "网络延时 320 毫秒，信号弱");
 
   status.setLatency("nonsense");
   assert.equal(latencyElement.textContent, "320ms", "an invalid sample keeps the last one");
@@ -107,27 +77,15 @@ test("mahjong connection status only shows while a room reports latency", () => 
   assert.equal(element.hidden, true);
   status.setRoomActive(true);
   assert.equal(latencyElement.textContent, "320ms", "a reconnect keeps the last sample");
-  assert.equal(element.classes.has("is-weak"), true);
+  assert.equal(element.classList.contains("is-weak"), true);
 });
 
-test("mahjong connection status follows icons replaced after the first render", () => {
-  const { status, icons, visibleIcons } = createHarness();
-  status.setRoomActive(true);
-  status.setLatency(120);
+test("navigation updates retain the current connection snapshot and icon nodes", (t) => {
+  const { status, ui, element, icons, visibleIcons } = createHarness(t);
+  status.setRoomActive(true); status.setLatency(120);
   assert.deepEqual(visibleIcons(), ["medium"]);
-
-  // An unscoped createIcons() call swaps every icon element in the document.
-  icons.strong = fakeElement();
-  icons.medium = fakeElement();
-  icons.weak = fakeElement();
-
-  status.setLatency(60);
-  assert.deepEqual(
-    visibleIcons(),
-    ["strong"],
-    "the replaced elements must receive the level, not the detached originals",
-  );
-  assert.equal(icons.strong.attributes.has("hidden"), false);
-  assert.equal(icons.medium.attributes.has("hidden"), true);
-  assert.equal(icons.weak.attributes.has("hidden"), true);
+  ui.navigation.commit({ settingsOpen: true });
+  assert.equal(element.querySelector('[data-connection-level="medium"]'), icons.medium);
+  assert.deepEqual(visibleIcons(), ["medium"]);
+  status.setLatency(60); assert.deepEqual(visibleIcons(), ["strong"]);
 });

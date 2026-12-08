@@ -3,7 +3,7 @@ import test from "node:test";
 import { CAREER_KEYS, CAREER_TIERS, createCareer, parseCareer, settleCareer, placementTier, careerSummary, hasPendingPlacementResult, leagueThresholds } from "../src/game/career/career.js";
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
-import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
+import { evaluateCareerDecision } from "./fixtures/legacy-career/evaluate-decision.js";
 import { careerSlotSummary } from "../src/game/career/slot-summary.js";
 import { PRISM_SKILL_VERSION, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
 
@@ -263,7 +263,7 @@ test("career slots isolate games, track decisions and retain a finished checkpoi
   store.persistMatch(save("one"));
   store.persistMatch(save("one"), null, { eligible: true, agreed: false, review: { quality: 80, major: false } });
   assert.equal(store.read(1).analysis.eligible, 1);
-  assert.equal(store.read(1).analysis.qualityTotal, 80);
+  assert.equal(store.read(1).analysis.qualityTotal, undefined);
   store.deactivate();
   store.activate(2);
   store.persistMatch(save("two"));

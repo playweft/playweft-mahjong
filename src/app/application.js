@@ -13,7 +13,7 @@ import { createMahjongRoomEntry } from "../ui/lobby/room-entry.js";
 import { createMahjongRuntimePreloader } from "../runtime/runtime-preloader.js";
 import { createCareerResourcePreparation } from "../ui/lobby/career-resources.js";
 import { createAiResourceController } from "../offline/ai-resource-controller.js";
-import { viewFor } from "../ui/shared/component.js";
+import { uiStateFor } from "../ui/shared/state.jsx";
 import { initializeLanguage } from "../i18n/index.js";
 import defaultTableBackgroundUrl from "../assets/moonlit-table-v3.jpg?url";
 import defaultPortraitsUrl from "../assets/player-portraits-v1.jpg?url";
@@ -25,6 +25,7 @@ export async function createMahjongApplication({
   document = globalThis.document,
   window = globalThis.window,
 } = {}) {
+  const ui = uiStateFor(document);
   const elements = {
     app: document.querySelector("#mahjong-app"),
     setup: document.querySelector("#setup-panel"),
@@ -79,7 +80,7 @@ export async function createMahjongApplication({
   const careerResources = createCareerResourcePreparation({ window,
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
     onProgress: (resourceDownload) => {
-      viewFor(elements.setup).update({ resourceDownload });
+      uiStateFor(document).lobby.commit({ resourceDownload });
       aiResourceController?.setProgress(resourceDownload);
     },
   });
@@ -118,28 +119,28 @@ export async function createMahjongApplication({
       if (initialState?.state?.phase === "lobby" && initialState.state.roomIsOwner) {
         setup.showRoom();
       } else {
-        elements.setup.hidden = true;
+        ui.lobby.commit({ visible: false });
         showWaiting();
       }
     } else {
       setup.show();
-      elements.loading.hidden = true;
+      ui.loading.commit({ visible: false });
     }
     elements.app.setAttribute("aria-busy", "false");
   }
   function showWaiting() {
-    elements.setup.inert = true;
-    elements.loading.hidden = false;
-    elements.loading.classList.remove("is-error");
-    elements.loading.classList.add("is-active");
-    elements.loadingMessage.hidden = true;
+    ui.lobby.commit({ inert: true });
+    ui.loading.commit({ visible: true });
+    ui.loading.commit({ error: false });
+    ui.loading.commit({ active: true });
+    ui.loading.commit({ messageVisible: false });
   }
   function showError() {
-    elements.setup.inert = false;
-    elements.loading.hidden = false;
-    elements.loading.classList.add("is-error", "is-active");
-    elements.loadingMessage.textContent = "对局资源加载失败，请刷新页面重试";
-    elements.loadingMessage.hidden = false;
+    ui.lobby.commit({ inert: false });
+    ui.loading.commit({ visible: true });
+    ui.loading.commit({ error: true, active: true });
+    ui.loading.commit({ message: "对局资源加载失败，请刷新页面重试" });
+    ui.loading.commit({ messageVisible: true });
   }
 
   lobbyReady = true;
@@ -179,8 +180,8 @@ export async function createMahjongApplication({
     try {
       const readyRuntime = await preloader.ready;
       if (destroyed) return;
-      elements.setup.inert = false;
-      elements.loading.hidden = true;
+      ui.lobby.commit({ inert: false });
+      ui.loading.commit({ visible: false });
       await action(readyRuntime);
     } catch (error) {
       if (!destroyed) showError();

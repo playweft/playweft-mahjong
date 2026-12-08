@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Window } from "happy-dom";
 import { mountUi } from "./helpers/ui.jsx";
-import { viewFor } from "../src/ui/shared/component.js";
 import { MahjongDomView } from "../src/ui/table/dom-view.js";
 import { createMahjongSettingsDialog } from "../src/ui/settings/settings-dialog.js";
 import { loadGameStorageCache } from "../src/storage/game-storage-cache.js";
@@ -216,7 +215,7 @@ test("room settings expose lobby return only to the current host and keep resume
   assert.equal(resume.textContent, "返回对局");
 });
 
-test("a match summary renders rows while portrait loads cannot replace a newer selection", (t) => {
+test("a match summary renders rows while portrait loads cannot replace a newer selection", async (t) => {
   const { document, window } = fixture(t);
   const dom = new MahjongDomView({});
   dom.render(
@@ -239,6 +238,7 @@ test("a match summary renders rows while portrait loads cannot replace a newer s
   dom.setMatchSummary({ portraitSource: "two.png" });
   const image = document.querySelector("#match-summary-photo-image");
   image.dispatchEvent(new window.Event("load"));
+  await Promise.resolve();
   assert.equal(image.dataset.source, "two.png");
   assert.equal(image.hidden, false);
   dom.stopCountdown();

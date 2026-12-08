@@ -1,3 +1,4 @@
+import { uiStateFor } from "../ui/shared/state.jsx";
 import { createLocalLuaGame } from "../runtime/workers/local-game-worker-client.js";
 import { asArray } from "../game/rules/game-format.js";
 import { orientMahjongRoomProjection } from "../game/rules/room-state.js";
@@ -52,6 +53,7 @@ export function createMahjongRoomController({
   showRoomSetup: showRoomSetupCallback,
   startSoloEntry,
 } = {}) {
+  const ui = uiStateFor(elements.result?.ownerDocument ?? elements.setup.ownerDocument);
   let roomIsOwner = false;
   let returningToLobby = false;
   let roomStateGeneration = 0;
@@ -213,7 +215,7 @@ export function createMahjongRoomController({
       settingsDialog?.setOpen(false, { restoreFocus: false, animate: false });
       tableController.syncMatchMusic({ enabled: false });
       tableController.reset();
-      elements.result.hidden = true;
+      ui.result.commit({ suppressed: true });
       setGameInitializing?.(false);
       elements.app.setAttribute("aria-busy", "false");
       if (projection.state.roomIsOwner) showRoomSetupCallback?.();
@@ -258,8 +260,8 @@ export function createMahjongRoomController({
       if (!hadState) tableController.syncMatchMusic({ fadeIn: true });
       setGameInitializing?.(false);
       elements.app.setAttribute("aria-busy", "false");
-      elements.setup.hidden = true;
-      elements.loading.hidden = true;
+      ui.lobby.commit({ visible: false });
+      ui.loading.commit({ visible: false });
     } catch (error) {
       console.error("Mahjong room state failed to render", error);
       showLoadingError?.("房间状态加载失败，请稍后重试");
@@ -648,13 +650,13 @@ export function createMahjongRoomController({
   }
 
   function showRoomWaiting() {
-    elements.setup.hidden = true;
-    elements.loading.classList.remove("is-error");
-    elements.loading.classList.add("is-room-waiting");
-    elements.loading.classList.add("is-active");
-    elements.loadingMessage.textContent = "等待其他玩家加入…";
-    elements.loadingMessage.hidden = false;
-    elements.loading.hidden = false;
+    ui.lobby.commit({ visible: false });
+    ui.loading.commit({ error: false });
+    ui.loading.commit({ waiting: true });
+    ui.loading.commit({ active: true });
+    ui.loading.commit({ message: "等待其他玩家加入…" });
+    ui.loading.commit({ messageVisible: true });
+    ui.loading.commit({ visible: true });
   }
 
   function selectedMatchRules() {

@@ -1,6 +1,7 @@
 import { HUMAN_ID } from "../rules/constants.js";
 import { normalizeMahjongSoloSave } from "../replay/solo-save.js";
-import { summarizeReviews, validReviewEvidence, validPrismReviews, prismReviewCounters } from "./review-statistics.js";
+import { effectiveReviewCount, normalizeAnalysis } from "./review-samples.js";
+import { validReviewEvidence, validLegacyPrismReviews } from "./legacy-analysis.js";
 import { validSkillAnalysis, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
 import { prismSkillConfigKey } from "./prism-skill.js";
 
@@ -35,20 +36,21 @@ export function createCareer({ id = crypto.randomUUID(), now = Date.now() } = {}
     completedMatches: 0, history: [], lastSettlement: null,
     placementResultSeen: false,
     pendingLeagueResult: null,
-    analysis: { matchId: null, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, qualityTotal: 0, majorMistakes: 0, version: CAREER_AI_VERSION },
+    analysis: { matchId: null, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, version: CAREER_AI_VERSION },
     currentMatch: null,
   };
 }
 
 const validAnalysis = (value) => value && value.version === CAREER_AI_VERSION &&
   [value.eligible, value.agreed, value.unavailable].every((n) => Number.isSafeInteger(n) && n >= 0) &&
-  [value.reviewed, value.qualityTotal, value.majorMistakes].every((n) => Number.isSafeInteger(n) && n >= 0) &&
-  value.reviewed <= value.eligible && value.qualityTotal <= value.reviewed * 100 && value.majorMistakes <= value.reviewed &&
+  Number.isSafeInteger(value.reviewed) && value.reviewed >= 0 && value.reviewed <= value.eligible &&
+  (value.qualityTotal === undefined || (Number.isSafeInteger(value.qualityTotal) && value.qualityTotal >= 0 && value.qualityTotal <= value.reviewed * 100)) &&
+  (value.majorMistakes === undefined || (Number.isSafeInteger(value.majorMistakes) && value.majorMistakes >= 0 && value.majorMistakes <= value.reviewed)) &&
+  (value.legacyReviewed === undefined || (Number.isFinite(value.legacyReviewed) && value.legacyReviewed >= 0 && value.legacyReviewed <= value.reviewed)) &&
   value.agreed <= value.eligible && (value.matchId === null || typeof value.matchId === "string") &&
-  validSkillAnalysis(value.skill) && validReviewEvidence(value.evidence) && (!value.evidence || (value.evidence.legacy.reviewed <= value.reviewed &&
-    value.evidence.legacy.qualityTotal <= value.qualityTotal && value.evidence.legacy.majorMistakes <= value.majorMistakes)) &&
-  validPrismReviews(value.prism) && Object.entries(prismReviewCounters(value.prism)).every(([key, n]) =>
-    n + (value.evidence?.legacy[key] ?? 0) <= value[key]);
+  validSkillAnalysis(value.skill) && validReviewEvidence(value.evidence) && validLegacyPrismReviews(value.prism) &&
+  Object.values(value.prism?.hands ?? {}).reduce((sum, hand) => sum + hand.reviewed, 0) <= value.reviewed &&
+  effectiveReviewCount([value]) <= value.reviewed + 1e-9;
 const validResult = (value) => value && typeof value.matchId === "string" &&
   Number.isFinite(value.points) && Number.isFinite(value.score) &&
   Number.isInteger(value.rank) && value.rank >= 1 && value.rank <= 4 && validAnalysis(value.analysis);
@@ -94,13 +96,18 @@ export function parseCareer(raw) {
       (value.currentMatch !== null && !normalizeMahjongSoloSave(value.currentMatch))) {
     throw new Error("生涯存档格式无效，原始数据已保留。");
   }
+  for (const analysis of [value.analysis, ...value.placement.map((match) => match.analysis),
+    ...value.period.results.map((match) => match.analysis), value.lastSettlement?.analysis,
+    ...(value.pendingLeagueResult?.results ?? []).map((match) => match.analysis)]) {
+    if (analysis) normalizeAnalysis(analysis);
+  }
   return value;
 }
 
 export function placementTier(results) {
   const points = round(results.reduce((total, result) => total + result.points, 0));
   if (points >= PLACEMENT_C2_POINTS) return "C2";
-  const { reviewed } = summarizeReviews(results.map((result) => result.analysis));
+  const reviewed = effectiveReviewCount(results.map((result) => result.analysis));
   // Use the same equal mean of per-match posteriors shown as content score.
   // Missing evidence is neutral, never replaced by old single-action quality.
   const quality = meanContentScore(results) ?? 80;

@@ -1,5 +1,6 @@
+// Historical test oracle; never imported by browser code.
 import { REVIEW_DIMENSIONS } from "./decision-evidence.js";
-import { PRISM_REVIEW_MODEL } from "./prism-review.js";
+import { PRISM_REVIEW_MODEL } from "../../../src/game/career/prism-review.js";
 
 const HAND_KEY = /^\d+:\d+:\d+:\d+$/;
 const emptyCounters = () => ({ reviewed: 0, qualityTotal: 0, majorMistakes: 0 });
@@ -11,9 +12,11 @@ export function prismReviewCounters(prism) {
 }
 const counters = (a) => {
   const neural = prismReviewCounters(a.prism);
-  return Object.fromEntries(Object.keys(neural).map((key) => [key, a[key] - neural[key]]));
+  return Object.fromEntries(Object.keys(neural).map((key) => [key, (a[key] ?? 0) - neural[key]]));
 };
 export function accumulateReview(analysis, review) {
+  analysis.qualityTotal ??= 0;
+  analysis.majorMistakes ??= 0;
   const evidence = review.evidence;
   if (review.prism) {
     analysis.prism ??= { version: 1, model: PRISM_REVIEW_MODEL, hands: {} };

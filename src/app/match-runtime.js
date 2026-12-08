@@ -1,4 +1,5 @@
-import { viewFor } from "../ui/shared/component.js";
+import { createCareerProgressController } from "./career-progress-controller.js";
+import { uiStateFor } from "../ui/shared/state.jsx";
 // Loaded and initialized in the background after the lobby is visible.
 import {
   AI_DELAY_MS,
@@ -59,9 +60,7 @@ import {
 import { createMahjongCompletedPaipuSaver } from "../game/replay/completed-paipu.js";
 import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
-import { estimateCareerContentScore } from "../runtime/workers/career-skill-client.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
-import { hasCurrentSkillEstimate } from "../game/career/content-score.js";
 
 export function createMahjongMatchRuntime({
   document,
@@ -79,6 +78,7 @@ export function createMahjongMatchRuntime({
   initialState,
   setBridgeHandlers,
 } = {}) {
+  const ui = uiStateFor(document);
   const effectRunner = createMahjongEffectRunner();
   const isStandalone = window.parent === window;
   let roomPlayerProfiles;
@@ -104,11 +104,9 @@ export function createMahjongMatchRuntime({
 
   // Static icons are mounted once; dynamic controllers scope later renders.
   connectionStatus = createMahjongConnectionStatus({
-    element: document.querySelector("#connection-status"),
-    latencyElement: document.querySelector("#connection-latency"),
-    resolveIcon: (level) =>
-      document.querySelector(`[data-connection-level="${level}"]`),
+    publish: (connection) => ui.navigation.commit({ connection }),
   });
+
   const replayPlayerPresentationStore = createMahjongPlayerPresentationStore();
   const soloPlayerPresentationStore = createMahjongPlayerPresentationStore();
   const matchCoordinator = createMahjongMatchCoordinator({
@@ -176,38 +174,10 @@ export function createMahjongMatchRuntime({
     saveCompletedPaipu,
   });
 
-  const contentScoreTasks = new Map();
-  let contentScoreQueue = Promise.resolve();
-  function prepareContentScore(slot, matchId, skill) {
-    if (!skill?.observations.length || hasCurrentSkillEstimate(skill)) return Promise.resolve();
-    const key = `${slot}:${matchId}:${skill.observations.length}`;
-    if (!contentScoreTasks.has(key)) {
-      const task = contentScoreQueue.then(() => estimateCareerContentScore(skill.observations)).then(async (result) => {
-        careerStore.recordSkillEstimate(slot, matchId, result);
-        await storage.flush();
-        if (careerStore.activeSlot === slot) careerResult.refresh(careerStore.read(slot));
-        lobbyMenu?.refresh();
-      }).catch((error) => console.warn("Mahjong content score could not be estimated", error))
-        .finally(() => contentScoreTasks.delete(key));
-      contentScoreTasks.set(key, task);
-      contentScoreQueue = task;
-    }
-    return contentScoreTasks.get(key);
-  }
-
-  function prepareCareerContentScores(careers) {
-    careers.forEach((career, index) => {
-      for (const match of career?.placement ?? []) void prepareContentScore(index + 1, match.matchId, match.analysis.skill);
-    });
-  }
-
-  async function persistCareerMatch(save, state, evaluation) {
-    const slot = careerStore.activeSlot;
-    careerStore.persistMatch(save, state, evaluation);
-    if (!state?.matchEnded) return;
-    // Even the match-ending animation must not wait for posterior sampling.
-    void prepareContentScore(slot, save.matchId, careerStore.read(slot).analysis.skill);
-  }
+  const careerProgress = createCareerProgressController({
+    careerStore, storage, refreshResult: (career) => careerResult.refresh(career), refreshLobby: () => lobbyMenu?.refresh(),
+  });
+  const { prepareContentScore, prepareCareerContentScores, persistCareerMatch } = careerProgress;
 
   const matchMusic = new Audio();
   matchMusic.loop = true;
@@ -220,6 +190,7 @@ export function createMahjongMatchRuntime({
   );
 
   const domView = new MahjongDomView({
+    document,
     onAction: (action) =>
       tableController ? tableController.submitAction(action) : dispatch(action),
     onSelectTile: (tileId) => tableController?.selectTile(tileId),
@@ -331,7 +302,7 @@ export function createMahjongMatchRuntime({
     },
   });
   const autoActionController = createMahjongAutoActionController({
-    renderControls: (actions) => viewFor(document.querySelector("#auto-action-controls")).update({ actions }),
+    renderControls: (actions) => uiStateFor(document).autoActions.commit({ actions }),
     settingsDialog,
     getMode: matchCoordinator.getMode,
     getSession: () => session,
@@ -479,9 +450,9 @@ export function createMahjongMatchRuntime({
     session?.cancelScheduledActions();
     tableController?.syncMatchMusic({ enabled: false });
     settingsDialog.setSoloMatchActive(false);
-    elements.setup.hidden = true;
-    elements.result.hidden = true;
-    elements.loading.hidden = true;
+    ui.lobby.commit({ visible: false });
+    ui.result.commit({ suppressed: true });
+    ui.loading.commit({ visible: false });
     return true;
   }
 
@@ -894,25 +865,10 @@ export function createMahjongMatchRuntime({
 
   function syncReplayHandVisibilityControl() {
     const isReplay = matchCoordinator.getMode() === "replay";
-    for (const button of [
-      elements.autoWin,
-      elements.passClaims,
-      elements.autoTsumogiri,
-    ]) {
-      button.hidden = isReplay;
-    }
-    const visibility = replayElements.handVisibility;
-    if (replayElements.analysis) {
-      replayElements.analysis.hidden = !isReplay;
-      if (!isReplay) replayElements.analysis.setAttribute("aria-pressed", "false");
-    }
-    if (!visibility) return;
-    visibility.hidden = !isReplay;
-    if (!isReplay) {
-      visibility.setAttribute("aria-pressed", "false");
-      visibility.setAttribute("aria-label", "显示其他玩家手牌");
-      visibility.title = "显示其他玩家手牌";
-    }
+    uiStateFor(document).autoActions.commit({
+      replayMode: isReplay,
+      ...(!isReplay ? { analysisEnabled: false, analysisBusy: false, showOpponentHands: false } : {}),
+    });
   }
 
   function startMahjongEntry() {
@@ -964,8 +920,8 @@ export function createMahjongMatchRuntime({
     matchCoordinator.getGame()?.close();
     matchCoordinator.setGame(undefined);
     tableController.reset();
-    elements.result.hidden = true;
-    elements.loading.hidden = true;
+    ui.result.commit({ suppressed: true });
+    ui.loading.commit({ visible: false });
     if (!preserveCareerMatch || !careerSlot) soloSaveController.clear();
     if (careerSlot) {
       careerStore.deactivate();
@@ -981,13 +937,13 @@ export function createMahjongMatchRuntime({
   }
 
   function showLoadingError(message) {
-    elements.loading.classList.add("is-error");
-    elements.loadingMessage.textContent = message;
-    elements.loadingMessage.hidden = false;
+    ui.loading.commit({ error: true });
+    ui.loading.commit({ message: message });
+    ui.loading.commit({ messageVisible: true });
   }
 
   function showMessage(message) {
-    elements.message.textContent = message;
+    ui.scene.commit({ message: message });
     elements.message.classList.add("is-error");
   }
 
@@ -1014,6 +970,7 @@ export function createMahjongMatchRuntime({
   function destroy() {
     if (!matchCoordinator.destroy()) return;
     releaseUiBindings?.();
+    careerProgress.destroy();
     careerResult.destroy();
     roomEntry.destroy();
     session?.cancelScheduledActions();
@@ -1029,6 +986,7 @@ export function createMahjongMatchRuntime({
     roomController?.destroy();
     // Keep the transferred port alive until pending snapshots are acknowledged.
     void soloSaveController.flushEvaluations()
+      .then(() => careerProgress.flush())
       .then(() => storage.flush())
       .catch(() => {})
       .finally(() => playweftClient?.destroy());

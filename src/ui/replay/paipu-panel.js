@@ -1,4 +1,4 @@
-import { viewFor } from "../shared/component.js";
+import { uiStateFor } from "../shared/state.jsx";
 
 export function createMahjongPaipuPanel({
   document,
@@ -10,7 +10,7 @@ export function createMahjongPaipuPanel({
   setMahjongPaipuPinned,
   onReplay,
 }) {
-  const view = viewFor(elements.panel);
+  const view = uiStateFor(document).replayPanel;
   let openingFrame = 0,
     closingTimer = 0,
     open = false,
@@ -23,12 +23,12 @@ export function createMahjongPaipuPanel({
     openingFrame = closingTimer = 0;
     returnFocus = document.activeElement;
     open = true;
-    view.update({ visible: true, open: false });
+    view.commit({ visible: true, open: false });
     await renderList();
     openingFrame = window.requestAnimationFrame(() => {
       openingFrame = 0;
       if (open) {
-        view.update({ open: true });
+        view.commit({ open: true });
         elements.card?.focus({ preventScroll: true });
       }
     });
@@ -38,17 +38,17 @@ export function createMahjongPaipuPanel({
     if (closingTimer) window.clearTimeout(closingTimer);
     closingTimer = 0;
     request += 1;
-    view.update({ visible: false, summaries: [], loading: false });
+    view.commit({ visible: false, summaries: [], loading: false });
     if (restoreFocus) returnFocus?.focus?.({ preventScroll: true });
     returnFocus = null;
   }
   function hide({ animate = true, restoreFocus = true } = {}) {
-    if (!open && !view.state.visible) return;
+    if (!open && !view.getSnapshot().visible) return;
     if (openingFrame) window.cancelAnimationFrame(openingFrame);
     if (closingTimer) window.clearTimeout(closingTimer);
     openingFrame = closingTimer = 0;
     open = false;
-    view.update({ open: false });
+    view.commit({ open: false });
     if (
       animate &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches !== true
@@ -58,27 +58,27 @@ export function createMahjongPaipuPanel({
   }
   async function renderList() {
     const current = ++request;
-    view.update({ summaries: [], loading: true, error: "" });
+    view.commit({ summaries: [], loading: true, error: "" });
     try {
       const summaries = await listMahjongPaipuSummaries();
-      if (current === request) view.update({ summaries, loading: false });
+      if (current === request) view.commit({ summaries, loading: false });
     } catch (error) {
       console.error("Unable to read Mahjong paipu list", error);
       if (current === request)
-        view.update({ error: "牌谱暂时无法读取", loading: false });
+        view.commit({ error: "牌谱暂时无法读取", loading: false });
     }
   }
-  view.update({
+  view.commit({
     onReplay: (id) => void onReplay(id),
     async onPin(summary) {
-      view.update({ busyId: summary.id });
+      view.commit({ busyId: summary.id });
       try {
         await setMahjongPaipuPinned(summary.id, !summary.pinned);
         await renderList();
       } catch (error) {
         console.error("Unable to update Mahjong paipu favorite", error);
       } finally {
-        view.update({ busyId: null });
+        view.commit({ busyId: null });
       }
     },
   });

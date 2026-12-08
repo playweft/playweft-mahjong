@@ -1,3 +1,4 @@
+// Historical test oracle; never imported by browser code.
 // Conservative diagnostics, not calibrated probabilities or expected match pt.
 // Confidence is a rule strength (1 or 2), not a statistical confidence level.
 export const REVIEW_DIMENSIONS = ["efficiency", "defense", "value", "placement"];

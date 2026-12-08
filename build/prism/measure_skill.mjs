@@ -39,7 +39,7 @@ try {
     return page.evaluate(async ({ indices }) => {
       const { createLocalLuaGame } = await import("/src/runtime/local-lua-game.js");
       const { createPrismPolicy } = await import("/src/runtime/prism-webgpu.js");
-      const { decisionKey } = await import("/src/game/career/evaluate-decision.js");
+      const { decisionKey } = await import("/src/game/career/action-key.js");
       const players = Array.from({ length: 4 }, (_, i) => ({ id: `p${i}` })), rows = [];
       const policy = createPrismPolicy({ fetchResource: (url) => fetch(url), onUnavailable: (error) => { throw error; } });
       if (!policy.available) throw new Error("WebGPU unavailable; no fallback measurements allowed");

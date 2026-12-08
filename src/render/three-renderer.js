@@ -1,3 +1,4 @@
+import { ThreeTableInput } from "./three-table-input.js";
 import {
   ACESFilmicToneMapping,
   AmbientLight,
@@ -42,10 +43,8 @@ import {
   MELD_SCALE,
   meldDisplayLayout,
   meldRightExtension,
-  ownHandDoubleClickSafeBounds,
   meldTransform,
   ownHandOverlayTransform,
-  OWN_HAND_DRAG,
   presentedHandTransform,
   presentedTileHingeTransform,
   RIVER_TILE_GAP,
@@ -125,8 +124,7 @@ export class MahjongThreeRenderer {
     this.replayAnalysisScores = null;
     this.activeOwnTileIds = new Set();
     this.highlightableTiles = new Set();
-    this.dragState = null;
-    this.lastTap = { tileId: 0, time: 0 };
+    this.input = new ThreeTableInput(this);
     this.contextLost = false;
     this.destroyed = false;
     this.appearanceVersion = 0;
@@ -252,15 +250,15 @@ export class MahjongThreeRenderer {
     this.tileFactory = new ThreeTileFactory(faceAtlas);
     this.deferDefaultTextures();
 
-    this.onPointerDown = (event) => this.handlePointerDown(event);
-    this.onPointerMove = (event) => this.handlePointerMove(event);
-    this.onPointerLeave = () => this.handlePointerLeave();
-    this.onPointerUp = (event) => this.handlePointerUp(event);
+    this.onPointerDown = (event) => this.input.handlePointerDown(event);
+    this.onPointerMove = (event) => this.input.handlePointerMove(event);
+    this.onPointerLeave = () => this.input.handlePointerLeave();
+    this.onPointerUp = (event) => this.input.handlePointerUp(event);
     this.onPointerCancel = () => {
       this.cancelDrag(false);
       this.setHoveredTile(null, true);
     };
-    this.onDoubleClick = (event) => this.handleDoubleClick(event);
+    this.onDoubleClick = (event) => this.input.handleDoubleClick(event);
     this.renderer.domElement.addEventListener(
       "pointerdown",
       this.onPointerDown,
@@ -1354,193 +1352,7 @@ export class MahjongThreeRenderer {
     }
   }
 
-  handlePointerDown(event) {
-    if (this.ui?.readOnly === true) return;
-    const tile = this.pickTile(event);
-    const tileId = Number(tile?.userData.tileId || 0);
-    if (
-      !tileId ||
-      !this.state?.legalActions?.canDiscard ||
-      !tile.userData.discardable
-    )
-      return;
-    event.preventDefault();
-    this.cancelDrag(false);
-    // Freeze the currently rendered hover height. A click or drag continues
-    // from this exact position, even when the hover transition is mid-frame.
-    this.cancelOwnTileMotion();
-    const bounds = this.renderer.domElement.getBoundingClientRect();
-    const pointer = this.pointerToOverlay(event, bounds);
-    this.dragState = {
-      tile,
-      tileId,
-      pointerId: event.pointerId,
-      bounds,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      startX: pointer.x,
-      startY: pointer.y,
-      homeX: tile.position.x,
-      homeY: tile.position.y,
-      moved: false,
-      crossed: false,
-    };
-    this.renderer.domElement.setPointerCapture?.(event.pointerId);
-  }
-
-  handlePointerMove(event) {
-    if (this.ui?.readOnly === true) {
-      this.setHoveredTile(null);
-      this.renderer.domElement.style.cursor = "default";
-      return;
-    }
-    if (this.dragState && event.pointerId === this.dragState.pointerId) {
-      const drag = this.dragState;
-      const clientDistance = Math.hypot(
-        event.clientX - drag.startClientX,
-        event.clientY - drag.startClientY,
-      );
-      if (!drag.moved && clientDistance < OWN_HAND_DRAG.activationDistance)
-        return;
-      if (!drag.moved) {
-        drag.moved = true;
-        this.callbacks.onPreviewDragTile?.(drag.tileId);
-      }
-      const pointer = this.pointerToOverlay(event, drag.bounds);
-      drag.tile.position.x = drag.homeX + pointer.x - drag.startX;
-      drag.tile.position.y = drag.homeY + Math.max(0, pointer.y - drag.startY);
-      drag.crossed =
-        this.viewport.height / 2 - pointer.y <= OWN_HAND_DRAG.discardLineY;
-      this.renderer.domElement.style.cursor = "grabbing";
-      this.drawFrame();
-      return;
-    }
-    const tile = this.pickTile(event);
-    // Selection is available while waiting too. Only pointer-down starts a
-    // drag, so hover and the cursor should advertise selection independently
-    // from whether this turn may discard.
-    this.setHoveredTile(tile);
-    this.renderer.domElement.style.cursor = tile ? "pointer" : "default";
-  }
-
-  handlePointerUp(event) {
-    if (this.ui?.readOnly === true) {
-      this.cancelDrag(false);
-      this.setHoveredTile(null);
-      this.renderer.domElement.style.cursor = "default";
-      if (!this.pickTile(event) && this.pickTableConsole(event))
-        this.callbacks.onToggleScoreDisplay?.();
-      return;
-    }
-    const drag = this.dragState;
-    if (drag && event.pointerId === drag.pointerId) {
-      const { crossed, moved, tileId } = drag;
-      const canDiscard = this.state?.legalActions?.canDiscard === true;
-      const committedDiscard = moved && crossed && canDiscard;
-      this.cancelDrag(false, {
-        restorePreview: !committedDiscard,
-        restoreTile: !committedDiscard,
-      });
-      const hovered = canDiscard ? this.pickTile(event) : null;
-      this.setHoveredTile(hovered, moved);
-      this.renderer.domElement.style.cursor = hovered ? "pointer" : "default";
-      if (!canDiscard) return;
-      if (moved) {
-        if (crossed) this.callbacks.onDiscardTile(tileId);
-        return;
-      }
-      this.handleTileTap(tileId, true);
-      return;
-    }
-    const tile = this.pickTile(event);
-    const tileId = Number(tile?.userData.tileId || 0);
-    if (!tileId) {
-      this.lastTap = { tileId: 0, time: 0 };
-      if (this.pickTableConsole(event)) {
-        this.callbacks.onToggleScoreDisplay?.();
-        return;
-      }
-      if (!this.pickTableTile(event)) this.callbacks.onClearSelection?.();
-      return;
-    }
-    this.handleTileTap(tileId, tile.userData.discardable === true);
-  }
-
-  handleTileTap(tileId, discardable) {
-    const now = performance.now();
-    if (
-      discardable &&
-      this.state?.legalActions?.canDiscard &&
-      this.lastTap.tileId === tileId &&
-      now - this.lastTap.time < 340
-    ) {
-      this.callbacks.onDiscardTile(tileId);
-      this.lastTap = { tileId: 0, time: 0 };
-      return;
-    }
-    this.lastTap = { tileId, time: now };
-    this.callbacks.onSelectTile(tileId);
-  }
-
-  handleDoubleClick(event) {
-    if (this.ui?.readOnly === true) return;
-    if (
-      this.pickTile(event) ||
-      this.pickTableTile(event) ||
-      this.pickTableConsole(event)
-    )
-      return;
-    const pointer = this.pointerToOverlay(event);
-    const safeBounds = ownHandDoubleClickSafeBounds(
-      this.viewport.width,
-      this.viewport.height,
-    );
-    if (
-      pointer.x >= safeBounds.left &&
-      pointer.x <= safeBounds.right &&
-      pointer.y >= safeBounds.bottom &&
-      pointer.y <= safeBounds.top
-    )
-      return;
-    this.callbacks.onDoubleClickBlank?.();
-  }
-
-  handlePointerLeave() {
-    if (!this.dragState) this.setHoveredTile(null);
-  }
-
-  pointerToOverlay(
-    event,
-    bounds = this.renderer.domElement.getBoundingClientRect(),
-  ) {
-    return {
-      x:
-        ((event.clientX - bounds.left) / bounds.width - 0.5) *
-        this.viewport.width,
-      y:
-        (0.5 - (event.clientY - bounds.top) / bounds.height) *
-        this.viewport.height,
-    };
-  }
-
-  cancelDrag(
-    redraw = true,
-    { restorePreview = true, restoreTile = true } = {},
-  ) {
-    const drag = this.dragState;
-    if (restoreTile && drag?.tile?.parent) {
-      drag.tile.position.x = drag.homeX;
-      drag.tile.position.y = drag.homeY;
-    }
-    if (drag && this.renderer?.domElement.hasPointerCapture?.(drag.pointerId)) {
-      this.renderer.domElement.releasePointerCapture(drag.pointerId);
-    }
-    this.dragState = null;
-    if (drag?.moved && restorePreview) this.callbacks.onEndDragPreview?.();
-    if (drag && this.renderer?.domElement)
-      this.renderer.domElement.style.cursor = "default";
-    if (redraw) this.drawFrame();
-  }
+  cancelDrag(...args) { return this.input.cancelDrag(...args); }
 
   pickTile(event) {
     if (!this.pickableTiles.length) return null;

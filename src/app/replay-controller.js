@@ -1,3 +1,4 @@
+import { uiStateFor, commitUi } from "../ui/shared/state.jsx";
 import { resultDetailPageCount } from "../game/rules/game-format.js";
 import {
   buildMahjongPaipuTimeline,
@@ -49,6 +50,7 @@ export function createMahjongReplayController({
   setAnalysisScores = () => {},
   createAnalyzer = createReplayAnalyzer,
 }) {
+  const ui = uiStateFor(window.document ?? elements.result.ownerDocument);
   let replayRunId = 0;
   let analysisRunId = 0;
   let analyzer;
@@ -113,10 +115,10 @@ export function createMahjongReplayController({
     closePaipuPanel({ animate: false, restoreFocus: false });
     setGameInitializing(true);
     setPlayMode("replay");
-    elements.setup.hidden = true;
-    elements.result.hidden = true;
-    elements.loading.hidden = false;
-    elements.loading.classList.add("is-active");
+    ui.lobby.commit({ visible: false });
+    ui.result.commit({ suppressed: true });
+    ui.loading.commit({ visible: true });
+    ui.loading.commit({ active: true });
     try {
       const replayGame = await createReplayGame(record, 0);
       setGame(replayGame);
@@ -132,17 +134,16 @@ export function createMahjongReplayController({
         analysisEnabled: false,
         resultTransitioning: false,
       });
-      if (elements.matchSummaryRematch)
-        elements.matchSummaryRematch.textContent = "再次播放";
+      ui.matchSummary.commit({ replay: true });
       await applyPlayerPresentations?.(presentationRecord(record));
       presentation.suspend();
       tableController.reset();
       await tableController.refresh(replayGame.initialProjection, { animateDealIn: true });
-      elements.loading.hidden = true;
+      ui.loading.commit({ visible: false });
       elements.app.setAttribute("aria-busy", "false");
       settingsDialog.setSoloMatchActive(true);
       settingsDialog.setEndMatchLabel("common.lobby");
-      replayElements.controls.hidden = false;
+      ui.playback.commit({ visible: true });
       renderControls();
     } catch (error) {
       console.error("Mahjong paipu replay failed", error);
@@ -150,7 +151,7 @@ export function createMahjongReplayController({
       showMessage("牌谱回放无法启动");
     } finally {
       setGameInitializing(false);
-      elements.loading.hidden = true;
+      ui.loading.commit({ visible: false });
     }
   }
 
@@ -344,7 +345,7 @@ export function createMahjongReplayController({
     if (!singleStep) {
       presentation.suspend();
       tableController.reset();
-      elements.result.hidden = true;
+      ui.result.commit({ suppressed: true });
     }
     current.position = target;
     await tableController.refresh(projection, {
@@ -627,50 +628,30 @@ export function createMahjongReplayController({
       result.getAttribute("aria-hidden") === "false" &&
       presentation?.resultVisible === true &&
       current.resultTransitioning !== true;
-    replayElements.controls.classList.toggle("is-result-visible", Boolean(resultVisible));
     const roundWind = ["东", "南", "西", "北"][Math.max(0, Number(hand?.round?.wind) - 1)] || "牌谱";
     const roundNumber = Number(hand?.round?.number) || handIndex + 1;
     const completed = position >= timeline.steps.length;
-    replayElements.status.textContent = `${roundWind}${roundNumber}-${Number(hand?.round?.honba) || 0}`;
-    if (replayElements.stepStatus) replayElements.stepStatus.textContent = `${actionCount}手`;
-    replayElements.progress.max = String(timeline.steps.length);
-    replayElements.progress.value = String(position);
-    replayElements.progress.setAttribute("aria-valuetext", `${position} / ${timeline.steps.length}`);
-    replayElements.controls.setAttribute("aria-busy", String(current.seekTarget !== undefined));
-    setControlState(replayElements.previousHand, paipuPreviousHandPosition(timeline, position) === position);
-    setControlState(replayElements.nextHand, paipuNextHandPosition(timeline, position) === position);
-    setControlState(replayElements.stepBack, position === 0);
-    setControlState(replayElements.previousDraw, drawTarget(current, false) === position);
-    setControlState(replayElements.stepForward, completed);
-    setControlState(replayElements.nextDraw, drawTarget(current, true) === position);
-    setControlState(replayElements.toggle, completed && !current.playing);
-    setControlState(replayElements.speed, false);
-    replayElements.progress.setAttribute("aria-disabled", "false");
-    replayElements.speed.textContent = `${current.speed}×`;
-    replayElements.toggle.setAttribute("aria-label", current.playing ? "暂停" : "播放");
-    replayElements.toggle.setAttribute("aria-pressed", String(current.playing));
-    replayElements.toggle.title = current.playing ? "暂停" : "播放";
-    replayElements.toggle.querySelector('[data-lucide="play"]')?.toggleAttribute("hidden", current.playing);
-    replayElements.toggle.querySelector('[data-lucide="pause"]')?.toggleAttribute("hidden", !current.playing);
-    const visibility = replayElements.handVisibility;
-    if (replayElements.analysis) {
-      replayElements.analysis.setAttribute("aria-pressed", String(Boolean(current.analysisEnabled)));
-      replayElements.analysis.setAttribute("aria-busy", String(analysisPreparation?.current === current));
-      setControlState(replayElements.analysis, !window.navigator.gpu);
-    }
-    if (visibility) {
-      visibility.setAttribute("aria-pressed", String(current.showOpponentHands));
-      visibility.setAttribute("aria-label", current.showOpponentHands ? "隐藏其他玩家手牌" : "显示其他玩家手牌");
-      visibility.title = current.showOpponentHands ? "隐藏其他玩家手牌" : "显示其他玩家手牌";
-      visibility.querySelector('[data-lucide="eye"]')?.toggleAttribute("hidden", current.showOpponentHands);
-      visibility.querySelector('[data-lucide="eye-off"]')?.toggleAttribute("hidden", !current.showOpponentHands);
-      setControlState(visibility, false);
-    }
-  }
-
-  function setControlState(element, unavailable) {
-    element.disabled = unavailable;
-    element.setAttribute("aria-disabled", String(unavailable));
+    commitUi(() => {
+      ui.playback.patch({
+        resultVisible: Boolean(resultVisible),
+        round: `${roundWind}${roundNumber}-${Number(hand?.round?.honba) || 0}`,
+        step: `${actionCount}手`, position, length: timeline.steps.length,
+        busy: current.seekTarget !== undefined, playing: current.playing, speed: current.speed,
+        unavailable: {
+          previousHand: paipuPreviousHandPosition(timeline, position) === position,
+          nextHand: paipuNextHandPosition(timeline, position) === position,
+          stepBack: position === 0, previousDraw: drawTarget(current, false) === position,
+          stepForward: completed, nextDraw: drawTarget(current, true) === position,
+          toggle: completed && !current.playing, speed: false,
+        },
+      });
+      ui.autoActions.patch({
+        showOpponentHands: current.showOpponentHands,
+        analysisEnabled: Boolean(current.analysisEnabled),
+        analysisBusy: analysisPreparation?.current === current,
+        analysisAvailable: Boolean(window.navigator.gpu),
+      });
+    });
   }
 
   function onResultExitStart() {
@@ -701,9 +682,8 @@ export function createMahjongReplayController({
     analyzer = undefined;
     cancelAiResourceDownload?.();
     setReplayState(null);
-    replayElements.controls.hidden = true;
-    if (elements.matchSummaryRematch)
-      elements.matchSummaryRematch.textContent = "再来一局";
+    ui.playback.commit({ visible: false });
+    ui.matchSummary.commit({ replay: false });
     const replayGame = getGame();
     setGame(undefined);
     try {
@@ -715,8 +695,8 @@ export function createMahjongReplayController({
     } catch (error) {
       console.error("Mahjong paipu replay cleanup failed", error);
     } finally {
-      elements.result.hidden = true;
-      elements.loading.hidden = true;
+      ui.result.commit({ suppressed: true });
+      ui.loading.commit({ visible: false });
       setPlayMode("solo");
       settingsDialog.setOpen(false, { restoreFocus: false, animate: false });
       settingsDialog.setSoloMatchActive(false);

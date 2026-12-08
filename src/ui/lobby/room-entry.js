@@ -1,4 +1,4 @@
-import { viewFor } from "../shared/component.js";
+import { uiStateFor } from "../shared/state.jsx";
 export const ROOM_ENTRY_LABELS = Object.freeze({
   idle: "友人戦",
   busy: "创建中",
@@ -11,13 +11,13 @@ export function createMahjongRoomEntry({
   beforeCreate = () => {},
   showError,
 }) {
-  const view = viewFor(button.closest("#setup-panel"));
+  const view = uiStateFor(button.ownerDocument).lobby;
   let available = false;
   let busy = false;
   let destroyed = false;
 
   function render() {
-    view.update({ roomAvailable: available, roomBusy: busy });
+    view.commit({ roomAvailable: available, roomBusy: busy });
   }
 
   async function createRoom() {
@@ -37,7 +37,7 @@ export function createMahjongRoomEntry({
     }
   }
 
-  view.update({ onCreateRoom: createRoom });
+  view.commit({ onCreateRoom: createRoom });
   render();
   return {
     setContext(context) {
@@ -48,7 +48,7 @@ export function createMahjongRoomEntry({
     },
     destroy() {
       destroyed = true;
-      view.update({ onCreateRoom: undefined });
+      view.commit({ onCreateRoom: undefined });
     },
   };
 }

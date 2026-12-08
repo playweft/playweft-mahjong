@@ -9,7 +9,7 @@ import {
   registerGameOfflineServiceWorker,
   writeGameOfflineSettings,
 } from "./game-offline-cache.js";
-import { viewFor } from "../ui/shared/component.js";
+import { uiStateFor } from "../ui/shared/state.jsx";
 import { t } from "../i18n/index.js";
 
 export function createMahjongOfflineResourceController({
@@ -20,7 +20,7 @@ export function createMahjongOfflineResourceController({
   extraUrls = [],
   gameId = "mahjong",
 } = {}) {
-  const view = viewFor(button.closest("#offline-resources"));
+  const view = uiStateFor(button.ownerDocument).resources;
   const buildVersion = readBuildContentVersion();
   let state = "idle";
   let checking = true;
@@ -35,7 +35,7 @@ export function createMahjongOfflineResourceController({
       policyRow.contains(policyRow.ownerDocument.activeElement)
     )
       button.focus({ preventScroll: true });
-    view.update({ status: state, checking, animate });
+    view.commit({ status: state, checking, animate });
   }
 
   async function download() {
@@ -44,7 +44,7 @@ export function createMahjongOfflineResourceController({
     abortController = new AbortController();
     state = "downloading";
     render();
-    if (feedback) view.update({ feedback: { key: "offline.preparing" } });
+    if (feedback) view.commit({ feedback: { key: "offline.preparing" } });
     try {
       const results = await cacheGameOfflineResources(
         gameId,
@@ -56,13 +56,13 @@ export function createMahjongOfflineResourceController({
       if (failed) {
         state = "idle";
         if (feedback)
-          view.update({
+          view.commit({
             feedback: { key: "offline.partial", values: { saved: results.length - failed, failed } },
           });
       } else {
         state = "complete";
         if (feedback)
-          view.update({
+          view.commit({
             feedback: { key: "offline.complete", values: { count: results.length } },
           });
         const settings = writeGameOfflineSettings(gameId, {
@@ -79,9 +79,9 @@ export function createMahjongOfflineResourceController({
       state = "idle";
       if (error?.name === "AbortError") {
         await clearGameOfflineCache(gameId);
-        if (feedback) view.update({ feedback: { key: "offline.cancelled" } });
+        if (feedback) view.commit({ feedback: { key: "offline.cancelled" } });
       } else if (feedback) {
-        view.update({ feedback: { key: "offline.failed" } });
+        view.commit({ feedback: { key: "offline.failed" } });
       }
     } finally {
       if (currentOperation === operationId) {
@@ -103,7 +103,7 @@ export function createMahjongOfflineResourceController({
       mode: "none",
     });
     await notifyGameOfflineSettings(gameId, settings);
-    if (feedback) view.update({ feedback: { key: "offline.deleted" } });
+    if (feedback) view.commit({ feedback: { key: "offline.deleted" } });
     render();
   }
 

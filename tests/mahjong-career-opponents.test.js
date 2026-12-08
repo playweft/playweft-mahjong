@@ -1,3 +1,4 @@
+import { createUiState } from "../src/ui/shared/state.jsx";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CAREER_TIERS } from "../src/game/career/career.js";
@@ -56,7 +57,7 @@ for (const [tier, count] of [["E1", 0], ["A1", 3], ["C2", null]]) {
     let save;
     let options;
     const elements = { loading: { classList: { remove() {} } }, loadingMessage: {}, loadingSpinner: {}, setup: {}, app: { setAttribute() {} } };
-    const controller = createMahjongSoloMatchController({ elements,
+    const controller = createMahjongSoloMatchController({ elements, ui: createUiState(),
       getGame: () => game, setGame: (value) => game = value, getGameInitializing: () => false, setGameInitializing() {},
       getSoloSave: () => save, setSoloSave: (value) => save = value, getPlayerName: () => "玩家", getAutoActions: () => ({}),
       getCareerTier: () => tier, getMatchRules: () => ({}), persistSave: async () => {},

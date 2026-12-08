@@ -3,8 +3,8 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { LuaFactory } from "wasmoon";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
-import { evaluateCareerDecision } from "../src/game/career/evaluate-decision.js";
-import { assessDecisionEvidence } from "../src/game/career/decision-evidence.js";
+import { evaluateCareerDecision } from "./fixtures/legacy-career/evaluate-decision.js";
+import { assessDecisionEvidence } from "./fixtures/legacy-career/decision-evidence.js";
 
 const source = await readFile("src/game/rules/game.lua", "utf8");
 const fixtures = `

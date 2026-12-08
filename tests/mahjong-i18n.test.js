@@ -3,7 +3,7 @@ import test from "node:test";
 import { Window } from "happy-dom";
 import { h, render } from "preact";
 import { mountUi } from "./helpers/ui.jsx";
-import { viewFor } from "../src/ui/shared/component.js";
+import { uiStateFor } from "../src/ui/shared/state.jsx";
 import { createMahjongSettingsDialog } from "../src/ui/settings/settings-dialog.js";
 import { loadGameStorageCache } from "../src/storage/game-storage-cache.js";
 import { MAHJONG_STORAGE_KEYS } from "../src/storage/initialize.js";
@@ -123,9 +123,9 @@ test("general settings places appearance above resources and switches both class
   assert.equal(general.children[1].id, "offline-resources");
   const select = document.querySelector("#language-setting");
   assert.deepEqual([...select.options].map((option) => option.textContent), languageOptions().map(({ label }) => label));
-  const lobby = viewFor(document.querySelector("#setup-panel"));
-  const offline = viewFor(document.querySelector("#offline-resources"));
-  offline.update({ feedback: { key: "offline.complete", values: { count: 4 } } });
+  const lobby = uiStateFor(document).lobby;
+  const offline = uiStateFor(document).resources;
+  offline.commit({ feedback: { key: "offline.complete", values: { count: 4 } } });
   for (const [language, tab, heading, career] of [
     ["ja", "一般", "表示", "立志戦"], ["ko", "일반", "화면", "입지전"], ["en", "General", "Appearance", "Career"], ["zh", "通用", "外观", "立志戦"],
   ]) {
@@ -138,7 +138,7 @@ test("general settings places appearance above resources and switches both class
     assert.equal(document.querySelector(".setup-career-name").textContent.trim(), career);
     assert.equal(root.hidden, false);
     assert.equal(general.hidden, false);
-    assert.equal(viewFor(document.querySelector("#setup-panel")), lobby);
+    assert.equal(uiStateFor(document).lobby, lobby);
     assert.equal(select, document.querySelector("#language-setting"));
     assert.equal(entries.get(LANGUAGE_STORAGE_KEY), language);
     assert.equal(document.documentElement.lang, language);

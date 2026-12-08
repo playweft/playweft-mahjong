@@ -8,25 +8,26 @@ import {
 } from "../../game/rules/game-format.js";
 import { mahjongPresentationSeat } from "../../game/rules/seat-order.js";
 import { collectElements } from "./elements.js";
-import { viewFor } from "../shared/component.js";
+import { uiStateFor, commitUi } from "../shared/state.jsx";
 
 /** Publishes immutable UI snapshots. Components own all table markup and events. */
 export class MahjongDomView {
   constructor({
+    document = globalThis.document,
     onAction,
     onSelectTile,
     onDiscardTile,
     onTenpaiPreviewStart,
     onTenpaiPreviewEnd,
   }) {
-    this.elements = collectElements();
-    this.scene = viewFor(document.querySelector("#table-scene"));
-    this.status = viewFor(document.querySelector("#table-status"));
-    this.dock = viewFor(document.querySelector("#player-dock"));
-    this.result = viewFor(this.elements.result);
-    this.drawReveal = viewFor(this.elements.drawReveal);
-    this.countdown = viewFor(this.elements.countdown);
-    this.dock.update({
+    this.elements = collectElements(document);
+    this.scene = uiStateFor(document).scene;
+    this.status = uiStateFor(document).status;
+    this.dock = uiStateFor(document).dock;
+    this.result = uiStateFor(document).result;
+    this.drawReveal = uiStateFor(document).drawReveal;
+    this.countdown = uiStateFor(document).countdown;
+    this.dock.commit({
       onAction,
       onSelectTile,
       onDiscardTile,
@@ -40,7 +41,11 @@ export class MahjongDomView {
     this.countdownTimer = 0;
   }
 
-  render(state, events, selectedTileId, playerName, options = {}) {
+  render(...args) {
+    return commitUi(() => this.publishTable(...args));
+  }
+
+  publishTable(state, events, selectedTileId, playerName, options = {}) {
     const {
       showResult = true,
       showDrawReveal = false,
@@ -86,7 +91,7 @@ export class MahjongDomView {
               "玩家";
     }
     const currentRound = roundLabel(state.roundWind, state.handNumber);
-    let { heading, message } = this.scene.state;
+    let { heading, message } = this.scene.getSnapshot();
     if (state.phase !== "hand_ended") {
       const seat = activeSeat(state);
       const name = playerDisplayName(state, seat, {
@@ -125,7 +130,7 @@ export class MahjongDomView {
             ? "振听中：不能荣和，但仍可自摸"
             : "一番缚 · 赤宝牌各一枚";
     }
-    this.scene.update({
+    this.scene.commit({
       game: state,
       events,
       viewerSeat,
@@ -135,12 +140,12 @@ export class MahjongDomView {
       message,
       names: { ...this.names },
     });
-    this.status.update({
+    this.status.commit({
       game: state,
       selectedTileId,
       showHints: showGameHints,
     });
-    this.dock.update({
+    this.dock.commit({
       game: state,
       selectedTileId,
       viewerSeat,
@@ -152,7 +157,7 @@ export class MahjongDomView {
       tenpaiPreview,
       actionInFlight,
     });
-    this.drawReveal.update({
+    this.drawReveal.commit({
       game: state,
       visible: showDrawReveal,
       viewerSeat,
@@ -164,7 +169,11 @@ export class MahjongDomView {
       });
   }
 
-  renderSelection(
+  renderSelection(...args) {
+    return commitUi(() => this.publishSelection(...args));
+  }
+
+  publishSelection(
     state,
     selectedTileId,
     playerName,
@@ -177,14 +186,14 @@ export class MahjongDomView {
   ) {
     this.readOnly = readOnly;
     this.showGameHints = showGameHints;
-    this.dock.update({
+    this.dock.commit({
       selectedTileId,
       riichiMode,
       showHints: showGameHints,
       tenpaiPreview,
       readOnly,
     });
-    this.status.update({ selectedTileId, showHints: showGameHints });
+    this.status.commit({ selectedTileId, showHints: showGameHints });
     return this.visualUi(playerName, selectedTileId);
   }
 
@@ -192,9 +201,9 @@ export class MahjongDomView {
     return {
       selectedTileId,
       playerName,
-      roundLabel: this.scene.state.round,
-      heading: this.scene.state.heading,
-      message: this.scene.state.message,
+      roundLabel: this.scene.getSnapshot().round,
+      heading: this.scene.getSnapshot().heading,
+      message: this.scene.getSnapshot().message,
     };
   }
 
@@ -205,7 +214,8 @@ export class MahjongDomView {
     page = 0,
     { resultPageReady = false } = {},
   ) {
-    this.result.update({
+    this.result.commit({
+      suppressed: false,
       game: state,
       showResult,
       page,
@@ -213,16 +223,20 @@ export class MahjongDomView {
     });
   }
 
-  setMatchSummary(patch) {
+  setMatchSummary(...args) {
+    return commitUi(() => this.publishMatchSummary(...args));
+  }
+
+  publishMatchSummary(patch) {
     if (patch.visible !== undefined)
-      this.result.update({ summaryVisible: patch.visible });
-    const view = viewFor(this.elements.matchSummary);
+      this.result.commit({ summaryVisible: patch.visible });
+    const view = uiStateFor(this.elements.matchSummary.ownerDocument).matchSummary;
     if (
       patch.portraitSource !== undefined &&
-      patch.portraitSource !== view.state.portraitSource
+      patch.portraitSource !== view.getSnapshot().portraitSource
     )
       patch = { ...patch, portraitLoaded: false };
-    view.update(patch);
+    view.commit(patch);
   }
 
   commitPlayerPortrait(position, source, builtinCharacterId = "") {
@@ -230,7 +244,7 @@ export class MahjongDomView {
       source: typeof source === "string" ? source : "",
       builtinCharacterId,
     };
-    this.scene.update({ portraits: { ...this.portraits } });
+    this.scene.commit({ portraits: { ...this.portraits } });
   }
 
   applyPlayerIdentityState({
@@ -265,7 +279,7 @@ export class MahjongDomView {
         if (typeof names[position] === "string" && names[position])
           this.names[position] = names[position];
       }
-      this.scene.update({
+      this.scene.commit({
         portraits: { ...this.portraits },
         names: { ...this.names },
       });
@@ -312,7 +326,7 @@ export class MahjongDomView {
           (Date.now() - this.countdownLocalTime),
       ) / 1000,
     );
-    this.countdown.update({ seconds, visible: true });
+    this.countdown.commit({ seconds, visible: true });
   }
   stopCountdown() {
     if (this.countdownTimer) globalThis.clearInterval(this.countdownTimer);
@@ -321,6 +335,6 @@ export class MahjongDomView {
       this.countdownServerTime =
       this.countdownLocalTime =
         0;
-    this.countdown.update({ visible: false });
+    this.countdown.commit({ visible: false });
   }
 }

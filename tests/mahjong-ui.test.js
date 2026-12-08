@@ -1,5 +1,5 @@
 import { Window } from "happy-dom";
-import { viewFor } from "../src/ui/shared/component.js";
+import { uiStateFor } from "../src/ui/shared/state.jsx";
 import { mountUi, appMarkup } from "./helpers/ui.jsx";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -943,7 +943,7 @@ test("mahjong keeps action buttons in a fixed player-facing order", () => {
 
   const window = new Window();
   mountUi(window.document);
-  viewFor(window.document.querySelector("#player-dock")).update({ game: {
+  uiStateFor(window.document).dock.commit({ game: {
     players: ["a", "b", "c", "d"], ownHand: [], legalActions: { claims: [
       { kind: "ron", option: 4 }, { kind: "pon", option: 2 }, { kind: "kan", option: 3 }, { kind: "chi", option: 1 },
     ] },

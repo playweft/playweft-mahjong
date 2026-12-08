@@ -1,4 +1,4 @@
-import { viewFor } from "./component.js";
+import { uiStateFor } from "./state.jsx";
 /** Shows short, non-blocking Mahjong status notices over any screen. */
 export function createMahjongTransientNotice({
   element,
@@ -6,7 +6,7 @@ export function createMahjongTransientNotice({
   duration = 4600,
   transitionDuration = 180,
 } = {}) {
-  const view = element ? viewFor(element) : null;
+  const view = element ? uiStateFor(element.ownerDocument).notice : null;
   let hideTimer = 0;
   let concealTimer = 0;
 
@@ -20,13 +20,13 @@ export function createMahjongTransientNotice({
   function show(message) {
     if (!element || typeof message !== "string" || !message) return;
     clearTimers();
-    view.update({ message, visible: true });
+    view.commit({ message, visible: true });
     void element.offsetWidth;
-    view.update({ shown: true });
+    view.commit({ shown: true });
     hideTimer = window?.setTimeout(() => {
-      view.update({ shown: false });
+      view.commit({ shown: false });
       concealTimer = window?.setTimeout(() => {
-        if (!view.state.shown) view.update({ visible: false });
+        if (!view.getSnapshot().shown) view.commit({ visible: false });
       }, transitionDuration);
     }, duration);
   }

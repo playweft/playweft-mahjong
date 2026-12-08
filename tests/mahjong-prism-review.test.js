@@ -1,10 +1,11 @@
+import { effectiveReviewCount } from "../src/game/career/review-samples.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { evaluatePrismCareerDecision, PRISM_REVIEW_MODEL } from "../src/game/career/prism-review.js";
 import { decisionRecommendationScores } from "../src/game/career/decision-quality.js";
-import { accumulateReview, summarizeReviews } from "../src/game/career/review-statistics.js";
+import { accumulateReview, summarizeReviews } from "./fixtures/legacy-career/review-statistics.js";
 import { createCareer, parseCareer, placementTier } from "../src/game/career/career.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { createPrismPolicy } from "../src/runtime/prism-webgpu.js";
@@ -20,27 +21,38 @@ async function review(scores, action = { type: "discard", tileId: 1 }, overrides
   { available: true, evaluate: async () => ({ scores }) }, action, "human", { ...state, ...overrides });
 }
 
+const actionQuality = (evaluation) => decisionRecommendationScores(evaluation.skillObservation.losses)[evaluation.skillObservation.selected];
+function assertRestored(career) {
+  const restored = parseCareer(JSON.stringify(career));
+  assert.deepEqual(restored.analysis.skill, career.analysis.skill);
+  assert.equal(effectiveReviewCount([restored.analysis]), summarizeReviews([career.analysis]).reviewed);
+  assert.equal(restored.analysis.qualityTotal, undefined);
+  assert.equal(restored.analysis.majorMistakes, undefined);
+  assert.equal(restored.analysis.evidence, undefined);
+  assert.deepEqual(parseCareer(JSON.stringify(restored)), restored);
+}
+
 test("review shares posterior action quality while retaining raw Bayesian evidence", async () => {
   const equal = await review([0, 0.001]);
-  assert.equal(equal.review.quality, 89);
+  assert.equal(actionQuality(equal), 89);
   assert.equal(equal.agreed, false, "exact agreement remains distinct from decision quality");
   const bad = await review([0, 0.012]);
-  assert.equal(bad.review.quality, 37);
-  assert.equal(bad.review.major, true);
+  assert.equal(actionQuality(bad), 37);
+  assert.equal(bad.review.major, undefined);
   assert.equal(bad.review.policy, PRISM_REVIEW_MODEL);
   assert.deepEqual(bad.skillObservation, { losses: [.012, 0], selected: 0 });
-  assert.equal((await review([10, 10.012])).review.quality, bad.review.quality);
+  assert.equal(actionQuality(await review([10, 10.012])), actionQuality(bad));
   for (const loss of [0, .002, .005, .01, .02, .1]) {
-    assert.equal((await review([0, loss])).review.quality, decisionRecommendationScores([loss, 0])[0]);
+    assert.equal(actionQuality(await review([0, loss])), decisionRecommendationScores([loss, 0])[0]);
   }
 });
 
 test("riichi and dama share one candidate evaluation and physical copies do not become errors", async () => {
   const options = [discard(1), { action: { type: "riichi", tileId: 1 }, wire: { type: "riichi" } }];
-  assert.equal((await review([0, .012], { type: "discard", tileId: 3 }, {}, options)).review.major, true);
-  assert.equal((await review([0, .012], { type: "riichi", tileId: 3 }, {}, options)).review.quality, 100);
+  assert.equal((await review([0, .012], { type: "discard", tileId: 3 }, {}, options)).review.scoreLoss, .012);
+  assert.equal(actionQuality(await review([0, .012], { type: "riichi", tileId: 3 }, {}, options)), 100);
   const duplicate = await review([0, .05], { type: "discard", tileId: 2 }, {}, [discard(1), discard(2)]);
-  assert.equal(duplicate.review.quality, 100, "hand-discard and tsumogiri remain different observations");
+  assert.equal(actionQuality(duplicate), 100, "hand-discard and tsumogiri remain different observations");
   assert.equal(await review([0, 0], { type: "discard", tileId: 1 }, {}, [discard(1), discard(3)]), null);
 });
 
@@ -51,13 +63,13 @@ test("obvious passes and wins retain Bayesian evidence without inflating legacy 
   const pass = await review([0, -.1], { type: "pass" }, claimState, options);
   assert.equal(pass.eligible, undefined);
   assert.deepEqual(pass.skillObservation, { losses: [0, .1], selected: 0 });
-  assert.equal((await review([0, .02], { type: "pass" }, claimState, options)).review.major, true);
+  assert.equal((await review([0, .02], { type: "pass" }, claimState, options)).review.scoreLoss, .02);
   const ron = { ...claimState, claimants: [{ playerId: "human", options: [{ kind: "ron", tileIds: {} }] }] };
   options[1].wire.type = "ron";
   const win = await review([0, .02], options[1].action, ron, options);
   assert.equal(win.eligible, undefined);
   assert.deepEqual(win.skillObservation, { losses: [.02, 0], selected: 1 });
-  assert.equal((await review([0, .02], { type: "pass" }, ron, options)).review.major, true);
+  assert.equal((await review([0, .02], { type: "pass" }, ron, options)).review.scoreLoss, .02);
 });
 
 test("forced, invalid and unavailable neural reviews cannot manufacture bad decisions", async () => {
@@ -100,13 +112,13 @@ test("Bayesian quality affects placement; legacy quality and mistake evidence do
     estimate: { mean: 95, decisions: 1, converged: true, configKey: prismSkillConfigKey() } };
   assert.equal(placementTier([{ points: 90, analysis: career.analysis }]), "C2");
   assert.equal(summarizeReviews([career.analysis]).reviewed, 36);
-  assert.deepEqual(parseCareer(JSON.stringify(career)), career);
+  assertRestored(career);
   career.analysis.eligible++;
   accumulateReview(career.analysis, { quality: 20, major: true, evidence: { hand: "2:1:0:1",
     dimensions: { defense: { confidence: 2, loss: 80, major: true, reason: "fixture" } } } });
   assert.equal(career.analysis.evidence.legacy.reviewed, 0);
   assert.equal(summarizeReviews([career.analysis]).reviewed, 37);
-  assert.deepEqual(parseCareer(JSON.stringify(career)), career);
+  assertRestored(career);
   assert.equal(placementTier([{ points: 90, analysis: career.analysis }]), "C2");
   assert.equal(placementTier([{ points: 120, analysis: career.analysis }]), "C2");
   const invalid = structuredClone(career);
@@ -134,7 +146,7 @@ test("a public pre-action snapshot recreates the same legal Prism request withou
   assert.equal(game.action(selected, "human").accepted, true);
   const after = structuredClone(game.checkpoint());
   const evaluated = await evaluatePrismCareerDecision(game, { available: true, evaluate: async () => ({ scores: request.options.map(() => 0) }) }, selected, "human", snapshot);
-  assert.equal(evaluated.review.quality, 100);
+  assert.equal(actionQuality(evaluated), 100);
   assert.deepEqual(game.checkpoint(), after);
 });
 

@@ -1,4 +1,4 @@
-import { viewFor } from "../shared/component.js";
+import { uiStateFor } from "../shared/state.jsx";
 import { getGameStorage } from "../../storage/game-storage-cache.js";
 import { changeLanguage } from "../../i18n/index.js";
 const DOUBLE_CLICK_TSUMOGIRI_KEY = "playweft.mahjong.double-click-tsumogiri";
@@ -35,8 +35,8 @@ export function createMahjongSettingsDialog({
   onOpenChange,
   onTabChange,
 }) {
-  const view = viewFor(root);
-  const nav = viewFor(trigger.closest("nav"));
+  const view = uiStateFor(root.ownerDocument).settings;
+  const nav = uiStateFor(root.ownerDocument).navigation;
   const document = root.ownerDocument,
     window = document.defaultView;
   let returnFocus = null,
@@ -59,7 +59,7 @@ export function createMahjongSettingsDialog({
     offline: readOfflinePolicy(),
   };
   function setTab(tab) {
-    view.update({ tab });
+    view.commit({ tab });
     onTabChange?.(tab);
   }
   function clearMotionTimers() {
@@ -70,25 +70,25 @@ export function createMahjongSettingsDialog({
   function finishClose() {
     if (open) return;
     clearMotionTimers();
-    view.update({ visible: false, open: false });
+    view.commit({ visible: false, open: false });
     if (restoreFocusAfterClose) returnFocus?.focus?.({ preventScroll: true });
     returnFocus = null;
   }
   function setOpen(next, { restoreFocus = true, animate = true } = {}) {
     if (next) {
       if (open) return;
-      const wasHidden = !view.state.visible;
+      const wasHidden = !view.getSnapshot().visible;
       open = true;
       clearMotionTimers();
       if (wasHidden) returnFocus = document.activeElement;
-      view.update({ visible: true, open: false });
-      nav.update({ settingsOpen: true });
+      view.commit({ visible: true, open: false });
+      nav.commit({ settingsOpen: true });
       setTab("operation");
       onOpenChange?.(true);
       const reveal = () => {
         openingFrame = 0;
         if (open) {
-          view.update({ open: true });
+          view.commit({ open: true });
           surface.focus({ preventScroll: true });
         }
       };
@@ -96,14 +96,14 @@ export function createMahjongSettingsDialog({
         openingFrame = window.requestAnimationFrame(reveal);
       else reveal();
     } else {
-      if (!open && !view.state.visible) return;
-      const wasVisible = view.state.open;
+      if (!open && !view.getSnapshot().visible) return;
+      const wasVisible = view.getSnapshot().open;
       open = false;
       onOpenChange?.(false);
       clearMotionTimers();
       restoreFocusAfterClose = restoreFocus;
-      view.update({ open: false });
-      nav.update({ settingsOpen: false });
+      view.commit({ open: false });
+      nav.commit({ settingsOpen: false });
       if (!animate || reduced() || !wasVisible) finishClose();
       else
         closingTimer = window.setTimeout(
@@ -184,7 +184,7 @@ export function createMahjongSettingsDialog({
         );
       } catch {}
     }
-    view.update({ values: { ...view.state.values, [key]: value } });
+    view.commit({ values: { ...view.getSnapshot().values, [key]: value } });
     ({
       gameHints: onGameHintsChange,
       music: onMusicVolumeChange,
@@ -194,7 +194,7 @@ export function createMahjongSettingsDialog({
       offline: onOfflinePolicyChange,
     })[key]?.(value);
   }
-  view.update({
+  view.commit({
     values,
     onClose: () => setOpen(false),
     onTab: setTab,
@@ -203,7 +203,7 @@ export function createMahjongSettingsDialog({
     onEndMatch,
     onOfflineAction,
   });
-  nav.update({ onSettings: () => setOpen(true) });
+  nav.commit({ onSettings: () => setOpen(true) });
   const transitionEnd = (event) => {
     if (!open && event.target === surface && event.propertyName === "transform")
       finishClose();
@@ -212,48 +212,48 @@ export function createMahjongSettingsDialog({
   document.addEventListener("keydown", onKeyDown);
   return {
     get gameHintsEnabled() {
-      return view.state.values.gameHints;
+      return view.getSnapshot().values.gameHints;
     },
     get autoWinAfterRiichiEnabled() {
-      return view.state.values.autoWin;
+      return view.getSnapshot().values.autoWin;
     },
     get doubleClickTsumogiriEnabled() {
-      return view.state.values.tsumogiri;
+      return view.getSnapshot().values.tsumogiri;
     },
     get doubleClickPassEnabled() {
-      return view.state.values.pass;
+      return view.getSnapshot().values.pass;
     },
     get discardVolumeScale() {
-      return view.state.values.discard / 100;
+      return view.getSnapshot().values.discard / 100;
     },
     get musicVolumeScale() {
-      return view.state.values.music / 100;
+      return view.getSnapshot().values.music / 100;
     },
     get masterVolumeScale() {
-      return view.state.values.master / 100;
+      return view.getSnapshot().values.master / 100;
     },
     get voiceVolumeScale() {
-      return view.state.values.voice / 100;
+      return view.getSnapshot().values.voice / 100;
     },
     get avatarSourcePreference() {
-      return view.state.values.avatar;
+      return view.getSnapshot().values.avatar;
     },
     setSoloMatchActive(soloActive) {
-      view.update({ soloActive, roomActive: false, roomIsOwner: false });
+      view.commit({ soloActive, roomActive: false, roomIsOwner: false });
     },
     setRoomMatchActive(roomActive, roomIsOwner = false) {
-      view.update({ soloActive: false, roomActive, roomIsOwner });
+      view.commit({ soloActive: false, roomActive, roomIsOwner });
     },
     setEndMatchLabel(endLabel) {
-      view.update({ endLabel });
+      view.commit({ endLabel });
     },
     setOpen,
     destroy() {
       open = false;
       restoreFocusAfterClose = false;
       finishClose();
-      nav.update({ settingsOpen: false, onSettings: undefined });
-      view.update({
+      nav.commit({ settingsOpen: false, onSettings: undefined });
+      view.commit({
         onClose: undefined,
         onTab: undefined,
         onValue: undefined,

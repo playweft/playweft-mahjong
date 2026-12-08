@@ -1,6 +1,6 @@
 import { POSITIONS } from "../../game/rules/constants.js";
 
-export function collectElements() {
+export function collectElements(document = globalThis.document) {
   return {
     app: document.querySelector("#mahjong-app"),
     settingsButton: document.querySelector("#settings-button"),
