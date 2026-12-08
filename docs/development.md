@@ -78,9 +78,8 @@ and imported through its public hook subpaths.
 
 ## Interface languages
 
-General settings has an Appearance group above Resources. The language picker
-uses `Intl.DisplayNames([language], { type: "language" })` so each language name
-is displayed in that language. The initial language comes from the saved choice,
+The language picker uses `Intl.DisplayNames([language], { type: "language" })`
+so each language name is displayed in that language. The initial language comes from the saved choice,
 then the browser's preferred supported language, then Chinese. Explicit choices
 are saved as `playweft.mahjong.language` through the normal acknowledged game
 storage; this new key has no legacy localStorage import. The document's `lang`
@@ -151,20 +150,24 @@ comparison, source licenses and rebuild commands.
 
 `solo-claim-controller.js` collects player intent while the Worker thinks, then
 applies responses by priority and seat. Until the player responds, claim
-controls stay interactive. The shared `claim-pacing.js` waits 250–400 ms after
-the renderer reports tile contact before an AI declares a claim. Computation
-overlaps the recognition interval; completed passes need no presentation delay.
+controls stay interactive. The shared `claim-pacing.js` delays AI claims until
+after the renderer reports tile contact. Computation overlaps the recognition
+interval; completed passes need no presentation delay.
 Room AI uses this same pacing, while its server-authorized per-actor contexts
 and action transport remain separate from solo authority.
 
-Room settings use the server-projected `roomIsOwner`: the host sees “返回大厅”
-and “返回对局”; other players and spectators see only “返回对局”. After confirmation,
-the host's `return_to_lobby` action resets the entire table to the game's opening
-lobby without leaving or dissolving the platform room. The Lua entry validates
+Room settings use the server-projected `roomIsOwner` to expose the host-only
+return action. The host's `return_to_lobby` action resets the table to the game's
+opening lobby without leaving or dissolving the platform room. The Lua entry validates
 ownership, cancels turn/result timers, clears the interrupted match and private
 hands, and keeps room members and their presentation preferences. Clients cancel
 old AI/analysis work, clear the table and results, then show host setup or guest
 waiting. Starting again uses a fresh deterministic seed.
+
+Room entry uses `rooms.create({ lobby: "platform" })` after flushing solo
+progress. The Manifest's `modes.room` supplies the Lua server and seat limits.
+The platform manages the lobby, and Mahjong enters the match on
+`room.stateChanged`.
 
 The bridge contract is documented in the platform's
 [integration guide](https://github.com/playweft/playweft/blob/main/docs/game-integration/README.md).
@@ -216,8 +219,7 @@ forward navigation within the same hand can resume without loading it again.
 Backward navigation or an unknown engine state reloads the recorded hand.
 The progress slider submits input continuously, and repeated targets coalesce.
 Previous/next commands use the requested position, so repeated presses accumulate.
-Double chevrons outside the single-step controls jump to the previous/next draw
-of the canonical viewer, labeled “上次摸牌” and “下次摸牌”. Their index comes
+Draw navigation uses the canonical viewer. Its index comes
 from recorded draw/claim events and semantic commands: dealer starts and rinshan
 draws count, while chi/pon turns without a draw do not. Navigation crosses hand
 boundaries and shares the same latest-target behavior. The slider is uncontrolled
@@ -231,67 +233,39 @@ Only real endpoints or missing browser capabilities disable a control.
 
 ## Replay AI analysis
 
-The left-side AI analysis toggle reuses career's resource preparation,
-confirmation and modal download ring. Its download dialog is portalled outside
-the hidden lobby so it also works during replay. No model loads before consent.
+Replay analysis reuses career's resource preparation. The download dialog is
+portalled outside the hidden lobby so it also works during replay. No model loads before consent.
 Analysis reads the canonical actor from the rules worker and sends only their
 public Prism request and own tiles to a separate inference worker. Revealing
 opponent hands changes presentation only. GPU startup never occupies the rules
-worker's playback queue. Fast seeks coalesce, stale results are discarded, and
-turn changes/off/exit clear the tile badges.
+worker's playback queue. Fast seeks coalesce and stale results are discarded.
+Changing turns, disabling analysis, or exiting replay clears the result.
 
-Badges compare the complete legal menu with the best action, using
-the shared relative posterior-precision display score. Riichi and dama use the
-same baseline and appear as `r87` and `37` on separate lines when applicable.
-Concealed/added kan appears as `k87` on the rightmost matching hand tile,
-including the drawn tile when it matches. A tile with all three legal choices
-stacks kan, riichi, ordinary discard; kan plus discard uses two lines. Each line retains its
-own selection color. A kan never creates an otherwise illegal discard row.
-Other legal actions appear beside the predicted draw slot: `tsumo`/`ron`, `kan`
-(daiminkan), `pon`, chi combinations, `abort` (nine terminals/honors), then `pass`,
-in that fixed top-to-bottom order. The list grows upward from the hand's bottom
-baseline, including when there is no drawn tile. It stays beside the full rack's
-reserved draw area after calls shorten the concealed hand, avoiding the replay
-toolbar. Labels and scores use one space.
-Chi consumes compact notation such as `24s`, `30m`, or `06p`; red fives use `0`
-but sort as five. Distinct red pon alternatives also retain their tile notation.
-Only the current viewer's pending claim menu is analyzed. Its consumed tiles are
-display metadata; only the existing public Prism request reaches the model.
-Zero loss is 100;
-positive losses are rounded and capped at 99. There is no subtracted tolerance
-or conversion to probabilities. Identical hand copies share their value; red
-fives and tsumogiri stay distinct. Illegal discards have no badge. Badges attach
-to the actual 3D tile, follow its animations and use the existing feedback pass.
-Analysis sessions and badge textures are released when analysis is turned off
-or replay exits. Stored historical placement reviews are not recalculated.
+Analysis covers the viewer's turn and their pending claim menu. Consumed tiles
+and the recorded choice are display metadata; only the public Prism request
+reaches the model. All legal candidates share the scoring baseline from
+`decision-quality.js`. Equivalent physical copies are merged while red tiles
+and hand/draw distinctions are preserved.
+
+`src/game/replay/ai-analysis.js` builds the analysis view model;
+`src/render/three-discard-scores.js` and `src/render/three-replay-actions.js` own its
+presentation. Inference sessions and render resources are released when analysis
+is disabled or replay exits. Stored placement reviews are not recalculated.
 
 ## Mahjong career progress
 
-The lobby has a `立志戦` submenu with three independent save slots and a
-`修練戦` submenu for the existing East and South free matches. Menu contents
-fade out/in while the scene and timber frame stay fixed. Empty slots display
-only their number and “新游戏”; format details live in a collapsed rules guide.
-Entering the slot menu focuses the first slot. Up/Down moves between slots;
-Enter/Space opens one, and Delete/Backspace requests deletion of an occupied slot.
-Touch/pen holds request deletion after 550 ms; movement over 10 CSS pixels,
-scroll cancellation, or leaving the page cancels the hold. A completed hold
-suppresses its release click. Deletion uses the existing platform/native
-confirmation, awaits storage acknowledgement, and restores the slot's cached
-record if storage fails. Empty slots cannot be deleted.
-Opening career starts the slot-menu transition immediately and checks a separate
-AI resource package in parallel on WebGPU devices. Missing
-resources prompt “模块将占用约 xxx MB 的下载流量和本地存储空间，是否继续？”;
-cancelling keeps the slot menu open without starting a match. Download confirmation
-waits until the menu transition finishes. Starting a match awaits an in-flight
+Career has three independent save slots. `CareerSlots.jsx` owns slot interactions;
+the lobby controller coordinates navigation, resource preparation and persistence.
+Deletion requires confirmation and storage acknowledgement, restoring the cached
+record if persistence fails.
+
+AI resource preparation runs independently of career-menu navigation.
+Downloads require user consent. Starting a match awaits an in-flight
 check/download, or rechecks the actual cache if preparation has already completed.
 Concurrent consumers share preparation rather than duplicate prompts/downloads.
-The amount rounds missing uncompressed
-resource bytes upward to 0.1 MB, a conservative transfer/storage estimate.
-The full FP32 package is approximately 7.9 MB: weights 7.066 MB, encoder 0.433 MB,
-compressed shape table 0.368 MB, GPU code 0.020 MB, plus metadata/module helpers.
 The source archive is not downloaded. A build-generated `ai/prism-v760/package.json`
-lists exact resource sizes and SHA-256 hashes. Network and encoder code are built
-as two self-contained ES modules, shared by both inference workers.
+defines the package's exact resource sizes and SHA-256 hashes. Network and
+encoder code are built as two self-contained ES modules, shared by both inference workers.
 Verified responses live in `playweft-ai:mahjong:prism-v760` Cache Storage, independently
 of full-game offline settings and app build versions. AI workers read cached data
 directly and import cached JS using temporary Blob URLs, revoked after import.
@@ -310,25 +284,17 @@ analysis counters together. Free practice keeps `playweft.mahjong.solo-save.v1`.
 Completed replay archives remain independent and may be evicted without losing
 career results. No account synchronization is implied by platform-owned storage.
 
-After the third placement match's final-hand result, the ordinary match summary
-is replaced by a paper-and-bamboo `定段結果` page. It shows the initial grade,
-all three matches' ranks, final scores and points, and their total; it does not
-display decision evaluation. “开始联赛” starts the first league match in the
-same slot, while “返回大厅” returns to the three career slots. The slot's
-`placementResultSeen` flag is acknowledged and flushed only on either action.
-An unacknowledged grade is shown when the slot is reopened after a reload.
-Older slots can show it once if league play has not already begun.
+Placement results persist until explicitly acknowledged. The slot's
+`placementResultSeen` flag is flushed on acknowledgement, so an unseen result
+survives reload. Older slots can show it once if league play has not begun.
 
-The eighth league match uses the same result page for `昇級結果`, `降級結果`
-or `残留結果`, including retention at the E1/A1 boundaries. It shows the settled
-grade, the completed period number and grade transition, all eight match results,
-and the total. `pendingLeagueResult` saves that full snapshot atomically with
-settlement before the active period resets. It survives reload and match cleanup
-until either “开始下一期” or “返回大厅” acknowledges and flushes it. The next
-period starts at zero points; returning to the lobby does not start a match.
+`pendingLeagueResult` saves the completed league period's result snapshot
+atomically with settlement before the active period resets. It survives reload
+and match cleanup until acknowledgement is flushed. The next period starts at
+zero points; returning to the lobby does not start a match.
 Existing slots without a snapshot still load, but cannot reconstruct already
 cleared historical match rows. New periods started before the update settle
-normally and produce the full result page when their eighth match completes.
+normally and produce a result snapshot when their eighth match completes.
 
 Version 1 progression is deliberately game-specific, not the official league
 rulebook: three hanchan placement matches, then eight hanchan per period across
@@ -391,8 +357,8 @@ animation nor the authoritative worker's next AI/claim request waits for review.
 The session presents these accepted discards before persistence, including a
 match-ending discard. The journal is saved immediately; late evaluations update
 the latest journal only while the originating match/save generation is active.
-Settlement waits for outstanding reviews before computing the grade, and
-“暂时离开” drains them before closing the worker and flushing storage. Worker
+Settlement waits for outstanding reviews before computing the grade. Leaving a
+career match drains pending reviews before closing the worker and flushing storage. Worker
 failure or review timeout counts as unavailable rather than an incorrect choice.
 On WebGPU, `prism-review.js` evaluates all candidates together, including riichi
 and dama. Loss is `max(scores) - selectedScore` in the model's
@@ -405,17 +371,11 @@ For all semantically distinct legal options, use the precision likelihood
 `100 * b(a) / b(best)`. The whole candidate menu contributes to this score.
 Duplicate physical copies are merged, retaining red and hand/draw distinctions.
 Replay normalizes against the complete legal menu, including riichi, ordinary
-discards and self-draw wins. A tile with a legal riichi discard shows two lines,
-`r87` then `37`, using the same baseline for both actions.
-Concealed/added kan adds a `k` line on the rightmost matching tile. Lines follow
-kan, riichi, ordinary-discard order when present. Ordinary discards always use
-an unprefixed score. Illegal actions have no row.
+discards, kans, wins and claim responses.
 The next recorded action for the current viewer is resolved inside the rules
 worker and attached as display metadata, never included in Prism's inference
 request. Claim selection lookup stays inside the contiguous response window,
-even when another seat's response is logged first. If the selected action is optimal, optimal scores are pale green;
-otherwise optimal scores are pale gold and the selected action is pale red.
-Other scores are muted gray. Riichi and dama lines are colored independently.
+even when another seat's response is logged first.
 There is no separate loss interpolation curve. Two alternatives separated by
 0.005 have relative quality 60 in the continuous model; other menus can differ.
 Display scores are rounded, with 100 reserved for exactly zero loss and positive
@@ -502,16 +462,13 @@ skill diagnostics, not calibrated expected-point losses, probabilities or Elo.
 Final settlement and the resumable match are written together, deduplicated by
 match ID. Starting the next match allocates a fresh seed and ID. Restoring a
 finished but unsettled checkpoint repairs its settlement; restoring an already
-settled result never counts the match twice. Settings offers “暂时离开” during
-career play. Invalid slot records block startup and preserve the original data.
+settled result never counts the match twice. Invalid slot records block startup
+and preserve the original data.
 
 
 ### Brush font coverage
 
-Mahjong uses the Bakudai subset for lobby mode signs, match/round/wind labels,
-action buttons/callouts, result continuation/waiting labels, traditional yaku
-names, draw reasons, and career result titles/buttons/grades. Ordinary settings text, career save summaries, player
-names, and score-sheet numbers use their existing UI/Kalam fonts.
+The Bakudai font subset is generated from UI markup and dynamic game labels.
 
 `npm run fonts:check` verifies the generated glyph list
 against the current lobby labels, career-result labels and known dynamic brush labels. Rebuild using
@@ -519,11 +476,6 @@ against the current lobby labels, career-result labels and known dynamic brush l
 The script regenerates the text list, checks source coverage, builds WOFF2 and
 verifies its output cmap. Missing simplified 继/续/厅/联/赛/开 codepoints use
 the corresponding 繼/續/廳/聯/賽/開 glyphs while preserving UI/accessibility text.
-
-The home `友人戦` sign uses `rooms.create({ lobby: "platform" })` after
-flushing solo progress. The Manifest's `modes.room` supplies the Lua server
-and seat limits. The platform manages the lobby, and Mahjong enters the
-match on `room.stateChanged`.
 
 ## Build-time base path
 

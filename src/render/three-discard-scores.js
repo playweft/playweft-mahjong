@@ -9,6 +9,8 @@ export const DISCARD_SCORE_COLORS = Object.freeze({
   other: "#aab4ae",
 });
 
+const SCORE_TOP_OFFSET = 3; // Pixels in the 1280 × 720 game viewport.
+
 /** Badges belong to their physical tile, including during draw animations. */
 export class ThreeDiscardScores {
   constructor() {
@@ -90,10 +92,16 @@ export class ThreeDiscardScores {
       const width = TILE_SIZE.width * (lines.length > 1 ? 0.76 : 0.66);
       const height = TILE_SIZE.height * (lines.length > 1 ? 0.46 + (lines.length - 2) * 0.18 : 0.28);
       badge.scale.set(width, height, 1);
+      // The local rack uses an orthographic camera. Its tile is tilted, but a
+      // Sprite stays camera-facing: align the badge's top in projected space.
+      const cosine = Math.cos(tile.rotation.x), sine = Math.sin(tile.rotation.x);
+      const tileTop = TILE_SIZE.height / 2 * Math.abs(cosine) + TILE_SIZE.depth / 2 * Math.abs(sine);
+      const z = TILE_SIZE.depth / 2 + 0.03;
+      const y = (tileTop + SCORE_TOP_OFFSET / tile.scale.y - height / 2 + z * sine) / cosine;
       badge.position.set(
         TILE_SIZE.width * 0.47 - width / 2,
-        TILE_SIZE.height * 0.49 - height / 2,
-        TILE_SIZE.depth / 2 + 0.03,
+        y,
+        z,
       );
       if (badge.parent !== tile) tile.add(badge);
     }
