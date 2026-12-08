@@ -41,7 +41,7 @@
   justify-content: center;
   color: rgba(248, 237, 207, 0.72);
   font: inherit;
-  font-size: 40px;
+  font-size: 1.5em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -317,7 +317,7 @@
   color: #f8f2df;
   cursor: pointer;
   font-family: "Mahjong Brush", "FZKai-Z03", STKaiti, KaiTi, serif;
-  font-size: 40px;
+  font-size: 1.5em;
   font-weight: 700;
   font-synthesis: weight;
   line-height: 1;

@@ -2,6 +2,13 @@ import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from "three";
 import { TILE_SIZE } from "./three-layout.js";
 import { TILE_FEEDBACK_LAYER } from "./three-tile-feedback.js";
 
+export const DISCARD_SCORE_COLORS = Object.freeze({
+  matched: "#b8e2bd",
+  best: "#f3dfa4",
+  chosen: "#efb3ac",
+  other: "#aab4ae",
+});
+
 /** Badges belong to their physical tile, including during draw animations. */
 export class ThreeDiscardScores {
   constructor() {
@@ -9,22 +16,25 @@ export class ThreeDiscardScores {
     this.materials = new Map();
   }
 
-  material(score) {
-    const label = String(score);
+  material(lines) {
+    const label = lines.map(({ text, tone }) => `${tone}:${text}`).join("\n");
     if (this.materials.has(label)) return this.materials.get(label);
+    const multiline = lines.length > 1;
     const canvas = document.createElement("canvas");
-    canvas.width = 160;
-    canvas.height = 96;
+    canvas.width = multiline ? 192 : 160;
+    canvas.height = multiline ? 160 : 96;
     const context = canvas.getContext("2d");
     context.fillStyle = "rgba(13, 35, 30, 0.94)";
     context.beginPath();
-    context.roundRect(2, 2, 156, 92, 16);
+    context.roundRect(2, 2, canvas.width - 4, canvas.height - 4, 16);
     context.fill();
-    context.fillStyle = "#fff0c9";
-    context.font = "600 62px system-ui, sans-serif";
+    context.font = `600 ${multiline ? 54 : 62}px system-ui, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText(label, 80, 49);
+    lines.forEach(({ text, tone }, index) => {
+      context.fillStyle = DISCARD_SCORE_COLORS[tone] ?? DISCARD_SCORE_COLORS.other;
+      context.fillText(text, canvas.width / 2, multiline ? 46 + index * 68 : 49);
+    });
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     const material = new SpriteMaterial({
@@ -39,33 +49,43 @@ export class ThreeDiscardScores {
 
   update(records, activeIds, scores) {
     const active = new Set();
-    for (const { tileId, score } of scores ?? []) {
-      if (!Number.isFinite(score)) continue;
+    for (const { tileId, score, riichiScore, scoreTone = "other", riichiTone = "other" } of scores ?? []) {
+      const hasRiichi = Number.isFinite(riichiScore);
+      const lines = [];
+      if (hasRiichi) lines.push({ text: `r${riichiScore}`, tone: riichiTone });
+      if (Number.isFinite(score)) lines.push({ text: hasRiichi ? `d${score}` : String(score), tone: scoreTone });
+      if (!lines.length) continue;
       const tile = records.get(Number(tileId))?.tile;
       if (!tile || !activeIds.has(Number(tileId))) continue;
       active.add(Number(tileId));
       let badge = this.badges.get(Number(tileId));
       if (!badge) {
-        badge = new Sprite(this.material(score));
+        badge = new Sprite(this.material(lines));
         badge.name = "replay-discard-score";
         badge.layers.set(TILE_FEEDBACK_LAYER);
         badge.raycast = () => {};
         badge.renderOrder = 100;
-        badge.scale.set(TILE_SIZE.width * 0.66, TILE_SIZE.height * 0.28, 1);
-        badge.position.set(
-          TILE_SIZE.width * 0.14,
-          TILE_SIZE.height * 0.35,
-          TILE_SIZE.depth / 2 + 0.03,
-        );
         this.badges.set(Number(tileId), badge);
       }
-      badge.material = this.material(score);
+      badge.material = this.material(lines);
+      const width = TILE_SIZE.width * (lines.length > 1 ? 0.76 : 0.66);
+      const height = TILE_SIZE.height * (lines.length > 1 ? 0.46 : 0.28);
+      badge.scale.set(width, height, 1);
+      badge.position.set(TILE_SIZE.width * 0.47 - width / 2, TILE_SIZE.height * 0.49 - height / 2,
+        TILE_SIZE.depth / 2 + 0.03);
       if (badge.parent !== tile) tile.add(badge);
     }
     for (const [id, badge] of this.badges) {
       if (active.has(id)) continue;
       badge.removeFromParent();
       this.badges.delete(id);
+    }
+    const used = new Set([...this.badges.values()].map((badge) => badge.material));
+    for (const [label, material] of this.materials) {
+      if (used.has(material)) continue;
+      material.map.dispose();
+      material.dispose();
+      this.materials.delete(label);
     }
   }
 

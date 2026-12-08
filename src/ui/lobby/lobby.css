@@ -360,7 +360,7 @@
   min-width: 0;
   text-align: center;
   font-family: "Mahjong Brush", STKaiti, KaiTi, serif;
-  font-size: 68px;
+  font-size: 2.625em;
   line-height: 1.04;
   white-space: nowrap;
   text-shadow: 0 1px 1px #331b0b22;
@@ -371,7 +371,7 @@
 html:lang(en) .setup-route-name,
 html:lang(ko) .setup-route-name {
   font-family: system-ui, sans-serif;
-  font-size: 48px;
+  font-size: 1.875em;
   font-weight: 500;
 }
 
@@ -436,7 +436,7 @@ html:lang(ko) .setup-route-name {
     linear-gradient(130deg, #314435, #172d24);
   color: #f4ddb0;
   box-shadow: inset 0 0 0 2px #f4d29325, 0 2px 3px #3e230e40;
-  font-size: 21px;
+  font-size: 0.875em;
   font-weight: 500;
   letter-spacing: 0.07em;
   transition: filter 150ms ease;
@@ -484,7 +484,7 @@ html:lang(ko) .setup-route-name {
   border-radius: 7px;
   color: #6f5133;
   background: #f3e6cc44;
-  font-size: 18px;
+  font-size: 0.75em;
   letter-spacing: 0.1em;
   list-style: none;
   cursor: pointer;
@@ -524,7 +524,7 @@ html:lang(ko) .setup-route-name {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 16px;
+  font-size: 0.625em;
   white-space: nowrap;
 }
 
@@ -669,30 +669,30 @@ html:lang(ko) .setup-route-name {
 .setup-panel[data-lobby-view="home"] .setup-route-sign { min-height: 112px; }
 .setup-lobby-page[hidden] { display: none; }
 .setup-submenu-header { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
-.setup-submenu-header h2 { margin: 0; font-size: 26px; font-weight: 500; }
-.setup-submenu-header button { border: 0; background: transparent; color: #63472d; padding: 8px 4px; font-size: 19px; }
-.setup-career-name { font-size: 68px; }
+.setup-submenu-header h2 { margin: 0; font-size: 1em; font-weight: 500; }
+.setup-submenu-header button { border: 0; background: transparent; color: #63472d; padding: 8px 4px; font-size: 0.875em; }
+.setup-career-name { font-size: 2.625em; }
 .career-slots { display: grid; gap: 12px; }
 .career-slot { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 124px; padding: 14px; border: 1px solid #a98a5a; border-radius: 7px; background: #fff6e440; color: #51351f; text-align: left; transition: background 160ms ease, border-color 160ms ease; }
 .career-slot.is-empty { border-color: #a98a5a88; background: transparent; }
 .career-slot { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.career-slot-number { font-size: 23px; color: #8d7455; font-family: Georgia, serif; }
+.career-slot-number { font-size: 0.875em; color: #8d7455; font-family: Georgia, serif; }
 .career-slot-info { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
 .career-slot-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
-.career-slot-title { font-size: 25px; font-weight: 500; line-height: 1.2; }
-.career-slot-status { font-size: 16px; line-height: 1.2; color: #70593d; }
+.career-slot-title { font-size: 1em; font-weight: 500; line-height: 1.2; }
+.career-slot-status { font-size: 0.625em; line-height: 1.2; color: #70593d; }
 .career-slot-status[data-career-status="playing"] { color: #365b40; }
-.career-slot-progress { font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; color: #70593d; }
+.career-slot-progress { font-size: 0.75em; line-height: 1.2; font-variant-numeric: tabular-nums; color: #70593d; }
 .career-slot-metrics { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
 .career-slot-metric { display: inline-flex; align-items: baseline; gap: 6px; }
-.career-slot-metric-label, .career-slot-unit { font-size: 15px; font-weight: 400; color: #70593d; }
-.career-slot-metric strong { font-family: Georgia, "Songti SC", serif; font-size: 22px; line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; }
-.career-slot-outcome { font-size: 16px; line-height: 1.2; color: #70593d; }
+.career-slot-metric-label, .career-slot-unit { font-size: 0.625em; font-weight: 400; color: #70593d; }
+.career-slot-metric strong { font-family: Georgia, "Songti SC", serif; font-size: 0.875em; line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; }
+.career-slot-outcome { font-size: 0.625em; line-height: 1.2; color: #70593d; }
 .career-slot:disabled { opacity: .5; }
 .career-guide { margin-top: 18px; color: #70593d; }
-.career-guide > summary { cursor: pointer; font-size: 15px; }
-.career-rules { margin: 12px 0 0; font-size: 13px; line-height: 1.7; }
-.career-evaluation-note { margin: 6px 0 0; font-size: 12px; color: #70593d; }
+.career-guide > summary { cursor: pointer; font-size: 0.625em; }
+.career-rules { margin: 12px 0 0; font-size: 0.5em; line-height: 1.7; }
+.career-evaluation-note { margin: 6px 0 0; font-size: 0.5em; color: #70593d; }
 .setup-panel[data-lobby-view="career"] .setup-secondary-actions,
 .setup-panel[data-lobby-view="career"] .setup-menu-divider { display: none; }
 .setup-panel[data-lobby-view="career"] .setup-menu-paper { overflow-y: auto; }

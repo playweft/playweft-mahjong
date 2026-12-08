@@ -47,7 +47,7 @@ async function handle(type, payload) {
   if (type === "view") return game.view(payload.viewerId, payload.viewOptions);
   if (type === "checkpoint") return game.checkpoint();
   if (type === "exportPaipu") return game.exportPaipu();
-  if (type === "replayAnalysisRequest") return replayAnalysisRequest(game, payload.actorId);
+  if (type === "replayAnalysisRequest") return replayAnalysisRequest(game, payload.actorId, payload.recordedAction);
   if (type === "restoreCheckpoint") {
     policy.reset();
     return {

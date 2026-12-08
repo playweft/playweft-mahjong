@@ -356,6 +356,16 @@ For all semantically distinct legal options, use the precision likelihood
 `b(a) = E[r * q(a|beta)] / E[q(a|beta)]`; relative action quality is
 `100 * b(a) / b(best)`. The whole candidate menu contributes to this score.
 Duplicate physical copies are merged, retaining red and hand/draw distinctions.
+Replay normalizes against the complete legal menu, including riichi, ordinary
+discards and self-draw wins. A tile with a legal riichi discard shows two lines,
+`r87` then `d37`, without spaces, using the same baseline for both actions.
+Tiles without a riichi option retain a single ordinary-discard score; illegal
+discards have no badge.
+The next recorded action for the current viewer is resolved inside the rules
+worker and attached as display metadata, never included in Prism's inference
+request. If the selected action is optimal, optimal scores are pale green;
+otherwise optimal scores are pale gold and the selected action is pale red.
+Other scores are muted gray. Riichi and dama lines are colored independently.
 There is no separate loss interpolation curve. Two alternatives separated by
 0.005 have relative quality 60 in the continuous model; other menus can differ.
 Display scores are rounded, with 100 reserved for exactly zero loss and positive

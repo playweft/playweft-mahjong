@@ -206,14 +206,14 @@
 
 .result-heading > span {
   color: var(--gold);
-  font-size: 44px;
+  font-size: 1.75em;
   font-weight: 850;
   letter-spacing: 0.08em;
 }
 
 .result-heading > strong {
   margin-top: 0;
-  font-size: 44px;
+  font-size: 1.75em;
 }
 
 .result-content > p {
@@ -506,7 +506,7 @@
   width: 100%;
   border-collapse: collapse;
   color: rgba(247, 241, 224, 0.96);
-  font-size: 35px;
+  font-size: 1.375em;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -552,7 +552,7 @@
   box-shadow: none;
   color: #f4e5c3;
   cursor: pointer;
-  font-size: 28px;
+  font-size: 0.875em;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -576,7 +576,7 @@
   border-color: #e0bd67;
   background: linear-gradient(145deg, #efd487, #b98938);
   color: #34240d;
-  font-size: 40px;
+  font-size: 1.5em;
 }
 
 .result-footer {

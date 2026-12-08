@@ -479,7 +479,11 @@ export function createMahjongReplayController({
         const valid = () => current === state() && current.analysisEnabled && !current.busy &&
           analysisRunId === runId && current.position === position;
         try {
-          const observation = await getGame()?.replayAnalysisRequest(current.record.viewerPlayerId);
+          const step = current.timeline.steps[position];
+          const recordedAction = step?.kind === "action" &&
+            current.record.players[step.command.seat - 1]?.id === current.record.viewerPlayerId
+            ? step.command.action : undefined;
+          const observation = await getGame()?.replayAnalysisRequest(current.record.viewerPlayerId, recordedAction);
           if (!valid() || !observation) continue;
           analyzer ??= createAnalyzer();
           const scores = await analyzer.evaluate(observation);

@@ -6,20 +6,62 @@ import { mountUi } from "./helpers/ui.jsx";
 import { createMahjongReplayController } from "../src/app/replay-controller.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { replayDiscardScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
+import { decisionRecommendationScores } from "../src/game/career/decision-quality.js";
+import { tileCode } from "../src/game/replay/replay-utils.js";
 
-test("discard analysis shares equivalent copies but separates red tiles and tsumogiri", () => {
+test("riichi and dama share a baseline, retaining red tiles and tsumogiri distinctions", () => {
   const discard = (tileId, tsumogiri = false) => ({ action: { type: "discard", tileId }, wire: { type: "discard", tsumogiri } });
   const observation = { drawnTile: 4, tiles: [1, 2, 5, 4, 17, 18, 9], request: { options: [
     discard(1), discard(5), discard(4, true), discard(17), discard(18),
     { action: { type: "riichi", tileId: 5 }, wire: { type: "riichi" } },
   ] } };
-  const scores = [0, -.01, -.00001, -.02, -.04, 100];
+  const scores = [0, -.01, -.00001, -.02, -.04, .005];
   assert.deepEqual(replayDiscardScores(observation, scores), [
-    { tileId: 1, score: 100 }, { tileId: 2, score: 100 }, { tileId: 5, score: 44 },
-    { tileId: 4, score: 99 }, { tileId: 17, score: 26 }, { tileId: 18, score: 13 }, { tileId: 9, score: null },
+    { tileId: 1, score: 64, riichiScore: null, scoreTone: "other", riichiTone: null },
+    { tileId: 2, score: 64, riichiScore: null, scoreTone: "other", riichiTone: null },
+    { tileId: 5, score: 32, riichiScore: 100, scoreTone: "other", riichiTone: "best" },
+    { tileId: 4, score: 63, riichiScore: null, scoreTone: "other", riichiTone: null },
+    { tileId: 17, score: 20, riichiScore: null, scoreTone: "other", riichiTone: null },
+    { tileId: 18, score: 11, riichiScore: null, scoreTone: "other", riichiTone: null },
+    { tileId: 9, score: null, riichiScore: null, scoreTone: null, riichiTone: null },
   ]);
   assert.deepEqual(replayDiscardScores(observation, scores.map((value) => value + 2)), replayDiscardScores(observation, scores));
   assert.throws(() => replayDiscardScores(observation, [NaN]), /Invalid/);
+});
+
+test("recorded riichi and dama selections receive independent matching or error colors", () => {
+  const observation = { drawnTile: 0, tiles: [1, 2, 5], request: { options: [
+    { action: { type: "discard", tileId: 1 }, wire: { tsumogiri: false } },
+    { action: { type: "riichi", tileId: 1 }, wire: { tsumogiri: false } },
+    { action: { type: "discard", tileId: 5 }, wire: { tsumogiri: false } },
+  ] } };
+  const values = [0, .005, -.005];
+  const wrong = replayDiscardScores({ ...observation, selectedAction: { type: "discard", tileId: 2 } }, values);
+  assert.equal(wrong[0].scoreTone, "chosen");
+  assert.equal(wrong[1].scoreTone, "chosen", "equivalent physical copies share the recorded action");
+  assert.equal(wrong[0].riichiTone, "best");
+  assert.equal(wrong[2].scoreTone, "other");
+  const right = replayDiscardScores({ ...observation, selectedAction: { type: "riichi", tileId: 2 } }, values);
+  assert.equal(right[0].riichiTone, "matched");
+  assert.equal(right[1].riichiTone, "matched");
+  assert.equal(right[0].scoreTone, "other", "dama does not inherit riichi's selected color");
+  assert.deepEqual(right.map(({ score, riichiScore }) => [score, riichiScore]),
+    wrong.map(({ score, riichiScore }) => [score, riichiScore]), "selection colors never change model quality");
+});
+
+test("non-discard legal actions also participate in replay normalization", () => {
+  const observation = { drawnTile: 0, tiles: [1], selectedAction: { type: "tsumo" }, request: { options: [
+    { action: { type: "discard", tileId: 1 }, wire: { tsumogiri: false } },
+    { action: { type: "riichi", tileId: 1 }, wire: { tsumogiri: false } },
+    { action: { type: "tsumo" }, wire: { type: "tsumo" } },
+  ] } };
+  const expected = decisionRecommendationScores([.01, .005, 0]);
+  const [tile] = replayDiscardScores(observation, [-.01, -.005, 0]);
+  assert.equal(tile.score, expected[0]);
+  assert.equal(tile.riichiScore, expected[1]);
+  assert.ok(tile.riichiScore < 100, "riichi cannot be perfect when a better win is available");
+  assert.equal(tile.scoreTone, "other");
+  assert.equal(tile.riichiTone, "other");
 });
 
 test("duplicated physical copies cannot change the posterior action quality", () => {
@@ -29,6 +71,11 @@ test("duplicated physical copies cannot change the posterior action quality", ()
   const duplicate = { ...base, request: { options: [discard(1), discard(5), discard(2)] } };
   assert.deepEqual(replayDiscardScores(duplicate, [0, -.005, 0]), expected);
   assert.deepEqual(replayDiscardScores(duplicate, [0, -.005, -.0001]), expected);
+  const riichi = (tileId) => ({ action: { type: "riichi", tileId }, wire: { tsumogiri: false } });
+  const withRiichi = { ...base, request: { options: [...base.request.options, riichi(1)] } };
+  const duplicateRiichi = { ...base, request: { options: [...withRiichi.request.options, riichi(2)] } };
+  assert.deepEqual(replayDiscardScores(duplicateRiichi, [0, -.005, .005, .005]),
+    replayDiscardScores(withRiichi, [0, -.005, .005]));
 });
 
 test("replay observations stay canonical, hide opponents even in an open-hand view, and never mutate the engine", async (t) => {
@@ -51,6 +98,10 @@ test("replay observations stay canonical, hide opponents even in an open-hand vi
     });
   }
   assert.equal(replayAnalysisRequest(game, "p0"), null);
+  const chosen = observation.tiles[0];
+  const withSelection = replayAnalysisRequest(game, "p1", { type: "discard", tile: tileCode(chosen), tsumogiri: false });
+  assert.deepEqual(withSelection.selectedAction, { type: "discard", tileId: chosen });
+  assert.deepEqual(withSelection.request, observation.request, "recorded action is display metadata, not inference input");
   assert.deepEqual(game.checkpoint(), before);
 });
 
@@ -74,7 +125,7 @@ function fixture(t, { accepted = true } = {}) {
   const controller = createMahjongReplayController({ window: { navigator: { gpu: {} } },
     elements: { result: query("#result-panel"), loading: {}, app: {} }, replayElements,
     getReplayState: () => current, setReplayState: (value) => { current = value; },
-    getGame: () => ({ replayAnalysisRequest: async () => ({ position: current.position }),
+    getGame: () => ({ replayAnalysisRequest: async (actorId, recordedAction) => ({ position: current.position, actorId, recordedAction }),
       action: async () => ({ result: { accepted: true }, projection: { state: { phase: "playing" } } }) }),
     tableController: { getState: () => ({ phase: "playing" }), refresh: async () => {} },
     presentation: { resultVisible: false }, showMessage: (error) => errors.push(error),
@@ -100,6 +151,7 @@ test("slow analysis does not block playback and cannot paint a stale turn or rea
   const f = fixture(t);
   await f.controller.toggleAnalysis(); await f.tick();
   assert.equal(f.evaluations.length, 1);
+  assert.deepEqual(f.evaluations[0].observation.recordedAction, { type: "pass" });
   await f.controller.advance();
   assert.equal(f.current.position, 1, "playback advances while the GPU request is unresolved");
   f.evaluations[0].resolve([{ tileId: 1, score: 100 }]); await f.tick();

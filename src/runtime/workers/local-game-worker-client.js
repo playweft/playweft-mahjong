@@ -161,8 +161,8 @@ export async function createLocalLuaGame(options = {}) {
       exportPaipu() {
         return request("exportPaipu");
       },
-      replayAnalysisRequest(actorId = options.playerId) {
-        return request("replayAnalysisRequest", { actorId });
+      replayAnalysisRequest(actorId = options.playerId, recordedAction) {
+        return request("replayAnalysisRequest", { actorId, recordedAction });
       },
       restoreCheckpoint(checkpoint, viewerId = options.playerId) {
         return request("restoreCheckpoint", { checkpoint, viewerId }).then((response) =>
