@@ -22,7 +22,7 @@ export class AutoActions extends ViewComponent {
           aria-label={this.context.t("replay.aiAnalysis")}
           hidden
         >
-          <Icon name="brain-circuit" />
+          <Icon name="cpu-ai" />
         </Button>
         <Button
           id="replay-hand-visibility-button"

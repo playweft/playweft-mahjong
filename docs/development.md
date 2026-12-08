@@ -206,6 +206,29 @@ locally, the game displays the built-in theme and preserves the preference.
 Deleting a theme removes its files and preferences; deleting the selected theme
 also selects the built-in default. Theme files are not platform or cloud saves.
 
+## Replay navigation
+
+Navigation records the latest requested position independently of the displayed
+position. Rule mutations run in order, but controls remain interactive. Every
+new target supersedes older work; obsolete targets stop at rule-action boundaries
+and never publish a stale projection. A completed engine step is retained so
+forward navigation within the same hand can resume without loading it again.
+Backward navigation or an unknown engine state reloads the recorded hand.
+The progress slider submits input continuously, and repeated targets coalesce.
+Previous/next commands use the requested position, so repeated presses accumulate.
+Double chevrons outside the single-step controls jump to the previous/next draw
+of the canonical viewer, labeled “上次摸牌” and “下次摸牌”. Their index comes
+from recorded draw/claim events and semantic commands: dealer starts and rinshan
+draws count, while chi/pon turns without a draw do not. Navigation crosses hand
+boundaries and shares the same latest-target behavior. The slider is uncontrolled
+by component rendering after its initial value, so rerenders cannot reset it.
+
+Opponent-hand visibility is a separate desired/displayed preference. Its button
+updates immediately; if rules are rebuilding, reading the visible projection
+waits for stable state and applies the latest preference. AI resource preparation
+has its own lifecycle and never disables navigation or visibility controls.
+Only real endpoints or missing browser capabilities disable a control.
+
 ## Replay AI analysis
 
 The left-side AI analysis toggle reuses career's resource preparation,
@@ -217,11 +240,13 @@ opponent hands changes presentation only. GPU startup never occupies the rules
 worker's playback queue. Fast seeks coalesce, stale results are discarded, and
 turn changes/off/exit clear the tile badges.
 
-Badges compare ordinary legal discards with the best ordinary discard, using
-the same loss-to-quality mapping as placement review. Zero loss is 100;
+Badges compare the complete legal menu with the best action, using
+the shared relative posterior-precision display score. Riichi and dama use the
+same baseline and appear as `r87` and `d37` on separate lines when applicable.
+Zero loss is 100;
 positive losses are rounded and capped at 99. There is no subtracted tolerance
 or conversion to probabilities. Identical hand copies share their value; red
-fives and tsumogiri stay distinct. Illegal discards show a dash. Badges attach
+fives and tsumogiri stay distinct. Illegal discards have no badge. Badges attach
 to the actual 3D tile, follow its animations and use the existing feedback pass.
 Analysis sessions and badge textures are released when analysis is turned off
 or replay exits. Stored historical placement reviews are not recalculated.

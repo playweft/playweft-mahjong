@@ -8,6 +8,7 @@ import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { replayDiscardScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
 import { decisionRecommendationScores } from "../src/game/career/decision-quality.js";
 import { tileCode } from "../src/game/replay/replay-utils.js";
+import { buildMahjongPaipuTimeline } from "../src/game/replay/paipu-playback.js";
 
 test("riichi and dama share a baseline, retaining red tiles and tsumogiri distinctions", () => {
   const discard = (tileId, tsumogiri = false) => ({ action: { type: "discard", tileId }, wire: { type: "discard", tsumogiri } });
@@ -105,39 +106,203 @@ test("replay observations stay canonical, hide opponents even in an open-hand vi
   assert.deepEqual(game.checkpoint(), before);
 });
 
-function fixture(t, { accepted = true } = {}) {
+function fixture(t, { accepted = true, loadReplayHand = async () => ({ projection: { state: { phase: "playing" } } }),
+  applyAction, prepareResources, gameOverride, applyPresentations } = {}) {
   const window = new Window();
   const unmount = mountUi(window.document);
   const query = (selector) => window.document.querySelector(selector);
-  let current = { record: { viewerPlayerId: "p1", players: [{ id: "p1" }] }, position: 0, speed: 1,
-    playing: false, playbackRunId: 0, busy: false, analysisEnabled: false,
+  let current = { record: { viewerPlayerId: "p1", players: [{ id: "p1" }], hands: [{}] }, position: 0, speed: 1,
+    playing: false, playbackRunId: 0, analysisEnabled: false, showOpponentHands: false, renderedOpponentHands: false,
     timeline: { hands: [{ round: { wind: 1, number: 1 } }], handStarts: [0], steps: [0, 1, 2].map(() => ({
       kind: "action", handIndex: 0, command: { seat: 1, action: { type: "pass" } },
     })) } };
-  const evaluations = [], badges = [], errors = [];
+  const evaluations = [], badges = [], errors = [], actions = [], refreshes = [], views = [], loads = [];
   let closed = 0, prepares = 0;
   const replayElements = Object.fromEntries(Object.entries({ controls: "#paipu-playback-controls",
     previousHand: "#paipu-replay-previous-hand", nextHand: "#paipu-replay-next-hand", status: "#paipu-replay-status",
     speed: "#paipu-replay-speed", stepBack: "#paipu-replay-step-back", toggle: "#paipu-replay-toggle",
+    previousDraw: "#paipu-replay-previous-draw", nextDraw: "#paipu-replay-next-draw",
     stepForward: "#paipu-replay-step-forward", progress: "#paipu-replay-progress", stepStatus: "#paipu-replay-step-status",
     handVisibility: "#replay-hand-visibility-button", analysis: "#replay-ai-analysis-button",
   }).map(([key, selector]) => [key, query(selector)]));
   const controller = createMahjongReplayController({ window: { navigator: { gpu: {} } },
     elements: { result: query("#result-panel"), loading: {}, app: {} }, replayElements,
     getReplayState: () => current, setReplayState: (value) => { current = value; },
-    getGame: () => ({ replayAnalysisRequest: async (actorId, recordedAction) => ({ position: current.position, actorId, recordedAction }),
-      action: async () => ({ result: { accepted: true }, projection: { state: { phase: "playing" } } }) }),
-    tableController: { getState: () => ({ phase: "playing" }), refresh: async () => {} },
-    presentation: { resultVisible: false }, showMessage: (error) => errors.push(error),
-    prepareAiResources: async () => { prepares++; return accepted; },
+    getGame: () => gameOverride ?? ({
+      loadReplayHand: (...args) => { loads.push(args); return loadReplayHand(...args); },
+      replayAnalysisRequest: async (actorId, recordedAction) => ({ position: current.position, actorId, recordedAction }),
+      action: async (...args) => {
+        actions.push(args);
+        return applyAction ? applyAction(...args) : { result: { accepted: true }, projection: { state: { phase: "playing" }, marker: actions.length } };
+      },
+      view: async (_, options) => {
+        views.push(options);
+        return { state: { phase: "playing" }, revealed: options?.revealAllHands === true };
+      },
+    }),
+    tableController: { getState: () => ({ phase: "playing" }), refresh: async (projection) => { refreshes.push(projection); }, reset() {}, syncMatchMusic() {} },
+    presentation: { resultVisible: false, suspend() {} }, showMessage: (error) => errors.push(error),
+    applyPlayerPresentations: applyPresentations,
+    prepareAiResources: async () => { prepares++; return prepareResources ? prepareResources() : accepted; },
     createAnalyzer: () => ({ evaluate: (observation) => new Promise((resolve) => evaluations.push({ observation, resolve })), close: () => { closed++; } }),
     setDiscardScores: (scores) => badges.push(scores),
   });
   const tick = () => new Promise((resolve) => setImmediate(resolve));
   t.after(async () => { unmount(); await window.happyDOM.close(); });
-  return { controller, evaluations, badges, errors, tick, current,
+  return { controller, evaluations, badges, errors, tick, current, progress: replayElements.progress,
+    replayElements, actions, refreshes, views, loads,
     get prepares() { return prepares; }, get closed() { return closed; } };
 }
+
+test("a delayed replay seek keeps the requested thumb position until its state is ready", async (t) => {
+  let complete;
+  const pending = new Promise((resolve) => { complete = resolve; });
+  const f = fixture(t, { loadReplayHand: () => pending });
+  f.controller.renderControls();
+  f.current.playing = true;
+  f.progress.value = "2";
+  const seek = f.controller.seek(2);
+  assert.equal(f.progress.value, "2", "pausing for the seek must not repaint the old position");
+  assert.equal(f.current.position, 0, "the authoritative position stays unchanged while loading");
+  assert.equal(f.current.playing, false);
+  assert.equal(f.current.seekTarget, 2);
+  f.controller.renderControls();
+  assert.equal(f.progress.value, "2", "intermediate refreshes retain the user's target");
+  assert.equal(f.progress.getAttribute("aria-valuetext"), "2 / 3");
+  complete({ projection: { state: { phase: "playing" } } });
+  await seek;
+  assert.equal(f.current.position, 2);
+  assert.equal(f.progress.value, "2");
+  assert.equal(f.current.seekTarget, undefined);
+  assert.deepEqual(f.errors, []);
+});
+
+test("a failed replay seek clears its target and restores the committed thumb position", async (t) => {
+  t.mock.method(console, "error", () => {});
+  let fail;
+  const pending = new Promise((_, reject) => { fail = reject; });
+  const f = fixture(t, { loadReplayHand: () => pending });
+  f.controller.renderControls();
+  f.progress.value = "2";
+  const seek = f.controller.seek(2);
+  assert.equal(f.progress.value, "2");
+  fail(new Error("Replay load failed"));
+  await seek;
+  assert.equal(f.current.position, 0);
+  assert.equal(f.progress.value, "0");
+  assert.equal(f.current.seekTarget, undefined);
+  f.controller.renderControls();
+  assert.equal(f.progress.value, "0", "a stale target must not survive an unsuccessful seek");
+  assert.deepEqual(f.errors, ["无法跳转到该位置"]);
+});
+
+test("a newer seek supersedes a pending one without rendering its obsolete target", async (t) => {
+  let complete;
+  const f = fixture(t, { loadReplayHand: () => new Promise((resolve) => { complete = resolve; }) });
+  const first = f.controller.seek(2);
+  await f.tick();
+  const latest = f.controller.seek(1);
+  assert.equal(f.progress.value, "1");
+  assert.equal(f.replayElements.handVisibility.getAttribute("aria-disabled"), "false");
+  assert.equal(f.replayElements.analysis.getAttribute("aria-disabled"), "false");
+  assert.equal(f.replayElements.speed.getAttribute("aria-disabled"), "false");
+  assert.equal(f.progress.getAttribute("aria-disabled"), "false");
+  complete({ projection: { state: { phase: "playing" }, marker: 0 } });
+  assert.equal(await first, false);
+  await latest;
+  assert.equal(f.current.position, 1);
+  assert.equal(f.progress.value, "1");
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [1]);
+  assert.equal(f.loads.length, 1, "the new seek reuses the completed load");
+});
+
+test("rapid next/previous requests are based on the latest target and skip intermediate frames", async (t) => {
+  let complete;
+  const f = fixture(t, { loadReplayHand: () => new Promise((resolve) => { complete = resolve; }) });
+  const first = f.controller.seek(1);
+  await f.tick();
+  const second = f.controller.advance();
+  const third = f.controller.advance();
+  assert.equal(f.progress.value, "3");
+  const back = f.controller.stepBack();
+  assert.equal(f.progress.value, "2");
+  complete({ projection: { state: { phase: "playing" }, marker: 0 } });
+  await Promise.all([first, second, third, back]);
+  assert.equal(f.current.position, 2);
+  assert.equal(f.actions.length, 2);
+  assert.equal(f.loads.length, 1);
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [2]);
+});
+
+test("a superseded in-flight action finishes safely and the new target resumes after it", async (t) => {
+  let complete;
+  let calls = 0;
+  const f = fixture(t, { applyAction: () => {
+    calls++;
+    if (calls === 1) return new Promise((resolve) => { complete = resolve; });
+    return { result: { accepted: true }, projection: { state: { phase: "playing" }, marker: calls } };
+  } });
+  const first = f.controller.seek(2);
+  await f.tick();
+  const latest = f.controller.seek(3);
+  complete({ result: { accepted: true }, projection: { state: { phase: "playing" }, marker: 1 } });
+  await Promise.all([first, latest]);
+  assert.equal(calls, 3, "the completed first action is never repeated");
+  assert.equal(f.current.position, 3);
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [3]);
+});
+
+test("hand visibility updates immediately during a seek and reads only the final engine state", async (t) => {
+  let complete;
+  const f = fixture(t, { loadReplayHand: () => new Promise((resolve) => { complete = resolve; }) });
+  const seek = f.controller.seek(2);
+  await f.tick();
+  const first = f.controller.toggleOpponentHands();
+  assert.equal(f.current.showOpponentHands, true);
+  assert.equal(f.replayElements.handVisibility.getAttribute("aria-pressed"), "true");
+  const second = f.controller.toggleOpponentHands();
+  const third = f.controller.toggleOpponentHands();
+  assert.equal(f.current.showOpponentHands, true);
+  assert.equal(f.views.length, 0, "the rebuilding engine is not queried for display");
+  complete({ projection: { state: { phase: "playing" } } });
+  await Promise.all([seek, first, second, third]);
+  assert.equal(f.current.position, 2);
+  assert.equal(f.refreshes.at(-1).revealed, true);
+  assert.equal(f.views.length, 1, "the final projection already uses the latest preference");
+  assert.equal(f.replayElements.handVisibility.getAttribute("aria-disabled"), "false");
+});
+
+test("analysis preparation does not block replay navigation", async (t) => {
+  let complete;
+  const f = fixture(t, { prepareResources: () => new Promise((resolve) => { complete = resolve; }) });
+  const preparation = f.controller.toggleAnalysis();
+  assert.equal(f.replayElements.analysis.getAttribute("aria-busy"), "true");
+  await f.controller.advance();
+  assert.equal(f.current.position, 1);
+  assert.equal(f.replayElements.stepBack.disabled, false);
+  assert.equal(f.replayElements.handVisibility.getAttribute("aria-disabled"), "false");
+  complete(true);
+  await preparation;
+  await f.tick();
+  assert.equal(f.current.analysisEnabled, true);
+  assert.equal(f.evaluations[0].observation.position, 1);
+});
+
+test("an obsolete navigation failure cannot cancel or report an error for a newer target", async (t) => {
+  t.mock.method(console, "error", () => {});
+  let fail;
+  let loads = 0;
+  const f = fixture(t, { loadReplayHand: () => ++loads === 1
+    ? new Promise((_, reject) => { fail = reject; })
+    : Promise.resolve({ projection: { state: { phase: "playing" } } }) });
+  const first = f.controller.seek(2);
+  await f.tick();
+  const latest = f.controller.seek(1);
+  fail(new Error("Obsolete load failed"));
+  await Promise.all([first, latest]);
+  assert.equal(f.current.position, 1);
+  assert.deepEqual(f.errors, []);
+});
 
 test("declined download does not start replay analysis", async (t) => {
   const f = fixture(t, { accepted: false });
@@ -165,4 +330,167 @@ test("slow analysis does not block playback and cannot paint a stale turn or rea
   assert.equal(f.badges.at(-1), null);
   assert.equal(f.closed, 1);
   assert.deepEqual(f.errors, []);
+});
+
+test("play can be started and paused while a navigation target is still loading", async (t) => {
+  let complete;
+  const f = fixture(t, { loadReplayHand: () => new Promise((resolve) => { complete = resolve; }) });
+  const seek = f.controller.seek(2);
+  await f.tick();
+  const playback = f.controller.toggle();
+  assert.equal(f.current.playing, true);
+  await f.controller.toggle();
+  assert.equal(f.current.playing, false);
+  complete({ projection: { state: { phase: "playing" } } });
+  await Promise.all([seek, playback]);
+  assert.equal(f.current.position, 2);
+  assert.equal(f.actions.length, 2, "pausing cancels the queued playback intent");
+});
+
+test("automatic playback still advances in order after removing global UI blocking", async (t) => {
+  const f = fixture(t);
+  f.current.speed = 4;
+  await f.controller.toggle();
+  assert.equal(f.current.position, 3);
+  assert.equal(f.current.playing, false);
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [1, 2, 3]);
+  assert.deepEqual(f.errors, []);
+});
+
+test("cancelled analysis preparation cannot enable analysis after its late completion", async (t) => {
+  let complete;
+  const f = fixture(t, { prepareResources: () => new Promise((resolve) => { complete = resolve; }) });
+  const preparation = f.controller.toggleAnalysis();
+  await f.controller.toggleAnalysis();
+  assert.equal(f.replayElements.analysis.getAttribute("aria-busy"), "false");
+  complete(true);
+  await preparation;
+  assert.equal(f.current.analysisEnabled, false);
+  assert.equal(f.evaluations.length, 0);
+});
+
+test("real-engine forward reuse and backward reload preserve the semantic paipu sequence", async (t) => {
+  const source = await readFile("src/game/rules/game.lua", "utf8");
+  t.mock.method(globalThis, "fetch", async () => new Response(source));
+  const players = [1, 2, 3, 4].map((i) => ({ id: `p${i}` }));
+  const options = { sourceUrl: "https://test/game.lua", playerId: "p1", players,
+    randomSeed: "0000000000000000000000003fd62b01",
+    settings: { initialDealerSeat: 1, canonicalMatchSeats: true } };
+  const original = await createLocalLuaGame(options);
+  t.after(() => original.close());
+  // Durable paipu assigns fresh physical copies on load. Compare tile faces,
+  // preserving red tiles, draw/hand choices and meld/discard semantics.
+  const array = (value) => Array.isArray(value) ? value : Object.values(value ?? {});
+  const gameplay = (state) => ({
+    phase: state.phase, turnIndex: state.turnIndex, drawnTile: state.drawnTile > 0 ? tileCode(state.drawnTile) : 0,
+    scores: state.scores,
+    hands: Object.fromEntries(players.map(({ id }) => [id, array(state.hands[id]).map(tileCode).sort()])),
+    discards: Object.fromEntries(players.map(({ id }) => [id, array(state.discards[id]).map((d) => ({ ...d, tile: tileCode(d.tile) }))])),
+    melds: Object.fromEntries(players.map(({ id }) => [id, array(state.melds[id]).map((m) => ({ ...m,
+      tiles: array(m.tiles).map(tileCode).sort(), ...(m.calledTile ? { calledTile: tileCode(m.calledTile) } : {}) }))])),
+  });
+  const expected = new Map([[0, gameplay(original.checkpoint().state)]]);
+  const actualDraws = Array.from({ length: 4 }, () => new Set());
+  const remember = () => {
+    const commands = original.exportPaipu().hands[0].commands;
+    const position = Array.isArray(commands) ? commands.length : Object.keys(commands).length;
+    const state = original.checkpoint().state;
+    expected.set(position, gameplay(state));
+    if (state.phase === "playing" && state.drawnTile > 0) actualDraws[state.turnIndex - 1].add(position);
+  };
+  remember();
+  for (let i = 0; i < 14; i++) {
+    const state = original.checkpoint().state;
+    if (state.phase === "hand_ended") break;
+    if (state.phase === "claiming") {
+      const plan = original.aiClaimDecisions("nobody");
+      let version = plan.version;
+      for (const choice of Object.values(plan.decisions).sort((a, b) => b.priority - a.priority || a.distance - b.distance)) {
+        const result = original.claimResponse(choice.action, choice.actorId, version);
+        version = result.version;
+        if (result.accepted) remember();
+      }
+    } else {
+      const choice = original.aiDecision("nobody");
+      assert.equal(original.action(choice.action, choice.actorId).accepted, true);
+      remember();
+    }
+  }
+  const record = original.exportPaipu();
+  assert.ok(record.hands[0].commands.length >= 10);
+  record.viewerPlayerId = "p1";
+  const replay = await createLocalLuaGame(options);
+  t.after(() => replay.close());
+  const game = {
+    checkpoint: () => replay.checkpoint(),
+    loadReplayHand: async (hand, viewer) => ({ projection: replay.loadReplayHand(hand, viewer) }),
+    action: async (action, actor) => ({ result: replay.action(action, actor), projection: replay.view("p1") }),
+    view: async (viewer, options) => replay.view(viewer, options),
+  };
+  const f = fixture(t, { gameOverride: game });
+  f.current.record = record;
+  f.current.timeline = buildMahjongPaipuTimeline(record);
+  assert.deepEqual(f.current.timeline.drawPositionsBySeat,
+    actualDraws.map((positions) => [...positions].sort((a, b) => a - b)), "draw indexes agree with real rule snapshots for every seat");
+  for (const target of [6, 2, 9, 0]) {
+    await f.controller.seek(target);
+    assert.equal(f.current.position, target);
+    assert.deepEqual(gameplay(replay.checkpoint().state), expected.get(target));
+  }
+  const obsolete = f.controller.seek(3);
+  const latest = f.controller.seek(8);
+  await Promise.all([obsolete, latest]);
+  assert.equal(f.current.position, 8);
+  assert.deepEqual(gameplay(replay.checkpoint().state), expected.get(8));
+  assert.deepEqual(f.errors, []);
+});
+
+test("a newer target also supersedes navigation awaiting presentation completion", async (t) => {
+  let complete;
+  let calls = 0;
+  const f = fixture(t, { applyPresentations: () => ++calls === 1
+    ? new Promise((resolve) => { complete = resolve; }) : undefined });
+  const first = f.controller.seek(1);
+  await f.tick();
+  const latest = f.controller.seek(2);
+  complete();
+  assert.equal(await first, false);
+  await latest;
+  assert.equal(f.current.position, 2);
+  assert.equal(f.progress.value, "2");
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [1, 2]);
+});
+
+test("draw-jump controls flank the single-step buttons and use concise accessible labels", (t) => {
+  const f = fixture(t);
+  const toolbar = f.replayElements.previousDraw.parentElement;
+  const order = [...toolbar.querySelectorAll('button')].map((button) => button.id);
+  assert.equal(order.indexOf('paipu-replay-previous-draw') + 1, order.indexOf('paipu-replay-step-back'));
+  assert.equal(order.indexOf('paipu-replay-step-forward') + 1, order.indexOf('paipu-replay-next-draw'));
+  assert.equal(f.replayElements.previousDraw.getAttribute('aria-label'), '上次摸牌');
+  assert.equal(f.replayElements.nextDraw.getAttribute('aria-label'), '下次摸牌');
+  assert.ok(f.replayElements.previousDraw.querySelector('[data-lucide="chevrons-left"]'));
+  assert.ok(f.replayElements.nextDraw.querySelector('[data-lucide="chevrons-right"]'));
+});
+
+test("rapid draw jumps use the latest target and disable only unavailable draw directions", async (t) => {
+  let complete;
+  const f = fixture(t, { loadReplayHand: () => new Promise((resolve) => { complete = resolve; }) });
+  f.current.timeline.drawPositionsBySeat = [[0, 2, 3], [], [], []];
+  f.controller.renderControls();
+  assert.equal(f.replayElements.previousDraw.disabled, true);
+  assert.equal(f.replayElements.nextDraw.disabled, false);
+  const first = f.controller.nextDraw();
+  await f.tick();
+  assert.equal(f.progress.value, '2', JSON.stringify({target:f.current.seekTarget, position:f.current.position, errors:f.errors, loads:f.loads.length, max:f.progress.max}));
+  const second = f.controller.nextDraw();
+  assert.equal(f.progress.value, '3');
+  assert.equal(f.replayElements.nextDraw.disabled, true);
+  const back = f.controller.previousDraw();
+  assert.equal(f.progress.value, '2');
+  assert.equal(f.replayElements.previousDraw.disabled, false);
+  complete({ projection: { state: { phase: 'playing' } } });
+  await Promise.all([first, second, back]);
+  assert.equal(f.current.position, 2);
+  assert.deepEqual(f.refreshes.map((p) => p.marker), [2]);
 });

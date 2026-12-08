@@ -38,8 +38,13 @@ export function bindMahjongUi({
     if (state) void getReplayController()?.nextHand(state);
   });
   listen(replayElements.stepBack, "click", () => {
-    const state = getReplayState();
-    if (state) void getReplayController()?.seek(state.position - 1);
+    void getReplayController()?.stepBack();
+  });
+  listen(replayElements.previousDraw, "click", () => {
+    void getReplayController()?.previousDraw();
+  });
+  listen(replayElements.nextDraw, "click", () => {
+    void getReplayController()?.nextDraw();
   });
   listen(
     replayElements.stepForward,
@@ -54,10 +59,11 @@ export function bindMahjongUi({
   listen(replayElements.speed, "click", () =>
     getReplayController()?.cycleSpeed(),
   );
-  listen(replayElements.progress, "change", () => {
-    if (getReplayState())
-      void getReplayController()?.seek(replayElements.progress.value);
-  });
+  const seekToProgress = () => {
+    if (getReplayState()) void getReplayController()?.seek(replayElements.progress.value);
+  };
+  listen(replayElements.progress, "input", seekToProgress);
+  listen(replayElements.progress, "change", seekToProgress);
   listen(replayElements.handVisibility, "click", () => {
     void getReplayController()?.toggleOpponentHands();
   });

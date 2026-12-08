@@ -104,7 +104,8 @@ export class Lobby extends ViewComponent {
                     onClick={() => onNavigate?.("home")}
                     aria-label={t("common.backHome")}
                   >
-                    ‹ {t("common.back")}
+                    <Icon name="chevron-left" />
+                    {t("common.back")}
                   </Button>
                   <h2>{t("lobby.training")}</h2>
                 </header>
@@ -141,7 +142,8 @@ export class Lobby extends ViewComponent {
                     onClick={() => onNavigate?.("home")}
                     aria-label={t("common.backHome")}
                   >
-                    ‹ {t("common.back")}
+                    <Icon name="chevron-left" />
+                    {t("common.back")}
                   </Button>
                   <h2>{t("lobby.career")}</h2>
                 </header>

@@ -103,7 +103,6 @@ export class CareerResult extends ViewComponent {
                 onClick={onStart}
               >
                 <span data-career-brush="">{labels.action}</span>
-                <span aria-hidden="true">›</span>
               </Button>
             </div>
           </div>

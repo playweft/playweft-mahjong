@@ -670,7 +670,8 @@ html:lang(ko) .setup-route-name {
 .setup-lobby-page[hidden] { display: none; }
 .setup-submenu-header { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
 .setup-submenu-header h2 { margin: 0; font-size: 1em; font-weight: 500; }
-.setup-submenu-header button { border: 0; background: transparent; color: #63472d; padding: 8px 4px; font-size: 0.875em; }
+.setup-submenu-header button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: #63472d; padding: 8px 4px; font-size: 0.875em; }
+.setup-submenu-header button > svg { width: 1em; height: 1em; flex-shrink: 0; }
 .setup-career-name { font-size: 2.625em; }
 .career-slots { display: grid; gap: 12px; }
 .career-slot { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 124px; padding: 14px; border: 1px solid #a98a5a; border-radius: 7px; background: #fff6e440; color: #51351f; text-align: left; transition: background 160ms ease, border-color 160ms ease; }

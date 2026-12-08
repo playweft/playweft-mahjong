@@ -200,7 +200,7 @@ a {
   filter: drop-shadow(0 0 7px rgba(234, 195, 105, 0.48));
 }
 
-.auto-action-control[aria-disabled="true"] { pointer-events: none; opacity: .42; }
+.auto-action-control[aria-disabled="true"] { pointer-events: none; }
 
 .auto-action-control[data-hovered] {
   color: #fff;
@@ -211,6 +211,8 @@ a {
   color: #fff3bf;
   filter: drop-shadow(0 0 10px rgba(255, 220, 128, 0.72));
 }
+
+.auto-action-control:disabled { opacity: .42; }
 
 .table-status-stack {
   position: absolute;

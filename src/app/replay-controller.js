@@ -6,6 +6,8 @@ import {
   paipuActionCountAtPosition,
   paipuNextHandPosition,
   paipuPreviousHandPosition,
+  paipuPreviousDrawPosition,
+  paipuNextDrawPosition,
 } from "../game/replay/paipu-playback.js";
 import {
   replayActionNeedsState,
@@ -52,6 +54,14 @@ export function createMahjongReplayController({
   let analyzer;
   let analysisTask;
   let analysisRequested = false;
+  let transportQueue = Promise.resolve();
+  let engineOwner;
+  let enginePosition;
+  let engineProjection;
+  let visibilityTask;
+  let visibilityRequested = false;
+  let visibilityRunId = 0;
+  let analysisPreparation;
 
   function state() {
     return getReplayState();
@@ -116,9 +126,9 @@ export function createMahjongReplayController({
         position: 0,
         speed: 1,
         playing: false,
-        busy: false,
         playbackRunId: 0,
         showOpponentHands: false,
+        renderedOpponentHands: false,
         analysisEnabled: false,
         resultTransitioning: false,
       });
@@ -197,133 +207,174 @@ export function createMahjongReplayController({
     };
   }
 
-  async function advance() {
-    const current = state();
-    if (!current || current.busy || current.position >= current.timeline.steps.length) return false;
-    current.busy = true;
-    clearAnalysis();
-    renderControls();
-    try {
-      const step = current.timeline.steps[current.position];
-      if (step.kind === "next-hand") {
-        const loaded = await getGame()?.loadReplayHand(
-          handSetup(current.record, step.handIndex),
-          current.record.viewerPlayerId,
-        );
-        if (!loaded?.projection) throw new Error("Replay hand could not be loaded");
-        if (current !== state()) return false;
-        current.position += 1;
-        await tableController.refresh(await replayView(current, loaded.projection), {
-          animateDealIn: true,
-        });
-        return true;
-      }
-      const { action, actorId, animateDealIn } = await resolvedActionForStep(current, step);
-      const outcome = await getGame()?.action(action, actorId);
-      if (!outcome?.result?.accepted) {
-        const code = outcome?.result?.error?.code || "unknown";
-        throw new Error(`Replay action was rejected: ${code}`);
-      }
-      if (current !== state()) return false;
-      current.position += 1;
-      const projection = await replayView(current, outcome.projection);
-      await tableController.refresh(projection, {
-        animateDealIn,
-        ownDiscardedTile:
-          action.type === "discard" || action.type === "riichi"
-            ? Number(action.tileId) || 0
-            : 0,
-      });
-      return projection?.state?.phase === "hand_ended" ? "hand-ended" : true;
-    } catch (error) {
-      console.error("Mahjong paipu playback step failed", error);
-      pause();
-      showMessage("牌谱回放中断");
-      return false;
-    } finally {
-      if (current === state()) {
-        current.busy = false;
-        renderControls();
-        scheduleAnalysis();
-      }
-    }
+  function requestedPosition(current) {
+    return current.seekTarget ?? current.position;
   }
 
-  async function seek(position) {
+  function advance({ automatic = false } = {}) {
     const current = state();
-    if (!current || current.busy) return;
-    const target = clampPaipuPosition(current.timeline, position);
-    if (target === current.position) {
-      renderControls();
-      return;
-    }
-    pause();
-    current.busy = true;
-    clearAnalysis();
-    const seekRunId = ++replayRunId;
-    renderControls();
-    try {
-      const handIndex = paipuHandIndexAtPosition(current.timeline, target);
-      const handStart = current.timeline.handStarts[handIndex];
-      const game = getGame();
-      const loaded = await game?.loadReplayHand(
-        handSetup(current.record, handIndex),
-        current.record.viewerPlayerId,
-      );
-      if (!loaded?.projection) throw new Error("Replay hand could not be loaded");
-      let projection = loaded.projection;
+    if (!current || requestedPosition(current) >= current.timeline.steps.length) return Promise.resolve(false);
+    if (!automatic) stopPlayback(current);
+    return requestTransport(current, requestedPosition(current) + 1, "advance");
+  }
 
-      // Replay sequentially while seeking. A deterministic claim is resolved
-      // against the engine state immediately before that claim; pre-building a
-      // batch would reintroduce a dependency on ephemeral future option arrays.
-      for (let index = handStart; index < target; index += 1) {
-        if (current !== state() || seekRunId !== replayRunId) return;
-        const step = current.timeline.steps[index];
-        if (step.kind === "next-hand") continue;
+  function stepBack() {
+    const current = state();
+    return current ? seek(requestedPosition(current) - 1) : Promise.resolve(false);
+  }
+
+  function drawTarget(current, next) {
+    const seat = current.record.players.findIndex(({ id }) => id === current.record.viewerPlayerId) + 1;
+    return (next ? paipuNextDrawPosition : paipuPreviousDrawPosition)(current.timeline, requestedPosition(current), seat);
+  }
+
+  function navigateDraw(next) {
+    const current = state();
+    if (!current) return Promise.resolve(false);
+    const target = drawTarget(current, next);
+    return target === requestedPosition(current) ? Promise.resolve(false) : seek(target);
+  }
+
+  const previousDraw = () => navigateDraw(false);
+  const nextDraw = () => navigateDraw(true);
+
+  function seek(position) {
+    const current = state();
+    if (!current) return Promise.resolve(false);
+    const target = clampPaipuPosition(current.timeline, position);
+    stopPlayback(current);
+    if (target === current.seekTarget) {
+      renderControls();
+      return transportQueue;
+    }
+    if (current.seekTarget === undefined && target === current.position &&
+        (engineOwner !== current || enginePosition === target)) {
+      renderControls();
+      return Promise.resolve(false);
+    }
+    return requestTransport(current, target, "seek");
+  }
+
+  function requestTransport(current, target, kind) {
+    const runId = ++replayRunId;
+    current.seekTarget = target;
+    clearAnalysis();
+    renderControls();
+    const valid = () => current === state() && runId === replayRunId;
+    const task = transportQueue.then(async () => {
+      if (!valid()) return false;
+      try {
+        return await applyTransport(current, target, kind, valid);
+      } catch (error) {
+        // A failed or superseded mutation leaves the engine position unknown.
+        if (engineOwner === current) {
+          enginePosition = undefined;
+          engineProjection = undefined;
+        }
+        if (valid()) {
+          console.error("Mahjong paipu navigation failed", error);
+          stopPlayback(current);
+          showMessage(kind === "seek" ? "无法跳转到该位置" : "牌谱回放中断");
+        }
+        return false;
+      } finally {
+        if (valid()) {
+          delete current.seekTarget;
+          renderControls();
+          scheduleAnalysis();
+        }
+      }
+    });
+    // Only rule mutations are serialized. New input replaces the desired target
+    // immediately; queued obsolete targets are skipped before touching the game.
+    transportQueue = task;
+    return task;
+  }
+
+  async function applyTransport(current, target, kind, valid) {
+    const game = getGame();
+    if (engineOwner !== current) {
+      engineOwner = current;
+      enginePosition = current.position;
+      engineProjection = undefined;
+    }
+    const handIndex = paipuHandIndexAtPosition(current.timeline, target);
+    const handStart = current.timeline.handStarts[handIndex];
+    const singleStep = kind === "advance" && enginePosition === current.position && target === enginePosition + 1;
+    const canContinue = engineProjection && enginePosition <= target &&
+      paipuHandIndexAtPosition(current.timeline, enginePosition) === handIndex;
+    if (!singleStep && !canContinue) {
+      const loaded = await game?.loadReplayHand(handSetup(current.record, handIndex), current.record.viewerPlayerId);
+      if (!loaded?.projection) throw new Error("Replay hand could not be loaded");
+      // Track completed mutations even when their requested frame is obsolete.
+      enginePosition = handStart;
+      engineProjection = loaded.projection;
+    }
+    let lastAction;
+    let nextHand = false;
+    while (enginePosition < target) {
+      if (!valid()) return false;
+      const index = enginePosition;
+      const step = current.timeline.steps[index];
+      if (step.kind === "next-hand") {
+        const loaded = await game?.loadReplayHand(handSetup(current.record, step.handIndex), current.record.viewerPlayerId);
+        if (!loaded?.projection) throw new Error("Replay hand could not be loaded");
+        engineProjection = loaded.projection;
+        nextHand = true;
+      } else {
         const { action, actorId } = await resolvedActionForStep(current, step, game);
+        if (!valid()) return false;
         const outcome = await game?.action(action, actorId);
         if (!outcome?.result?.accepted) {
-          const code = outcome?.result?.error?.code || "unknown";
-          throw new Error(`Replay seek action ${index} was rejected: ${code}`);
+          throw new Error(`Replay action ${index} was rejected: ${outcome?.result?.error?.code || "unknown"}`);
         }
-        projection = outcome.projection;
+        engineProjection = outcome.projection;
+        lastAction = action;
       }
-
-      projection = await replayView(current, projection);
-      if (!projection) throw new Error("Replay hand could not be loaded");
-      if (current !== state() || seekRunId !== replayRunId) return;
+      enginePosition = index + 1;
+    }
+    if (!valid()) return false;
+    let projection, revealed;
+    do {
+      revealed = Boolean(current.showOpponentHands);
+      projection = await replayView(current, engineProjection, revealed);
+      if (!valid()) return false;
+    } while (revealed !== Boolean(current.showOpponentHands));
+    if (!projection) throw new Error("Replay state is unavailable");
+    if (!singleStep) {
       presentation.suspend();
       tableController.reset();
       elements.result.hidden = true;
-      current.position = target;
-      await tableController.refresh(projection, { animateDealIn: target === 0 });
-      await applyPlayerPresentations?.(presentationRecord(current.record));
-    } catch (error) {
-      console.error("Mahjong paipu seek failed", error);
-      showMessage("无法跳转到该位置");
-    } finally {
-      if (current === state()) {
-        current.busy = false;
-        renderControls();
-        scheduleAnalysis();
-      }
     }
+    current.position = target;
+    await tableController.refresh(projection, {
+      animateDealIn: singleStep ? nextHand : target === 0,
+      ownDiscardedTile: singleStep && ["discard", "riichi"].includes(lastAction?.type) ? Number(lastAction.tileId) || 0 : 0,
+    });
+    current.renderedOpponentHands = revealed;
+    if (!valid()) return false;
+    if (!singleStep) await applyPlayerPresentations?.(presentationRecord(current.record));
+    if (!valid()) return false;
+    if (revealed !== Boolean(current.showOpponentHands)) void refreshVisibility();
+    return projection.state?.phase === "hand_ended" ? "hand-ended" : true;
   }
 
   async function toggle() {
     const current = state();
-    if (!current || current.busy) return;
+    if (!current) return;
     if (current.playing) {
       pause();
       return;
     }
-    if (current.position >= current.timeline.steps.length) return;
+    if (requestedPosition(current) >= current.timeline.steps.length) return;
     tableController.syncMatchMusic();
     current.playing = true;
     const runId = ++current.playbackRunId;
     renderControls();
-    while (current === state() && current.playing && runId === current.playbackRunId) {
-      const advanced = await advance();
+    while (isActive(current, runId)) {
+      await transportQueue;
+      if (!isActive(current, runId)) break;
+      const advanced = await advance({ automatic: true });
       if (!advanced || !current.playing || current.position >= current.timeline.steps.length) break;
       if (advanced === "hand-ended") {
         const continued = await autoAdvanceResult(current, runId);
@@ -337,11 +388,15 @@ export function createMahjongReplayController({
     }
   }
 
+  function stopPlayback(current) {
+    current.playing = false;
+    current.playbackRunId += 1;
+  }
+
   function pause() {
     const current = state();
     if (!current) return;
-    current.playing = false;
-    current.playbackRunId += 1;
+    stopPlayback(current);
     renderControls();
   }
 
@@ -381,82 +436,87 @@ export function createMahjongReplayController({
     const current = state();
     if (
       !current ||
+      current.seekTarget !== undefined ||
       action?.type !== "next_hand" ||
       current.timeline.steps[current.position]?.kind !== "next-hand"
     ) return false;
+    const runId = replayRunId;
     await tableController.dismissResultForReplay();
-    return advance();
+    if (current !== state() || runId !== replayRunId) return false;
+    return advance({ automatic: current.playing });
   }
 
-  async function nextHand(current) {
-    if (!current || current !== state() || current.busy) return false;
-    const nextPosition = paipuNextHandPosition(current.timeline, current.position);
-    if (nextPosition === current.position) return false;
-    if (
-      current.timeline.steps[current.position]?.kind === "next-hand" &&
-      tableController.getState()?.phase === "hand_ended"
-    ) {
-      await advanceFromResult({ type: "next_hand" });
-      return true;
-    }
-    await seek(nextPosition);
-    return true;
+  function nextHand(current) {
+    if (!current || current !== state()) return Promise.resolve(false);
+    const position = requestedPosition(current);
+    const target = paipuNextHandPosition(current.timeline, position);
+    return target === position ? Promise.resolve(false) : seek(target);
   }
 
-  async function previousHand(current) {
-    if (!current || current !== state() || current.busy) return false;
-    const previousPosition = paipuPreviousHandPosition(current.timeline, current.position);
-    if (previousPosition === current.position) return false;
-    if (tableController.getState()?.phase === "hand_ended" && !elements.result.hidden) {
-      await tableController.dismissResultForReplay();
-      if (current !== state()) return false;
-    }
-    await seek(previousPosition);
-    return true;
+  function previousHand(current) {
+    if (!current || current !== state()) return Promise.resolve(false);
+    const position = requestedPosition(current);
+    const target = paipuPreviousHandPosition(current.timeline, position);
+    return target === position ? Promise.resolve(false) : seek(target);
   }
 
   function cycleSpeed() {
     const current = state();
-    if (!current || current.busy) return;
+    if (!current) return;
     const index = REPLAY_SPEEDS.indexOf(current.speed);
     current.speed = REPLAY_SPEEDS[(index + 1) % REPLAY_SPEEDS.length];
     renderControls();
   }
 
-  async function replayView(current, fallbackProjection) {
-    if (!current?.showOpponentHands) return fallbackProjection;
+  async function replayView(current, fallbackProjection, revealed = Boolean(current?.showOpponentHands)) {
+    if (!revealed) return fallbackProjection;
     const game = getGame();
     if (typeof game?.view !== "function") return fallbackProjection;
     return game.view(current.record.viewerPlayerId, { revealAllHands: true });
   }
 
-  async function toggleOpponentHands() {
+  function toggleOpponentHands() {
     const current = state();
-    if (!current || current.busy) return false;
+    if (!current) return Promise.resolve(false);
     current.showOpponentHands = !current.showOpponentHands;
-    current.busy = true;
-    clearAnalysis();
+    visibilityRunId += 1;
     renderControls();
-    try {
-      const projection = await replayView(
-        current,
-        await getGame()?.view(current.record.viewerPlayerId),
-      );
-      if (!projection || current !== state()) return false;
-      await tableController.refresh(projection);
-      return true;
-    } catch (error) {
-      current.showOpponentHands = !current.showOpponentHands;
-      console.error("Mahjong replay hand visibility toggle failed", error);
-      showMessage("无法切换其他玩家手牌显示");
-      return false;
-    } finally {
-      if (current === state()) {
-        current.busy = false;
-        renderControls();
-        scheduleAnalysis();
+    return refreshVisibility();
+  }
+
+  function refreshVisibility() {
+    visibilityRequested = true;
+    if (visibilityTask) return visibilityTask;
+    visibilityTask = (async () => {
+      while (visibilityRequested) {
+        visibilityRequested = false;
+        const current = state();
+        if (!current) continue;
+        await transportQueue;
+        if (current !== state()) continue;
+        if (current.seekTarget !== undefined) { visibilityRequested = true; continue; }
+        const revealed = Boolean(current.showOpponentHands);
+        if (current.renderedOpponentHands === revealed) continue;
+        const runId = replayRunId, visibilityId = visibilityRunId;
+        const valid = () => current === state() && runId === replayRunId && visibilityId === visibilityRunId;
+        try {
+          const projection = await getGame()?.view(current.record.viewerPlayerId, { revealAllHands: revealed });
+          if (current !== state()) continue;
+          if (!valid()) { visibilityRequested = true; continue; }
+          if (!projection) throw new Error("Replay state is unavailable");
+          await tableController.refresh(projection);
+          current.renderedOpponentHands = revealed;
+        } catch (error) {
+          if (!valid()) continue;
+          current.showOpponentHands = Boolean(current.renderedOpponentHands);
+          console.error("Mahjong replay hand visibility toggle failed", error);
+          showMessage("无法切换其他玩家手牌显示");
+          renderControls();
+        }
       }
-    }
+      return true;
+    })().finally(() => { visibilityTask = undefined; });
+    return visibilityTask;
   }
 
   function clearAnalysis() {
@@ -473,10 +533,10 @@ export function createMahjongReplayController({
       while (analysisRequested) {
         analysisRequested = false;
         const current = state();
-        if (!current?.analysisEnabled || current.busy) continue;
+        if (!current?.analysisEnabled || current.seekTarget !== undefined) continue;
         const runId = analysisRunId;
         const position = current.position;
-        const valid = () => current === state() && current.analysisEnabled && !current.busy &&
+        const valid = () => current === state() && current.analysisEnabled && current.seekTarget === undefined &&
           analysisRunId === runId && current.position === position;
         try {
           const step = current.timeline.steps[position];
@@ -507,7 +567,13 @@ export function createMahjongReplayController({
 
   async function toggleAnalysis() {
     const current = state();
-    if (!current || current.busy || !window.navigator.gpu) return;
+    if (!current || !window.navigator.gpu) return;
+    if (analysisPreparation?.current === current) {
+      analysisPreparation = undefined;
+      cancelAiResourceDownload?.();
+      renderControls();
+      return;
+    }
     if (current.analysisEnabled) {
       current.analysisEnabled = false;
       analysisRequested = false;
@@ -518,16 +584,17 @@ export function createMahjongReplayController({
       return;
     }
     pause();
-    current.busy = true;
+    const preparation = { current };
+    analysisPreparation = preparation;
     renderControls();
     try {
-      if (!await prepareAiResources() || current !== state()) return;
+      if (!await prepareAiResources() || current !== state() || analysisPreparation !== preparation) return;
       current.analysisEnabled = true;
     } catch (error) {
-      if (current === state()) showMessage(error.message || t("replay.analysisFailed"));
+      if (current === state() && analysisPreparation === preparation) showMessage(error.message || t("replay.analysisFailed"));
     } finally {
-      if (current === state()) {
-        current.busy = false;
+      if (analysisPreparation === preparation) {
+        analysisPreparation = undefined;
         renderControls();
         scheduleAnalysis();
       }
@@ -537,7 +604,8 @@ export function createMahjongReplayController({
   function renderControls() {
     const current = state();
     if (!current || !replayElements.controls) return;
-    const { timeline, position } = current;
+    const { timeline } = current;
+    const position = requestedPosition(current);
     const handIndex = paipuHandIndexAtPosition(timeline, position);
     const hand = timeline.hands[handIndex];
     const actionCount = paipuActionCountAtPosition(timeline, position);
@@ -558,14 +626,16 @@ export function createMahjongReplayController({
     replayElements.progress.max = String(timeline.steps.length);
     replayElements.progress.value = String(position);
     replayElements.progress.setAttribute("aria-valuetext", `${position} / ${timeline.steps.length}`);
-    replayElements.controls.setAttribute("aria-busy", String(current.busy));
-    setControlState(replayElements.previousHand, current.busy, paipuPreviousHandPosition(timeline, position) === position);
-    setControlState(replayElements.nextHand, current.busy, paipuNextHandPosition(timeline, position) === position);
-    setControlState(replayElements.stepBack, current.busy, position === 0);
-    setControlState(replayElements.stepForward, current.busy, completed);
-    setControlState(replayElements.toggle, current.busy, completed);
-    setControlState(replayElements.speed, current.busy, false);
-    replayElements.progress.setAttribute("aria-disabled", String(current.busy));
+    replayElements.controls.setAttribute("aria-busy", String(current.seekTarget !== undefined));
+    setControlState(replayElements.previousHand, paipuPreviousHandPosition(timeline, position) === position);
+    setControlState(replayElements.nextHand, paipuNextHandPosition(timeline, position) === position);
+    setControlState(replayElements.stepBack, position === 0);
+    setControlState(replayElements.previousDraw, drawTarget(current, false) === position);
+    setControlState(replayElements.stepForward, completed);
+    setControlState(replayElements.nextDraw, drawTarget(current, true) === position);
+    setControlState(replayElements.toggle, completed && !current.playing);
+    setControlState(replayElements.speed, false);
+    replayElements.progress.setAttribute("aria-disabled", "false");
     replayElements.speed.textContent = `${current.speed}×`;
     replayElements.toggle.setAttribute("aria-label", current.playing ? "暂停" : "播放");
     replayElements.toggle.setAttribute("aria-pressed", String(current.playing));
@@ -575,7 +645,8 @@ export function createMahjongReplayController({
     const visibility = replayElements.handVisibility;
     if (replayElements.analysis) {
       replayElements.analysis.setAttribute("aria-pressed", String(Boolean(current.analysisEnabled)));
-      setControlState(replayElements.analysis, current.busy, !window.navigator.gpu);
+      replayElements.analysis.setAttribute("aria-busy", String(analysisPreparation?.current === current));
+      setControlState(replayElements.analysis, !window.navigator.gpu);
     }
     if (visibility) {
       visibility.setAttribute("aria-pressed", String(current.showOpponentHands));
@@ -583,13 +654,13 @@ export function createMahjongReplayController({
       visibility.title = current.showOpponentHands ? "隐藏其他玩家手牌" : "显示其他玩家手牌";
       visibility.querySelector('[data-lucide="eye"]')?.toggleAttribute("hidden", current.showOpponentHands);
       visibility.querySelector('[data-lucide="eye-off"]')?.toggleAttribute("hidden", !current.showOpponentHands);
-      setControlState(visibility, current.busy, false);
+      setControlState(visibility, false);
     }
   }
 
-  function setControlState(element, busy, unavailable) {
+  function setControlState(element, unavailable) {
     element.disabled = unavailable;
-    element.setAttribute("aria-disabled", String(busy || unavailable));
+    element.setAttribute("aria-disabled", String(unavailable));
   }
 
   function onResultExitStart() {
@@ -610,6 +681,9 @@ export function createMahjongReplayController({
     const current = state();
     if (!current && getPlayMode() !== "replay") return;
     replayRunId += 1;
+    visibilityRunId += 1;
+    visibilityRequested = false;
+    analysisPreparation = undefined;
     pause();
     clearAnalysis();
     analysisRequested = false;
@@ -644,6 +718,9 @@ export function createMahjongReplayController({
   return {
     replay,
     advance,
+    stepBack,
+    previousDraw,
+    nextDraw,
     seek,
     toggle,
     pause,

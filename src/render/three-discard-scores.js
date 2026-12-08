@@ -32,8 +32,13 @@ export class ThreeDiscardScores {
     context.textAlign = "center";
     context.textBaseline = "middle";
     lines.forEach(({ text, tone }, index) => {
-      context.fillStyle = DISCARD_SCORE_COLORS[tone] ?? DISCARD_SCORE_COLORS.other;
-      context.fillText(text, canvas.width / 2, multiline ? 46 + index * 68 : 49);
+      context.fillStyle =
+        DISCARD_SCORE_COLORS[tone] ?? DISCARD_SCORE_COLORS.other;
+      context.fillText(
+        text,
+        canvas.width / 2,
+        multiline ? 46 + index * 68 : 49,
+      );
     });
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
@@ -49,11 +54,21 @@ export class ThreeDiscardScores {
 
   update(records, activeIds, scores) {
     const active = new Set();
-    for (const { tileId, score, riichiScore, scoreTone = "other", riichiTone = "other" } of scores ?? []) {
+    for (const {
+      tileId,
+      score,
+      riichiScore,
+      scoreTone = "other",
+      riichiTone = "other",
+    } of scores ?? []) {
       const hasRiichi = Number.isFinite(riichiScore);
       const lines = [];
       if (hasRiichi) lines.push({ text: `r${riichiScore}`, tone: riichiTone });
-      if (Number.isFinite(score)) lines.push({ text: hasRiichi ? `d${score}` : String(score), tone: scoreTone });
+      if (Number.isFinite(score))
+        lines.push({
+          text: hasRiichi ? `d${score}` : String(score),
+          tone: scoreTone,
+        });
       if (!lines.length) continue;
       const tile = records.get(Number(tileId))?.tile;
       if (!tile || !activeIds.has(Number(tileId))) continue;
@@ -71,8 +86,11 @@ export class ThreeDiscardScores {
       const width = TILE_SIZE.width * (lines.length > 1 ? 0.76 : 0.66);
       const height = TILE_SIZE.height * (lines.length > 1 ? 0.46 : 0.28);
       badge.scale.set(width, height, 1);
-      badge.position.set(TILE_SIZE.width * 0.47 - width / 2, TILE_SIZE.height * 0.49 - height / 2,
-        TILE_SIZE.depth / 2 + 0.03);
+      badge.position.set(
+        TILE_SIZE.width * 0.47 - width / 2,
+        TILE_SIZE.height * 0.49 - height / 2,
+        TILE_SIZE.depth / 2 + 0.03,
+      );
       if (badge.parent !== tile) tile.add(badge);
     }
     for (const [id, badge] of this.badges) {
@@ -80,7 +98,9 @@ export class ThreeDiscardScores {
       badge.removeFromParent();
       this.badges.delete(id);
     }
-    const used = new Set([...this.badges.values()].map((badge) => badge.material));
+    const used = new Set(
+      [...this.badges.values()].map((badge) => badge.material),
+    );
     for (const [label, material] of this.materials) {
       if (used.has(material)) continue;
       material.map.dispose();

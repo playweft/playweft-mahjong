@@ -48,6 +48,14 @@ export class PlaybackControls extends ViewComponent {
               <Icon name="pause" hidden />
             </Button>
             <Button
+              id="paipu-replay-previous-draw"
+              type="button"
+              aria-label="上次摸牌"
+              title="上次摸牌"
+            >
+              <Icon name="chevrons-left" />
+            </Button>
+            <Button
               id="paipu-replay-step-back"
               type="button"
               aria-label="上一手"
@@ -70,6 +78,14 @@ export class PlaybackControls extends ViewComponent {
               <Icon name="chevron-right" />
             </Button>
             <Button
+              id="paipu-replay-next-draw"
+              type="button"
+              aria-label="下次摸牌"
+              title="下次摸牌"
+            >
+              <Icon name="chevrons-right" />
+            </Button>
+            <Button
               id="paipu-replay-speed"
               class="paipu-playback-speed"
               type="button"
@@ -84,7 +100,7 @@ export class PlaybackControls extends ViewComponent {
             type="range"
             min="0"
             max="0"
-            value="0"
+            defaultValue="0"
             step="1"
             aria-label="回放进度"
           />
