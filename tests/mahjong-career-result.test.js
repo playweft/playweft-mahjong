@@ -203,7 +203,7 @@ test("storage failure keeps the result visible and allows retry before starting 
 
 for (const [outcome, title, scores, nextTier, total] of [
   ["promoted", "昇級結果", [25000, 35000, 20000, 20000], "C2", "+80.0 pt"],
-  ["relegated", "降級結果", [25000, 30000, 35000, 10000], "D1", "-80.0 pt"],
+  ["relegated", "降級結果", [24000, 30000, 35000, 11000], "D1", "-88.0 pt"],
   ["retained", "残留結果", [15000, 70000, 10000, 5000], "C3", "0.0 pt"],
 ]) {
   test(`${outcome} displays all eight results, the settled grade and the correct period after reload`, async () => {

@@ -319,10 +319,11 @@ rulebook: three hanchan placement matches, then eight hanchan per period across
 E1, D3, D2, D1, C3, C2, C1, B2, B1, A2, A1. Match points are
 `(final score - 25000) / 1000 + [30, 10, -10, -30][rank - 1]`; raw canonical
 opening-seat order breaks tied scores consistently with replay export. C3 period
-scores of at least +80 promote one tier, at most -80 relegate one, and otherwise
-retain the tier. Each tier above C3 raises both thresholds by 5 points; each
-tier below lowers both by 5. E1 promotes at +60 and cannot relegate; A1 relegates
-at -50 and cannot promote. A2 promotes at +105 and relegates at -55.
+scores of at least +72 promote one tier, at most -88 relegate one, and otherwise
+retain the tier. Promotion starts at +60 for E1 and both thresholds rise by
+3 points per tier, keeping a 160-point interval between promotion and relegation.
+E1 cannot relegate; A1 relegates at -70 and cannot promote.
+A2 promotes at +87 and relegates at -73.
 Thresholds apply to raw eight-match totals when the period ends, including
 periods already in progress. Previously settled results are not recalculated.
 Progression constants, `leagueThresholds` and placement

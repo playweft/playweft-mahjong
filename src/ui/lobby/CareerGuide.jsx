@@ -1,3 +1,4 @@
+import { leagueThresholds, LEAGUE_MATCHES, LEAGUE_TIER_STEP } from "../../game/career/career.js";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useTranslation } from "../../i18n/preact.jsx";
 import { Button } from "../shared/FocusSurface.jsx";
@@ -108,12 +109,14 @@ export function CareerGuide() {
 
 function GuideDescription(props) {
   const { t } = useTranslation();
+  const reference = leagueThresholds("C3");
   return (
     <div {...props} class="career-guide-tooltip">
       <p class="career-rules">
         {t("lobby.placementRules")}
         <br />
-        {t("lobby.leagueRules")}
+        {t("lobby.leagueRules", { matches: LEAGUE_MATCHES, promotion: reference.promotion,
+          relegation: Math.abs(reference.relegation), tierStep: LEAGUE_TIER_STEP })}
         <br />
         E1 → D3 → D2 → D1 → C3 → C2 → C1 → B2 → B1 → A2 → A1
       </p>

@@ -129,7 +129,7 @@
     "slots": "三个生涯存档槽",
     "guide": "赛制说明",
     "placementRules": "定段：3 场南风战，战绩为主、决策质量为辅。",
-    "leagueRules": "联赛：每期 8 场。C3 升级线 +80 pt，降级线 −80 pt；每升一级，两条分线均提高 5 pt。累计成绩达到对应分线升降级，其余保级。E1 不降级，A1 不升级。",
+    "leagueRules": "联赛：每期 {{matches}} 场。C3 升级线 +{{promotion}} pt，降级线 −{{relegation}} pt；每升一级，两条分线均提高 {{tierStep}} pt。累计成绩达到对应分线升降级，其余保级。E1 不降级，A1 不升级。",
     "evaluationNote": "决策参考用于练习评估，不对应现实职业等级。",
     "replays": "牌谱",
     "advanced": "高级规则",

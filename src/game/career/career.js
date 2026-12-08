@@ -13,17 +13,19 @@ export const PLACEMENT_C2_CONTENT_SCORE = 85;
 export const PLACEMENT_MIN_REVIEWS = 30;
 export const PLACEMENT_SCORING_VERSION = "bayesian-content-placement-v2";
 export const LEAGUE_MATCHES = 8;
-export const LEAGUE_TIER_STEP = 5;
+export const LEAGUE_PROMOTION_BASE = 60;
+export const LEAGUE_TIER_STEP = 3;
+export const LEAGUE_RETENTION_WIDTH = 160;
 export const CAREER_AI_VERSION = "discard-policy-v1";
 const round = (value) => Math.round(value * 10) / 10;
 
 export function leagueThresholds(tier) {
   const index = CAREER_TIERS.indexOf(tier);
   if (index < 0) throw new RangeError("无效的联赛等级");
-  const offset = (index - CAREER_TIERS.indexOf("C3")) * LEAGUE_TIER_STEP;
+  const promotion = LEAGUE_PROMOTION_BASE + index * LEAGUE_TIER_STEP;
   return {
-    promotion: index === CAREER_TIERS.length - 1 ? null : 80 + offset,
-    relegation: index === 0 ? null : -80 + offset,
+    promotion: index === CAREER_TIERS.length - 1 ? null : promotion,
+    relegation: index === 0 ? null : promotion - LEAGUE_RETENTION_WIDTH,
   };
 }
 

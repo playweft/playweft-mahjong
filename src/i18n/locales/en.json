@@ -129,7 +129,7 @@
     "slots": "Three career save slots",
     "guide": "Competition rules",
     "placementRules": "Placement: 3 hanchan matches, based primarily on results with decision quality as a modifier.",
-    "leagueRules": "League: 8 matches per season. C3 promotes at +80 pt and relegates at −80 pt. Both thresholds rise by 5 pt per tier. Otherwise you retain your tier. E1 cannot relegate; A1 cannot promote.",
+    "leagueRules": "League: {{matches}} matches per season. C3 promotes at +{{promotion}} pt and relegates at −{{relegation}} pt. Both thresholds rise by {{tierStep}} pt per tier. Otherwise you retain your tier. E1 cannot relegate; A1 cannot promote.",
     "evaluationNote": "Decision assessments are for practice and do not correspond to professional ranks.",
     "replays": "Replays",
     "advanced": "Advanced rules",

@@ -84,10 +84,10 @@ test("E1 and A1 bound the ladder, neutral total retains tier", () => {
 });
 
 const leagueLines = [
-  ["E1", 60, null], ["D3", 65, -95], ["D2", 70, -90],
-  ["D1", 75, -85], ["C3", 80, -80], ["C2", 85, -75],
-  ["C1", 90, -70], ["B2", 95, -65], ["B1", 100, -60],
-  ["A2", 105, -55], ["A1", null, -50],
+  ["E1", 60, null], ["D3", 63, -97], ["D2", 66, -94],
+  ["D1", 69, -91], ["C3", 72, -88], ["C2", 75, -85],
+  ["C1", 78, -82], ["B2", 81, -79], ["B1", 84, -76],
+  ["A2", 87, -73], ["A1", null, -70],
 ];
 
 function leagueAtTotal(tier, total) {
@@ -108,10 +108,11 @@ function leagueAtTotal(tier, total) {
   return career;
 }
 
-test("each league tier uses the agreed five-point progression with bounded ladder ends", () => {
+test("league thresholds rise by three points per tier and keep a 160-point retention band", () => {
   assert.deepEqual(leagueLines.map(([tier]) => tier), CAREER_TIERS);
   for (const [tier, promotion, relegation] of leagueLines) {
     assert.deepEqual(leagueThresholds(tier), { promotion, relegation });
+    if (promotion !== null && relegation !== null) assert.equal(promotion - relegation, 160);
   }
   assert.throws(() => leagueThresholds("S"), RangeError);
 });
