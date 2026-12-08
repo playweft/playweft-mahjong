@@ -5,7 +5,7 @@ import { Window } from "happy-dom";
 import { mountUi } from "./helpers/ui.jsx";
 import { createMahjongReplayController } from "../src/app/replay-controller.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
-import { replayDiscardScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
+import { replayDiscardScores, replayAnalysisScores, replayAnalysisRequest } from "../src/game/replay/ai-analysis.js";
 import { decisionRecommendationScores } from "../src/game/career/decision-quality.js";
 import { tileCode } from "../src/game/replay/replay-utils.js";
 import { buildMahjongPaipuTimeline } from "../src/game/replay/paipu-playback.js";
@@ -25,7 +25,7 @@ test("riichi and dama share a baseline, retaining red tiles and tsumogiri distin
     { tileId: 17, score: 20, riichiScore: null, scoreTone: "other", riichiTone: null },
     { tileId: 18, score: 11, riichiScore: null, scoreTone: "other", riichiTone: null },
     { tileId: 9, score: null, riichiScore: null, scoreTone: null, riichiTone: null },
-  ]);
+  ].map((entry) => ({ ...entry, kanScore: null, kanTone: null })));
   assert.deepEqual(replayDiscardScores(observation, scores.map((value) => value + 2)), replayDiscardScores(observation, scores));
   assert.throws(() => replayDiscardScores(observation, [NaN]), /Invalid/);
 });
@@ -77,6 +77,132 @@ test("duplicated physical copies cannot change the posterior action quality", ()
   const duplicateRiichi = { ...base, request: { options: [...withRiichi.request.options, riichi(2)] } };
   assert.deepEqual(replayDiscardScores(duplicateRiichi, [0, -.005, .005, .005]),
     replayDiscardScores(withRiichi, [0, -.005, .005]));
+});
+
+test("self-kan labels use the rightmost matching tile, including a matching draw, and share choice colors", () => {
+  const observation = { drawnTile: 9, tiles: [1, 4, 2, 3, 9], selectedAction: { type: "kan", kind: "ankan", tileType: 1 }, request: { options: [
+    { action: { type: "discard", tileId: 1 }, wire: { tsumogiri: false } },
+    { action: { type: "discard", tileId: 9 }, wire: { tsumogiri: true } },
+    { action: { type: "kan", kind: "ankan", tileType: 1 }, wire: { type: "ankan" } },
+  ] } };
+  const result = replayDiscardScores(observation, [0, -.005, .005]);
+  assert.deepEqual(result.filter(({ kanScore }) => kanScore !== null).map(({ tileId, kanScore, kanTone }) => ({ tileId, kanScore, kanTone })),
+    [{ tileId: 3, kanScore: 100, kanTone: "matched" }], "rack order, rather than tile ID, defines the rightmost copy");
+  const expected = decisionRecommendationScores([.005, .01, 0]);
+  assert.equal(result[0].score, expected[0], "kan and discard keep the same normalization");
+  const withDraw = replayDiscardScores({ ...observation, drawnTile: 1, tiles: [4, 2, 3, 9, 1], request: {
+    options: observation.request.options.map((option) => option.action.type === "discard"
+      ? { ...option, wire: { tsumogiri: option.action.tileId === 1 } } : option),
+  } }, [0, .005, -.005]);
+  assert.equal(withDraw.find(({ kanScore }) => kanScore !== null).tileId, 1);
+  assert.equal(withDraw.at(-1).kanTone, "chosen");
+  assert.equal(withDraw.find(({ tileId }) => tileId === 9).scoreTone, "best");
+});
+
+test("added kan labels its remaining hand tile and multiple kan options each receive one label", () => {
+  const observation = { drawnTile: 17, tiles: [1, 2, 3, 4, 21, 17], selectedAction: { type: "kan", kind: "kakan", tileType: 5 }, request: { options: [
+    { action: { type: "discard", tileId: 17 }, wire: { tsumogiri: true } },
+    { action: { type: "kan", kind: "ankan", tileType: 1 }, wire: { type: "ankan" } },
+    { action: { type: "kan", kind: "kakan", tileType: 5 }, wire: { type: "kakan" } },
+  ] } };
+  const result = replayDiscardScores(observation, [-.01, -.005, 0]);
+  assert.deepEqual(result.filter(({ kanScore }) => kanScore !== null).map(({ tileId }) => tileId), [4, 17]);
+  assert.equal(result.at(-1).kanScore, 100);
+  assert.equal(result.at(-1).kanTone, "matched");
+  assert.equal(result.find(({ tileId }) => tileId === 4).score, null, "a legal kan does not invent a legal hand discard");
+});
+
+test("a real legal menu can show kan, riichi and dama scores on the same tile", async (t) => {
+  const source = await readFile("src/game/rules/game.lua", "utf8");
+  t.mock.method(globalThis, "fetch", async () => new Response(source));
+  const game = await createLocalLuaGame({ sourceUrl: "https://test/game.lua", playerId: "p0",
+    players: [0, 1, 2, 3].map((i) => ({ id: `p${i}` })), randomSeed: "0000000000000000000000003fd62b01",
+    settings: { initialDealerSeat: 1, canonicalMatchSeats: true } });
+  t.after(() => game.close());
+  const checkpoint = game.checkpoint();
+  // 1111m 234m 234p 77s 89s: discarding 1m reaches tenpai, and ankan is legal.
+  checkpoint.state.hands.p0 = [1, 2, 3, 4, 5, 9, 13, 41, 45, 49, 97, 98, 101];
+  checkpoint.state.drawnTile = 105;
+  checkpoint.state.turnIndex = 1;
+  game.restoreCheckpoint(checkpoint, "p0");
+  const observation = replayAnalysisRequest(game, "p0", { type: "ankan", tile: "1m" });
+  const options = Object.values(observation.request.options);
+  assert.ok(options.some(({ action }) => action.type === "riichi" && action.tileId === 1));
+  const values = options.map(({ action }) => action.type === "kan" ? 0 : action.type === "riichi" ? -.002 : -.01);
+  const result = replayDiscardScores(observation, values);
+  const tile = result.find(({ tileId }) => tileId === 4);
+  assert.equal(tile.kanScore, 100);
+  assert.equal(tile.kanTone, "matched");
+  assert.ok(tile.riichiScore > tile.score && tile.riichiScore < 100);
+  assert.equal(result.filter(({ kanScore }) => kanScore !== null).length, 1);
+});
+
+test("tsumo and abort share the tile-score baseline and preserve recorded-choice colors", () => {
+  const observation = { drawnTile: 1, tiles: [1], selectedAction: { type: "abort_nine" }, request: { options: [
+    { action: { type: "abort_nine" }, wire: { type: "abort_nine" } },
+    { action: { type: "discard", tileId: 1 }, wire: { tsumogiri: true } },
+    { action: { type: "tsumo" }, wire: { type: "tsumo" } },
+  ] } };
+  const result = replayAnalysisScores(observation, [-.01, -.005, 0]);
+  const expected = decisionRecommendationScores([.01, .005, 0]);
+  assert.deepEqual(result.actions.map(({ label, score, tone }) => ({ label, score, tone })), [
+    { label: "tsumo", score: 100, tone: "best" },
+    { label: "abort", score: expected[0], tone: "chosen" },
+  ]);
+  assert.equal(result.tiles[0].score, expected[1]);
+});
+
+test("ron, red pon variants and pass keep a fixed order and equivalent recorded copies share a color", () => {
+  const observation = { phase: "claiming", tiles: [17, 18, 19], drawnTile: 0, claimOptions: [
+    { kind: "ron", tileIds: [] }, { kind: "pon", tileIds: [17, 18] },
+    { kind: "pon", tileIds: [18, 19] }, { kind: "pon", tileIds: [17, 19] },
+  ], selectedAction: { type: "claim", option: 4 }, request: { actorId: "p1", options: [
+    { action: { type: "pass" }, wire: { type: "pass" } },
+    { action: { type: "claim", option: 3 }, wire: { type: "pon" } },
+    { action: { type: "claim", option: 1 }, wire: { type: "ron" } },
+    { action: { type: "claim", option: 2 }, wire: { type: "pon" } },
+  ] } };
+  const result = replayAnalysisScores(observation, [-.01, -.002, 0, -.005]);
+  assert.deepEqual(result.actions.map(({ label }) => label), ["ron", "pon 05m", "pon 55m", "pass"]);
+  assert.equal(result.actions[0].tone, "best");
+  assert.equal(result.actions[1].tone, "chosen");
+  const pass = replayAnalysisScores({ ...observation, selectedAction: { type: "pass" } }, [0, -.002, -.005, -.01]);
+  assert.equal(pass.actions.at(-1).tone, "matched");
+  assert.equal(pass.actions.at(-1).score, 100);
+});
+
+test("real claim menus display ordered red-aware notation without exporting other players' options", async (t) => {
+  const source = await readFile("src/game/rules/game.lua", "utf8");
+  t.mock.method(globalThis, "fetch", async () => new Response(source));
+  const game = await createLocalLuaGame({ sourceUrl: "https://test/game.lua", playerId: "p1",
+    players: [0, 1, 2, 3].map((i) => ({ id: `p${i}` })), randomSeed: "0000000000000000000000003fd62b01",
+    settings: { initialDealerSeat: 1, canonicalMatchSeats: true } });
+  t.after(() => game.close());
+  const checkpoint = game.checkpoint();
+  checkpoint.state.hands.p1 = [5, 9, 14, 15, 16, 17, 18, 21, 41, 45, 49, 97, 98];
+  checkpoint.state.drawnTile = 13;
+  checkpoint.state.turnIndex = 1;
+  game.restoreCheckpoint(checkpoint, "p1");
+  assert.equal(game.action({ type: "discard", tileId: 13 }, "p0").accepted, true);
+  const before = game.checkpoint();
+  const observation = replayAnalysisRequest(game, "p1", { type: "chi", tiles: ["3m", "0m"] });
+  assert.equal(observation.phase, "claiming");
+  assert.equal(observation.drawnTile, 0);
+  assert.deepEqual(observation.tiles, checkpoint.state.hands.p1);
+  const ownClaimant = Object.values(before.state.claimants).find(({ playerId }) => playerId === "p1");
+  assert.equal(observation.claimOptions.length, Object.values(ownClaimant.options).length);
+  assert.deepEqual(Object.keys(observation.claimOptions[0]).sort(), ["kind", "tileIds"]);
+  const options = Object.values(observation.request.options);
+  const result = replayAnalysisScores(observation, options.map(({ action }) =>
+    action.type === "pass" ? -.01 : action.option === observation.selectedAction.option ? 0 : -.005));
+  assert.deepEqual(result.tiles, []);
+  assert.deepEqual(result.actions.map(({ label }) => label), ["kan", "pon", "23m", "30m", "35m", "06m", "56m", "pass"]);
+  assert.equal(result.actions.find(({ label }) => label === "30m").tone, "matched");
+  assert.equal(result.actions.find(({ label }) => label === "30m").score, 100);
+  assert.deepEqual(game.checkpoint(), before);
+  before.state.claimResponses = [{ claimant: Object.values(before.state.claimants).indexOf(ownClaimant) + 1, option: 0 }];
+  game.restoreCheckpoint(before, "p1");
+  assert.equal(replayAnalysisRequest(game, "p1"), null, "submitted responses are no longer actionable");
 });
 
 test("replay observations stay canonical, hide opponents even in an open-hand view, and never mutate the engine", async (t) => {
@@ -145,7 +271,7 @@ function fixture(t, { accepted = true, loadReplayHand = async () => ({ projectio
     applyPlayerPresentations: applyPresentations,
     prepareAiResources: async () => { prepares++; return prepareResources ? prepareResources() : accepted; },
     createAnalyzer: () => ({ evaluate: (observation) => new Promise((resolve) => evaluations.push({ observation, resolve })), close: () => { closed++; } }),
-    setDiscardScores: (scores) => badges.push(scores),
+    setAnalysisScores: (scores) => badges.push(scores),
   });
   const tick = () => new Promise((resolve) => setImmediate(resolve));
   t.after(async () => { unmount(); await window.happyDOM.close(); });
@@ -330,6 +456,25 @@ test("slow analysis does not block playback and cannot paint a stale turn or rea
   assert.equal(f.badges.at(-1), null);
   assert.equal(f.closed, 1);
   assert.deepEqual(f.errors, []);
+});
+
+test("claim analysis finds the viewer's response after another seat without crossing into a later turn", async (t) => {
+  const f = fixture(t);
+  f.current.record.players = [{ id: "p0" }, { id: "p1" }, { id: "p2" }];
+  f.current.timeline.steps = [
+    { kind: "action", command: { seat: 3, action: { type: "pass" } } },
+    { kind: "action", command: { seat: 2, action: { type: "chi", tiles: ["2s", "4s"] } } },
+    { kind: "action", command: { seat: 2, action: { type: "discard", tile: "9p" } } },
+  ];
+  await f.controller.toggleAnalysis(); await f.tick();
+  assert.deepEqual(f.evaluations[0].observation.recordedAction, { type: "chi", tiles: ["2s", "4s"] });
+  f.evaluations[0].resolve({ tiles: [], actions: [{ label: "24s", score: 100, tone: "matched" }] });
+  await f.tick();
+  assert.equal(f.badges.at(-1).actions[0].label, "24s");
+  await f.controller.toggleAnalysis();
+  f.current.timeline.steps[0].command.action = { type: "discard", tile: "5m" };
+  await f.controller.toggleAnalysis(); await f.tick();
+  assert.equal(f.evaluations[1].observation.recordedAction, undefined);
 });
 
 test("play can be started and paused while a navigation target is still loading", async (t) => {

@@ -46,7 +46,7 @@ export function createMahjongReplayController({
   applyPlayerPresentations,
   prepareAiResources = async () => true,
   cancelAiResourceDownload,
-  setDiscardScores = () => {},
+  setAnalysisScores = () => {},
   createAnalyzer = createReplayAnalyzer,
 }) {
   let replayRunId = 0;
@@ -521,7 +521,7 @@ export function createMahjongReplayController({
 
   function clearAnalysis() {
     analysisRunId += 1;
-    setDiscardScores(null);
+    setAnalysisScores(null);
   }
 
   function scheduleAnalysis() {
@@ -539,15 +539,25 @@ export function createMahjongReplayController({
         const valid = () => current === state() && current.analysisEnabled && current.seekTarget === undefined &&
           analysisRunId === runId && current.position === position;
         try {
-          const step = current.timeline.steps[position];
-          const recordedAction = step?.kind === "action" &&
-            current.record.players[step.command.seat - 1]?.id === current.record.viewerPlayerId
-            ? step.command.action : undefined;
+          let recordedAction;
+          // Responses can be logged in another seat's order. Look only through
+          // this contiguous response window for the viewer's actual choice.
+          for (let index = position; index < current.timeline.steps.length; index++) {
+            const step = current.timeline.steps[index];
+            if (step.kind !== "action") break;
+            const response = ["chi", "pon", "daiminkan", "ron", "pass"].includes(step.command.action.type);
+            if (index > position && !response) break;
+            if (current.record.players[step.command.seat - 1]?.id === current.record.viewerPlayerId) {
+              recordedAction = step.command.action;
+              break;
+            }
+            if (!response) break;
+          }
           const observation = await getGame()?.replayAnalysisRequest(current.record.viewerPlayerId, recordedAction);
           if (!valid() || !observation) continue;
           analyzer ??= createAnalyzer();
           const scores = await analyzer.evaluate(observation);
-          if (valid()) setDiscardScores(scores);
+          if (valid()) setAnalysisScores(scores);
         } catch (error) {
           if (!valid()) continue;
           current.analysisEnabled = false;

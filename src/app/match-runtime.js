@@ -773,7 +773,7 @@ export function createMahjongMatchRuntime({
     applyPlayerPresentations: applyReplayPlayerPresentations,
     prepareAiResources,
     cancelAiResourceDownload,
-    setDiscardScores: (scores) => visualRenderer.setDiscardScores(scores),
+    setAnalysisScores: (scores) => visualRenderer.setAnalysisScores(scores),
   });
 
   soloController = createMahjongSoloMatchController({

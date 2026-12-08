@@ -22,7 +22,7 @@ export class ThreeDiscardScores {
     const multiline = lines.length > 1;
     const canvas = document.createElement("canvas");
     canvas.width = multiline ? 192 : 160;
-    canvas.height = multiline ? 160 : 96;
+    canvas.height = multiline ? 24 + lines.length * 68 : 96;
     const context = canvas.getContext("2d");
     context.fillStyle = "rgba(13, 35, 30, 0.94)";
     context.beginPath();
@@ -58,15 +58,19 @@ export class ThreeDiscardScores {
       tileId,
       score,
       riichiScore,
+      kanScore,
       scoreTone = "other",
       riichiTone = "other",
+      kanTone = "other",
     } of scores ?? []) {
       const hasRiichi = Number.isFinite(riichiScore);
+      const hasKan = Number.isFinite(kanScore);
       const lines = [];
+      if (hasKan) lines.push({ text: `k${kanScore}`, tone: kanTone });
       if (hasRiichi) lines.push({ text: `r${riichiScore}`, tone: riichiTone });
       if (Number.isFinite(score))
         lines.push({
-          text: hasRiichi ? `d${score}` : String(score),
+          text: String(score),
           tone: scoreTone,
         });
       if (!lines.length) continue;
@@ -84,7 +88,7 @@ export class ThreeDiscardScores {
       }
       badge.material = this.material(lines);
       const width = TILE_SIZE.width * (lines.length > 1 ? 0.76 : 0.66);
-      const height = TILE_SIZE.height * (lines.length > 1 ? 0.46 : 0.28);
+      const height = TILE_SIZE.height * (lines.length > 1 ? 0.46 + (lines.length - 2) * 0.18 : 0.28);
       badge.scale.set(width, height, 1);
       badge.position.set(
         TILE_SIZE.width * 0.47 - width / 2,

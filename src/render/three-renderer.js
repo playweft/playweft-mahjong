@@ -37,6 +37,7 @@ import {
 } from "../game/rules/game-format.js";
 import {
   handTransform,
+  CONCEALED_RACK_CAPACITY,
   MELD_GROUP_GAP,
   MELD_SCALE,
   meldDisplayLayout,
@@ -69,6 +70,7 @@ import { ThreeMahjongTable } from "./three-table.js";
 import { ThreeAnimationController } from "./three-animation-controller.js";
 import { ThreeKeyedSceneLayer } from "./three-keyed-scene-layer.js";
 import { ThreeDiscardScores } from "./three-discard-scores.js";
+import { ThreeReplayActions } from "./three-replay-actions.js";
 import {
   newRiverEntryKeys,
   sameRiverContext,
@@ -119,7 +121,8 @@ export class MahjongThreeRenderer {
     this.dealInAnimation = null;
     this.ownTileRecords = new Map();
     this.discardScores = new ThreeDiscardScores();
-    this.replayDiscardScores = null;
+    this.replayActions = new ThreeReplayActions();
+    this.replayAnalysisScores = null;
     this.activeOwnTileIds = new Set();
     this.highlightableTiles = new Set();
     this.dragState = null;
@@ -493,7 +496,7 @@ export class MahjongThreeRenderer {
     this.tableConsole.update(state, ui);
     this.drawHands(state, ui.selectedTileId);
     if (!this.pendingOwnHandCrossfade) this.pruneOwnTiles();
-    this.syncDiscardScores();
+    this.syncAnalysisScores();
     this.drawRivers(state);
     this.drawMelds(state);
     this.syncDoraBreathing();
@@ -556,16 +559,23 @@ export class MahjongThreeRenderer {
     if (this.ownTileMotions.length) this.startOwnTileMotion();
   }
 
-  setDiscardScores(scores) {
-    this.replayDiscardScores = scores;
-    if (!scores) this.discardScores.clear();
-    else this.syncDiscardScores();
+  setAnalysisScores(scores) {
+    this.replayAnalysisScores = scores;
+    this.syncAnalysisScores();
     this.drawFrame();
   }
 
-  syncDiscardScores() {
+  syncAnalysisScores() {
+    const scores = ["playing", "claiming"].includes(this.state?.phase) ? this.replayAnalysisScores : null;
     this.discardScores.update(this.ownTileRecords, this.activeOwnTileIds,
-      this.state?.phase === "playing" ? this.replayDiscardScores : null);
+      scores?.tiles);
+    if (scores?.actions?.length) {
+      // Retain the full rack's reserved draw area after calls shorten the hand,
+      // so taller response lists do not move left over the replay toolbar.
+      const drawSlot = ownHandOverlayTransform(CONCEALED_RACK_CAPACITY,
+        this.viewport.width, this.viewport.height, { drawn: true });
+      this.replayActions.update(this.ownHandLayer, drawSlot, scores.actions);
+    } else this.replayActions.clear();
   }
 
   prepareDealIn() {
@@ -1647,6 +1657,7 @@ export class MahjongThreeRenderer {
     );
     this.tileFactory?.destroy();
     this.discardScores.clear();
+    this.replayActions.clear();
     this.actionCallout?.destroy();
     this.animations.destroy();
     this.tableConsole?.destroy();

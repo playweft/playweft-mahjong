@@ -242,7 +242,21 @@ turn changes/off/exit clear the tile badges.
 
 Badges compare the complete legal menu with the best action, using
 the shared relative posterior-precision display score. Riichi and dama use the
-same baseline and appear as `r87` and `d37` on separate lines when applicable.
+same baseline and appear as `r87` and `37` on separate lines when applicable.
+Concealed/added kan appears as `k87` on the rightmost matching hand tile,
+including the drawn tile when it matches. A tile with all three legal choices
+stacks kan, riichi, ordinary discard; kan plus discard uses two lines. Each line retains its
+own selection color. A kan never creates an otherwise illegal discard row.
+Other legal actions appear beside the predicted draw slot: `tsumo`/`ron`, `kan`
+(daiminkan), `pon`, chi combinations, `abort` (nine terminals/honors), then `pass`,
+in that fixed top-to-bottom order. The list grows upward from the hand's bottom
+baseline, including when there is no drawn tile. It stays beside the full rack's
+reserved draw area after calls shorten the concealed hand, avoiding the replay
+toolbar. Labels and scores use one space.
+Chi consumes compact notation such as `24s`, `30m`, or `06p`; red fives use `0`
+but sort as five. Distinct red pon alternatives also retain their tile notation.
+Only the current viewer's pending claim menu is analyzed. Its consumed tiles are
+display metadata; only the existing public Prism request reaches the model.
 Zero loss is 100;
 positive losses are rounded and capped at 99. There is no subtracted tolerance
 or conversion to probabilities. Identical hand copies share their value; red
@@ -392,12 +406,14 @@ For all semantically distinct legal options, use the precision likelihood
 Duplicate physical copies are merged, retaining red and hand/draw distinctions.
 Replay normalizes against the complete legal menu, including riichi, ordinary
 discards and self-draw wins. A tile with a legal riichi discard shows two lines,
-`r87` then `d37`, without spaces, using the same baseline for both actions.
-Tiles without a riichi option retain a single ordinary-discard score; illegal
-discards have no badge.
+`r87` then `37`, using the same baseline for both actions.
+Concealed/added kan adds a `k` line on the rightmost matching tile. Lines follow
+kan, riichi, ordinary-discard order when present. Ordinary discards always use
+an unprefixed score. Illegal actions have no row.
 The next recorded action for the current viewer is resolved inside the rules
 worker and attached as display metadata, never included in Prism's inference
-request. If the selected action is optimal, optimal scores are pale green;
+request. Claim selection lookup stays inside the contiguous response window,
+even when another seat's response is logged first. If the selected action is optimal, optimal scores are pale green;
 otherwise optimal scores are pale gold and the selected action is pale red.
 Other scores are muted gray. Riichi and dama lines are colored independently.
 There is no separate loss interpolation curve. Two alternatives separated by
