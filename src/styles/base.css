@@ -72,14 +72,14 @@ button:disabled {
 }
 
 .game-brand h1 {
-  font-size: 1rem;
+  font-size: 0.875em;
   line-height: 1.2;
 }
 
 .game-brand p {
   margin-top: 3px;
   color: #6d706b;
-  font-size: 0.76rem;
+  font-size: 0.75em;
 }
 
 .connection-status {
@@ -88,7 +88,7 @@ button:disabled {
   align-items: center;
   gap: 7px;
   color: #686b66;
-  font-size: 0.78rem;
+  font-size: 0.75em;
   font-weight: 700;
 }
 

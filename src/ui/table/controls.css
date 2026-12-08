@@ -317,7 +317,7 @@
   color: #f8f2df;
   cursor: pointer;
   font-family: "Mahjong Brush", "FZKai-Z03", STKaiti, KaiTi, serif;
-  font-size: 1.5em;
+  font-size: 0.875em;
   font-weight: 700;
   font-synthesis: weight;
   line-height: 1;
@@ -334,7 +334,6 @@
   border-radius: 999px;
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
   cursor: pointer;
-  font-size: 0.875em;
   font-weight: 800;
   transition:
     filter 140ms ease,

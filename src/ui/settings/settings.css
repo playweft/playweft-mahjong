@@ -328,10 +328,6 @@
   padding: 0;
 }
 
-.settings-general-list {
-  font-size: 0.875em;
-}
-
 .settings-offline-list > li {
   border-bottom: 0;
 }
@@ -404,7 +400,7 @@
 .settings-general-list-label {
   min-width: 0;
   color: #fff2cc;
-  font-size: inherit;
+  font-size: 0.875em;
   line-height: 1.35;
 }
 
@@ -433,9 +429,12 @@
 
 .settings-offline-action-content {
   gap: 8px;
-  font-size: inherit;
   line-height: 1.35;
   color: rgba(238, 240, 225, 0.72);
+}
+
+.settings-offline-action-content > span {
+  font-size: 0.75em;
 }
 
 .settings-offline-action.is-downloading svg {
@@ -478,7 +477,7 @@
   appearance: none;
   background: transparent;
   color: rgba(238, 240, 225, 0.72);
-  font-size: inherit;
+  font-size: 0.875em;
   line-height: 1.35;
   text-align: right;
   text-align-last: right;
@@ -529,7 +528,7 @@
   line-height: 1.35;
 }
 
-.settings-sound-list {
+.settings-sound-list > li > label {
   font-size: 0.875em;
 }
 
@@ -693,6 +692,7 @@
 }
 
 .settings-theme-title {
+  font-size: 0.875em;
   overflow: hidden;
   color: #fff2cc;
   line-height: 1.2;
@@ -757,12 +757,12 @@
   color: #efada4;
 }
 
-.settings-appearance-list {
-  font-size: 0.875em;
-}
-
 .settings-appearance-list > li {
   padding: 0;
+}
+
+.settings-appearance-list-item > span:first-child {
+  font-size: 0.875em;
 }
 
 .settings-appearance-list-item {
@@ -803,6 +803,7 @@
   background: transparent;
   color: rgba(238, 240, 225, 0.72);
   font: inherit;
+  font-size: 0.875em;
   text-align: right;
   text-align-last: right;
   cursor: pointer;

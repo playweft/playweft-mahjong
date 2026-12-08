@@ -50,7 +50,7 @@
   stroke-linecap: round;
 }
 .career-download-ring span {
-  font-size: 24px;
+  font-size: 0.875em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,7 +118,7 @@
 
 .paipu-header h2 {
   margin: 0;
-  font-size: 1em;
+  font-size: 0.875em;
 }
 
 .paipu-close {
@@ -191,6 +191,11 @@
   padding: 3px 6px;
   border-radius: 5px;
   background: rgba(96, 168, 224, 0.12);
+}
+
+.paipu-entry-player-name,
+.paipu-entry-player-score {
+  font-size: 0.875em;
 }
 
 .paipu-entry-player-name {
@@ -567,8 +572,8 @@ html:lang(ko) .setup-route-name {
   bottom: calc(100% + 12px);
   left: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   padding: 20px 16px;
   border: 1px solid #a17e4c;
   border-radius: 8px;
@@ -580,7 +585,7 @@ html:lang(ko) .setup-route-name {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 0.625em;
+  font-size: 0.875em;
   white-space: nowrap;
 }
 
@@ -741,7 +746,7 @@ html:lang(ko) .setup-route-name {
 }
 .setup-submenu-header h2 {
   margin: 0;
-  font-size: 1em;
+  font-size: 0.875em;
   font-weight: 500;
 }
 .setup-submenu-header button {
@@ -811,12 +816,12 @@ html:lang(ko) .setup-route-name {
   gap: 6px 12px;
 }
 .career-slot-title {
-  font-size: 1em;
+  font-size: 0.875em;
   font-weight: 500;
   line-height: 1.2;
 }
 .career-slot-status {
-  font-size: 0.625em;
+  font-size: 0.75em;
   line-height: 1.2;
   color: #70593d;
 }
@@ -843,7 +848,7 @@ html:lang(ko) .setup-route-name {
 }
 .career-slot-metric-label,
 .career-slot-unit {
-  font-size: 0.625em;
+  font-size: 0.75em;
   font-weight: 400;
   color: #70593d;
 }
@@ -855,7 +860,7 @@ html:lang(ko) .setup-route-name {
   font-variant-numeric: tabular-nums;
 }
 .career-slot-outcome {
-  font-size: 0.625em;
+  font-size: 0.75em;
   line-height: 1.2;
   color: #70593d;
 }
@@ -868,16 +873,16 @@ html:lang(ko) .setup-route-name {
 }
 .career-guide > summary {
   cursor: pointer;
-  font-size: 0.625em;
+  font-size: 0.75em;
 }
 .career-rules {
   margin: 12px 0 0;
-  font-size: 0.5em;
+  font-size: 0.75em;
   line-height: 1.7;
 }
 .career-evaluation-note {
   margin: 6px 0 0;
-  font-size: 0.5em;
+  font-size: 0.75em;
   color: #70593d;
 }
 .setup-panel[data-lobby-view="career"] .setup-secondary-actions,

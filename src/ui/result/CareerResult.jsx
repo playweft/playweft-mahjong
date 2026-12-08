@@ -78,12 +78,14 @@ export class CareerResult extends ViewComponent {
             </table>
             <div class="career-result-summary">
               {!leagueResult && <p class="career-result-content-score" aria-live="polite" aria-atomic="true">
-                {t("career.contentScore", { defaultValue: "内容分" })}{" "}
+                <span class="career-result-summary-label">{t("career.contentScore", { defaultValue: "内容分" })}</span>{" "}
                 <strong id="career-result-content-score">{contentScore === null ? "—" : contentScore.toFixed(1)}</strong>
               </p>}
               <p class="career-result-sum">
-                合计{" "}
-                <strong id="career-result-total">{pointsText(total)} pt</strong>
+                <span class="career-result-summary-label">合计</span>{" "}
+                <span id="career-result-total" class="career-result-points">
+                  <strong>{pointsText(total)}</strong>{" "}<span class="career-result-unit">pt</span>
+                </span>
               </p>
             </div>
             <div class="career-result-actions">

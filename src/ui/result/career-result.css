@@ -139,11 +139,13 @@
   border-collapse: collapse;
   border-block: 1px solid #9d805b;
   table-layout: fixed;
-  font-size: 0.875em;
   font-variant-numeric: tabular-nums;
 }
-.career-result-table th {
+.career-result-table td {
   font-size: 0.875em;
+}
+.career-result-table th {
+  font-size: 0.75em;
   font-weight: 400;
 }
 .career-result-table th,
@@ -164,11 +166,19 @@
   align-items: baseline;
   gap: 12px;
   margin: 8px 0 10px;
-  font-size: 0.75em;
   line-height: 1.2;
 }
+.career-result-summary-label,
+.career-result-unit {
+  font-size: 0.75em;
+}
+.career-result-points {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
 .career-result-sum strong {
-  font-size: 1.5em;
+  font-size: 0.875em;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -186,11 +196,10 @@
   align-items: baseline;
   gap: 12px;
   margin: 8px 0 10px;
-  font-size: 0.75em;
   line-height: 1.2;
 }
 .career-result-content-score strong {
-  font-size: 1.5em;
+  font-size: 0.875em;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -215,7 +224,7 @@
     inset 0 0 0 2px #f7ecd380,
     0 3px 3px #44260f33;
   color: #51351f;
-  font-size: 1.25em;
+  font-size: 0.875em;
   cursor: pointer;
 }
 .career-result-actions .career-result-primary {
@@ -257,9 +266,6 @@
 .career-result.is-league-result .career-result-paper {
   padding-block: 12px 18px;
 }
-.career-result.is-league-result .career-result-mode {
-  font-size: 0.75em;
-}
 .career-result.is-league-result h2 {
   margin-top: 6px;
   font-size: 1.75em;
@@ -274,12 +280,6 @@
   margin-bottom: 8px;
   font-size: 0.75em;
 }
-.career-result.is-league-result .career-result-table {
-  font-size: 0.75em;
-}
-.career-result.is-league-result .career-result-table th {
-  font-size: 0.875em;
-}
 .career-result.is-league-result .career-result-table th,
 .career-result.is-league-result .career-result-table td {
   padding-block: 2px;
@@ -287,14 +287,10 @@
 }
 .career-result.is-league-result .career-result-sum {
   margin-block: 6px 8px;
-  font-size: 0.75em;
-}
-.career-result.is-league-result .career-result-sum strong {
-  font-size: 1.375em;
 }
 .career-result.is-league-result .career-result-actions button {
   min-height: 52px;
-  font-size: 1em;
+  font-size: 0.875em;
   padding-block: 6px;
 }
 @keyframes career-result-enter {

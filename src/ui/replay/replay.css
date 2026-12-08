@@ -97,7 +97,7 @@
   display: inline-block;
   flex: 0 0 auto;
   color: rgba(255, 240, 208, 0.9);
-  font-size: 0.8em;
+  font-size: 0.875em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }

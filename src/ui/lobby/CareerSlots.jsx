@@ -113,7 +113,7 @@ function CareerSlot({ slot, career, pending, onStart, onDelete }) {
           <span class="career-slot-progress">{summary.progress}</span>
           <span class="career-slot-metrics">
             <span class="career-slot-metric">
-              <strong>{points}<span class="career-slot-unit"> pt</span></strong>
+              <strong>{points}</strong><span class="career-slot-unit">pt</span>
             </span>
             {summary.placement && <span class="career-slot-metric">
               <span class="career-slot-metric-label">{t("career.contentScore")}</span>

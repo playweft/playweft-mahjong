@@ -20,21 +20,21 @@
   background: rgb(0 0 0 / 86%);
   color: white;
   text-align: center;
-  font:
-    15px / 1.6 system-ui,
-    sans-serif;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .game-storage-error h2,
 .game-message-card h2 {
   margin: 0 0 16px;
-  font-size: 20px;
+  font-size: 0.875em;
   color: inherit;
 }
 .game-storage-error p,
 .game-message-card p {
   margin: 0 0 20px;
+  font-size: 0.875em;
   white-space: pre-wrap;
 }
 .game-storage-error button,
@@ -46,6 +46,7 @@
   color: inherit;
   cursor: pointer;
   font: inherit;
+  font-size: 0.875em;
 }
 
 .game-storage-error button[data-focus-visible],
