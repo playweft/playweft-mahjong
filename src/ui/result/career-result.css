@@ -251,7 +251,7 @@ html:lang(ko) .career-result-mode [data-career-brush] {
     inset 0 0 0 2px #f7ecd380,
     0 3px 3px #44260f33;
   color: #51351f;
-  font-size: 0.875em;
+  font-size: 1.25em;
   cursor: pointer;
 }
 .career-result-actions .career-result-primary {
@@ -319,7 +319,7 @@ html:lang(ko) .career-result-mode [data-career-brush] {
 }
 .career-result.is-league-result .career-result-actions button {
   min-height: 52px;
-  font-size: 0.875em;
+  font-size: 1em;
   padding-block: 6px;
 }
 @keyframes career-result-enter {
