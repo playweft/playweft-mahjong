@@ -1,19 +1,19 @@
-import { appMarkup } from "../ui/markup.jsx";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CLAIM_LABELS } from "../../src/game/rules/constants.js";
 import { YAKU_FONT_TEXT, traditionalDrawReason } from "../../src/game/rules/yaku-display.js";
-import { ROOM_ENTRY_LABELS } from "../../src/ui/lobby/room-entry.js";
+import { i18n } from "../../src/i18n/index.js";
 import { CAREER_RESULT_LABELS } from "../../src/ui/result/career-result-controller.js";
 
 const root = new URL("../../", import.meta.url);
 export function mahjongBrushTextGroups() {
-  const html = appMarkup();
+  // These localized brush labels use system fonts in English and Korean.
+  const translations = ["zh", "ja"].map((language) => i18n.getFixedT(language));
   return {
-    lobby: [...html.matchAll(/<span class="setup-route-name[^\"]*"[^>]*>([^<]+)<\/span>/g)].map((match) => match[1]).join(""),
-    roomEntry: Object.values(ROOM_ENTRY_LABELS).join(""),
+    lobby: translations.flatMap((t) => ["career", "training", "friends", "east", "south"].map((key) => t(`lobby.${key}`))).join(""),
+    roomEntry: translations.map((t) => t("lobby.creating")).join(""),
     careerResult: "ABCDE" + Object.values(CAREER_RESULT_LABELS).map(({ title, action }) => title + action).join("") +
-      [...html.matchAll(/data-career-brush(?:="")?>([^<]+)</g)].map((match) => match[1]).join(""),
+      translations.map((t) => t("common.lobby")).join(""),
     roundsAndWinds: "+0123456789四人東南西北一二三四局",
     actions: `跳过流局立直自摸${Object.values(CLAIM_LABELS).join("")}`,
     results: "继续等待中",

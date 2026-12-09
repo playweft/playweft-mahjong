@@ -31,7 +31,7 @@ export function CareerResult() {
       <div class="career-result-frame">
         <div class="career-result-paper">
           <div class="career-result-mode">
-            <span data-career-brush="">立志戦</span>
+            <span data-career-brush="">{t("lobby.career")}</span>
           </div>
           <h2 id="career-result-title" data-career-brush="">
             {labels.title}

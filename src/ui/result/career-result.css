@@ -90,6 +90,10 @@
   font-family: "Mahjong Brush", STKaiti, KaiTi, serif;
   font-weight: 400;
 }
+html:lang(en) .career-result-mode [data-career-brush],
+html:lang(ko) .career-result-mode [data-career-brush] {
+  font-family: system-ui, sans-serif;
+}
 .career-result-mode {
   display: flex;
   justify-content: center;

@@ -9,7 +9,7 @@ progression, and replay playback. Play on your own or join friends through
 ## Features
 
 - **Practice — 修練戦:** play East or South matches against three AI opponents.
-- **Career — 立志戦:** three placement matches followed by eight-match league
+- **Career — 雀生涯 / キャリア:** three placement matches followed by eight-match league
   seasons, with promotion and relegation across E1–A1. Keep up to three
   independent saves.
 - **Friends — 友人戦:** join rooms for 2–4 players through Playweft.

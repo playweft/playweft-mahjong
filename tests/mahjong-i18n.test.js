@@ -127,7 +127,7 @@ test("general settings places appearance above resources and switches both class
   const offline = uiStateFor(document).resources;
   offline.commit({ feedback: { key: "offline.complete", values: { count: 4 } } });
   for (const [language, tab, heading, career] of [
-    ["ja", "一般", "表示", "立志戦"], ["ko", "일반", "화면", "입지전"], ["en", "General", "Appearance", "Career"], ["zh", "通用", "外观", "立志戦"],
+    ["ja", "一般", "表示", "キャリア"], ["ko", "일반", "화면", "입지전"], ["en", "General", "Appearance", "Career"], ["zh", "通用", "外观", "雀生涯"],
   ]) {
     select.value = language;
     select.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -136,6 +136,7 @@ test("general settings places appearance above resources and switches both class
     assert.equal(document.querySelector("#settings-offline-tab").textContent.trim(), tab);
     assert.equal(document.querySelector("#settings-general-appearance-title").textContent, heading);
     assert.equal(document.querySelector(".setup-career-name").textContent.trim(), career);
+    assert.equal(document.querySelector(".career-result-mode").textContent.trim(), career);
     assert.equal(root.hidden, false);
     assert.equal(general.hidden, false);
     assert.equal(uiStateFor(document).lobby, lobby);
