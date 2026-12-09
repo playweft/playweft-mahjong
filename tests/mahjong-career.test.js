@@ -77,17 +77,17 @@ test("E1 and A1 bound the ladder, neutral total retains tier", () => {
     let career = { ...ranked(), tier, highestTier: tier };
     for (let index = 0; index < 8; index++) career = completed(career, `match-${index}`, scores);
     assert.equal(career.tier, tier);
-    assert.equal(career.lastSettlement.outcome, "retained");
+    assert.equal(career.lastSettlement.outcome, tier === "A1" ? "qualified" : "retained");
   }
   assert.equal(CAREER_TIERS[0], "E1");
   assert.equal(CAREER_TIERS.at(-1), "A1");
 });
 
 const leagueLines = [
-  ["E1", 60, null], ["D3", 63, -97], ["D2", 66, -94],
-  ["D1", 69, -91], ["C3", 72, -88], ["C2", 75, -85],
-  ["C1", 78, -82], ["B2", 81, -79], ["B1", 84, -76],
-  ["A2", 87, -73], ["A1", null, -70],
+  ["E1", 30, null], ["D3", 31, -39], ["D2", 32, -38],
+  ["D1", 33, -37], ["C3", 34, -36], ["C2", 35, -35],
+  ["C1", 36, -34], ["B2", 37, -33], ["B1", 38, -32],
+  ["A2", 39, -31], ["A1", null, -30],
 ];
 
 function leagueAtTotal(tier, total) {
@@ -108,11 +108,11 @@ function leagueAtTotal(tier, total) {
   return career;
 }
 
-test("league thresholds rise by three points per tier and keep a 160-point retention band", () => {
+test("league thresholds rise by one point per tier and keep a 70-point retention band", () => {
   assert.deepEqual(leagueLines.map(([tier]) => tier), CAREER_TIERS);
   for (const [tier, promotion, relegation] of leagueLines) {
     assert.deepEqual(leagueThresholds(tier), { promotion, relegation });
-    if (promotion !== null && relegation !== null) assert.equal(promotion - relegation, 160);
+    if (promotion !== null && relegation !== null) assert.equal(promotion - relegation, 70);
   }
   assert.throws(() => leagueThresholds("S"), RangeError);
 });

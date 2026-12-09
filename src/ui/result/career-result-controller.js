@@ -1,5 +1,6 @@
 import {
   hasPendingLeagueResult,
+  hasPendingFinalsResult,
   hasPendingPlacementResult,
   isPlacementScoringPending,
 } from "../../game/career/career.js";
@@ -20,15 +21,17 @@ export function createMahjongCareerResult({
   let busy = false,
     slot = null,
     previousFocus,
-    leagueResult = false;
+    leagueResult = false,
+    finalsResult = false;
   function show(career) {
     const placement = hasPendingPlacementResult(career);
-    if (!placement && !hasPendingLeagueResult(career)) return false;
-    leagueResult = !placement;
+    finalsResult = hasPendingFinalsResult(career);
+    if (!placement && !finalsResult && !hasPendingLeagueResult(career)) return false;
+    leagueResult = !placement && !finalsResult;
     slot = careerStore.activeSlot;
     previousFocus = document.activeElement;
     const settling = isPlacementScoringPending(career);
-    view.commit({ career, leagueResult, visible: true, settling });
+    view.commit({ career, leagueResult, finalsResult, visible: true, settling });
     panel.querySelector(settling ? "#career-result-back" : "#career-result-start").focus({ preventScroll: true });
     return true;
   }
@@ -42,7 +45,8 @@ export function createMahjongCareerResult({
     busy = true;
     view.commit({ busy });
     try {
-      if (leagueResult) careerStore.acknowledgeLeagueResult();
+      if (finalsResult) careerStore.acknowledgeFinalsResult();
+      else if (leagueResult) careerStore.acknowledgeLeagueResult();
       else if (!view.getSnapshot().settling) careerStore.acknowledgePlacementResult();
       await flush();
       await callback(slot);

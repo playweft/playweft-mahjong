@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createMahjongSoloMatchController } from "../src/app/solo-match-controller.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
+import { HUMAN_ID, PLAYERS } from "../src/game/rules/constants.js";
+import { mahjongOpeningDealerSeat } from "../src/game/rules/seat-order.js";
 
-function fixture(matchType, { failReplay = false, prismPlayerIds, tier } = {}) {
+function fixture(matchType, { failReplay = false, prismPlayerIds, tier, finals } = {}) {
   const save = createMahjongSoloSave({
     randomSeed: "0123456789abcdef0123456789abcdef",
     matchId: "saved-match",
@@ -40,7 +42,9 @@ function fixture(matchType, { failReplay = false, prismPlayerIds, tier } = {}) {
     setGameInitializing: (next) => { initializing = next; },
     getSoloSave: () => save,
     getCareerTier: () => tier,
-    setSoloSave: () => assert.fail("must not replace saved match"),
+    getCareerFinals: () => finals,
+    setSoloSave: (save) => finals ? calls.push(["save", save]) : assert.fail("must not replace saved match"),
+    persistSave: async (save) => finals ? calls.push(["persist", save]) : assert.fail("must not rewrite saved match"),
     getPlayerName: () => "新玩家",
     setPlayerName: (name) => calls.push(["name", name]),
     setAutoActions() {}, syncAutoActionControls() {},
@@ -103,4 +107,47 @@ test("resuming a career keeps saved bot strategies even if a different tier is n
   await f.controller.initialize("hanchan");
   const options = f.calls.find(([name]) => name === "create")[1];
   assert.deepEqual(options.prismPlayerIds, ["mahjong-ai-2"]);
+});
+
+test("resuming finals requires Prism for every opponent and repairs an incomplete strategy assignment", async () => {
+  const f = fixture("hanchan", { prismPlayerIds: [], tier: "A1", finals: { seed: "0123456789abcdef0123456789abcdef" } });
+  await f.controller.initialize("hanchan");
+  const options = f.calls.find(([name]) => name === "create")[1];
+  assert.equal(options.requirePrism, true);
+  assert.deepEqual(new Set(options.prismPlayerIds), new Set(PLAYERS.filter(({ id }) => id !== HUMAN_ID).map(({ id }) => id)));
+  assert.deepEqual(f.calls.find(([name]) => name === "persist")[1].prismPlayerIds, options.prismPlayerIds);
+  assert.equal(f.getGame(), f.restored);
+});
+
+test("all four finals start the same contestants on Prism and rotate opening winds", async () => {
+  const names = ["固定玩家", "甲", "乙", "丙"];
+  const finals = { seed: "0123456789abcdef0123456789abcdef", players: PLAYERS.map((player, index) => ({ id: player.id, name: names[index] })),
+    results: [], opponentPortraits: { right: "a", opposite: "b", left: "c" } };
+  for (let index = 0; index < 4; index++) {
+    finals.results = Array(index).fill({});
+    let game, save, options;
+    const ui = createUiState();
+    const controller = createMahjongSoloMatchController({ ui,
+      elements: { setup: {}, loadingSpinner: {}, app: { setAttribute() {} } },
+      getGame: () => game, setGame: (value) => { game = value; }, getGameInitializing: () => false, setGameInitializing() {},
+      getPlayerName: () => "changed", getAutoActions: () => ({}), getSoloSave: () => null, setSoloSave: (value) => { save = value; },
+      getCareerTier: () => "A1", getCareerFinals: () => finals,
+      tableController: { syncMatchMusic() {}, async refresh() {} },
+      themeController: { ready: Promise.resolve(), rerollPortraits: () => assert.fail("do not reroll finalists"),
+        applyMatchPortraits: async (portraits, seed) => { assert.deepEqual(portraits, finals.opponentPortraits); assert.equal(seed, finals.seed); },
+        getDefaultNames: () => ({ right: "changed" }), getPortraits: () => finals.opponentPortraits },
+      settingsDialog: { setSoloMatchActive() {}, setEndMatchLabel() {} }, visualRendererReady: Promise.resolve(), beginSetupExit: async () => {},
+      selectedMatchRules: () => ({}), resetAutoActions() {}, scheduleAi() {}, showLoadingError: assert.fail,
+      persistSave: async () => {}, createGame: async (value) => { options = value; return { initialProjection: {} }; },
+    });
+    await controller.initialize("hanchan");
+    assert.ok(game);
+    assert.equal(mahjongOpeningDealerSeat(options.randomSeed), index + 1);
+    assert.equal(options.requirePrism, true);
+    assert.deepEqual(new Set(options.prismPlayerIds), new Set(PLAYERS.filter(({ id }) => id !== HUMAN_ID).map(({ id }) => id)));
+    assert.deepEqual(new Map(options.players.map(({ id, name }) => [id, name])), new Map(finals.players.map(({ id, name }) => [id, name])));
+    assert.equal(save.playerName, names[0]);
+    assert.deepEqual(save.opponentNames, { right: "甲", opposite: "乙", left: "丙" });
+    assert.deepEqual(save.prismPlayerIds, options.prismPlayerIds);
+  }
 });

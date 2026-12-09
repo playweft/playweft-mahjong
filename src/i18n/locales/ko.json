@@ -142,7 +142,8 @@
       "agariYame": "오라스 친 화료 종료",
       "abortive": "도중유국",
       "nagashi": "유국만관"
-    }
+    },
+    "finalsRules": "결승: A1 기수 합계 +{{points}} pt 이상이면 {{matches}}반장 작왕 결정전에 진출합니다. 모두 0 pt부터 시작하며 합계 1위가 작왕이 됩니다."
   },
   "replay": {
     "aiAnalysis": "AI 분석",
@@ -158,7 +159,8 @@
       "playing": "진행 중",
       "finished": "종료",
       "notStarted": "시작 전",
-      "viewResult": "결과 보기"
+      "viewResult": "결과 보기",
+      "championLeagueTitle": "{{title}} · {{tier}} 리그"
     },
     "newGame": "새 게임",
     "saveLabel": "저장 {{slot}}, {{action}}",
@@ -179,6 +181,19 @@
     "startPlacement": "등급 결정전 시작",
     "startMatch": "{{number}}번째 경기 시작",
     "nextMatch": "다음 경기 시작",
-    "leagueSummary": "제{{season}}기 · {{count}} / 8 경기 · {{points}} pt"
+    "leagueSummary": "제{{season}}기 · {{count}} / 8 경기 · {{points}} pt",
+    "finals": {
+      "title": "작왕 결정전",
+      "completed": "결승 종료",
+      "progress": "{{count}} / {{total}}경기 완료",
+      "qualified": "결승 진출",
+      "winner": "이번 기수 작왕",
+      "standings": "결승 4반장 성적",
+      "rank": "순위",
+      "player": "선수",
+      "match": "{{number}}경기",
+      "total": "합계",
+      "placing": "{{rank}}위"
+    }
   }
 }

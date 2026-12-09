@@ -41,7 +41,8 @@ export function initialUiState() {
       busy: false,
       settling: false,
       career: null,
-      leagueResult: false
+      leagueResult: false,
+      finalsResult: false
     },
     result: {
       game: null,

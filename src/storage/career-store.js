@@ -3,7 +3,7 @@ import { recordReviewSample } from "../game/career/review-samples.js";
 import { appendSkillObservation, withSkillEstimate } from "../game/career/content-score.js";
 import {
   CAREER_KEYS, CAREER_AI_VERSION, createCareer, parseCareer,
-  hasPendingPlacementResult, hasPendingLeagueResult, settleCareer, finalizeCareerPlacement, isPlacementScoringPending,
+  hasPendingPlacementResult, hasPendingLeagueResult, hasPendingFinalsResult, settleCareer, finalizeCareerPlacement, isPlacementScoringPending,
 } from "../game/career/career.js";
 
 export function createCareerStore(storage = getGameStorage("mahjong")) {
@@ -58,6 +58,11 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       if (!activeSlot) throw new Error("No active career");
       const career = read(activeSlot);
       if (hasPendingLeagueResult(career)) write(activeSlot, { ...career, pendingLeagueResult: null });
+    },
+    acknowledgeFinalsResult() {
+      if (!activeSlot) throw new Error("No active career");
+      const career = read(activeSlot);
+      if (hasPendingFinalsResult(career)) write(activeSlot, { ...career, finalsResultSeen: true });
     },
     recordSkillEstimate(slot, matchId, result) {
       const career = read(slot);

@@ -11,7 +11,8 @@ progression, and replay playback. Play on your own or join friends through
 - **Practice — 修練戦:** play East or South matches against three AI opponents.
 - **Career — 雀生涯 / キャリア:** three placement matches followed by eight-match league
   seasons, with promotion and relegation across E1–A1. Keep up to three
-  independent saves.
+  independent saves. Qualify from A1 for a four-match final and compete for
+  the 雀王 title.
 - **Friends — 友人戦:** join rooms for 2–4 players through Playweft.
 - **Replays:** review completed matches with playback and timeline controls.
 - **Customization:** choose table themes, tile faces, portraits, and music.

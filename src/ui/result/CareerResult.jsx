@@ -3,27 +3,32 @@ import { useUiModel } from "../shared/state.jsx";
 import { Button } from "../shared/FocusSurface.jsx";
 import { CAREER_RESULT_LABELS } from "./labels.js";
 import { meanContentScore } from "../../game/career/content-score.js";
+import { CAREER_TITLE, finalsStandings } from "../../game/career/finals.js";
+import { FinalsStandings } from "./FinalsStandings.jsx";
 
 export function CareerResult() {
   const [state] = useUiModel("careerResult");
   const { t } = useTranslation();
-  const { visible, busy, settling, career, leagueResult, onStart, onBack } = state;
+  const { visible, busy, settling, career, leagueResult, finalsResult, onStart, onBack } = state;
+  const finals = finalsResult ? career?.lastFinals : null;
+  const winner = finals ? finalsStandings(finals)[0] : null;
   const result = leagueResult ? career?.pendingLeagueResult : null;
   const matches = result?.results || career?.placement || [];
-  const labels = CAREER_RESULT_LABELS[result?.outcome || "placed"];
-  const caption = result
-    ? `第 ${result.number} 期 · ${result.previousTier}${result.previousTier === result.nextTier ? " 保级" : ` → ${result.nextTier}`}`
+  const labels = CAREER_RESULT_LABELS[finals ? "finals" : result?.outcome || "placed"];
+  const caption = finals ? winner.name : result
+    ? `第 ${result.number} 期 · ${result.previousTier}${result.outcome === "qualified" ? "" :
+      result.previousTier === result.nextTier ? " 保级" : ` → ${result.nextTier}`}`
     : "初始等级";
   const pointsText = (points) =>
     `${points > 0 ? "+" : ""}${points.toFixed(1)}`;
   const total =
     Math.round(matches.reduce((sum, match) => sum + match.points, 0) * 10) /
     10;
-  const contentScore = leagueResult ? null : meanContentScore(matches);
+  const contentScore = leagueResult || finals ? null : meanContentScore(matches);
   return (
     <section
       id="career-result"
-      class={`career-result${leagueResult ? " is-league-result" : ""}`}
+      class={`career-result${leagueResult || finals ? " is-league-result" : ""}${finals ? " is-finals-result" : ""}`}
       aria-labelledby="career-result-title"
       aria-busy={busy || settling}
       hidden={!visible}
@@ -40,13 +45,13 @@ export function CareerResult() {
             <strong
               id="career-result-grade"
               aria-live="polite"
-              aria-label={leagueResult ? "本期结算等级" : "初始等级"}
+              aria-label={finals ? t("career.finals.winner") : leagueResult ? "本期结算等级" : "初始等级"}
             >
-              {career?.tier ?? "—"}
+              {finals ? CAREER_TITLE : career?.tier ?? "—"}
             </strong>
           </div>
           <p class="career-result-caption">{caption}</p>
-          <table
+          {finals ? <FinalsStandings finals={finals} /> : <table
             class="career-result-table"
             aria-label={
               result ? `第 ${result.number} 期八场联赛成绩` : "三场定段赛成绩"
@@ -74,18 +79,18 @@ export function CareerResult() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
           <div class="career-result-summary">
-            {!leagueResult && <p class="career-result-content-score" aria-live="polite" aria-atomic="true">
+            {!leagueResult && !finals && <p class="career-result-content-score" aria-live="polite" aria-atomic="true">
               <span class="career-result-summary-label">{t("career.contentScore", { defaultValue: "内容分" })}</span>{" "}
               <strong id="career-result-content-score">{contentScore === null ? "—" : contentScore.toFixed(1)}</strong>
             </p>}
-            <p class="career-result-sum">
+            {!finals && <p class="career-result-sum">
               <span class="career-result-summary-label">合计</span>{" "}
               <span id="career-result-total" class="career-result-points">
                 <strong>{pointsText(total)}</strong>{" "}<span class="career-result-unit">pt</span>
               </span>
-            </p>
+            </p>}
           </div>
           <div class="career-result-actions">
             <Button

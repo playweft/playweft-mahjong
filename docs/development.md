@@ -319,11 +319,20 @@ rulebook: three hanchan placement matches, then eight hanchan per period across
 E1, D3, D2, D1, C3, C2, C1, B2, B1, A2, A1. Match points are
 `(final score - 25000) / 1000 + [30, 10, -10, -30][rank - 1]`; raw canonical
 opening-seat order breaks tied scores consistently with replay export. C3 period
-scores of at least +72 promote one tier, at most -88 relegate one, and otherwise
-retain the tier. Promotion starts at +60 for E1 and both thresholds rise by
-3 points per tier, keeping a 160-point interval between promotion and relegation.
-E1 cannot relegate; A1 relegates at -70 and cannot promote.
-A2 promotes at +87 and relegates at -73.
+scores of at least +34 promote one tier, at most -36 relegate one, and otherwise
+retain the tier. Promotion starts at +30 for E1 and both thresholds rise by
+1 point per tier, keeping a 70-point interval between promotion and relegation.
+E1 cannot relegate; A1 relegates at -30 and cannot promote.
+A2 promotes at +39 and relegates at -31.
+An A1 period reaching +24.5 pt qualifies for a separate four-hanchan final.
+The cutoff is the 2021–2026 A1 fourth-place mean (878.8 pt across 288 hanchan),
+scaled to eight matches and rounded upward to 0.1 pt. Finals start at zero,
+retain the same player IDs and names, rotate opening winds across four matches,
+and require Prism for all three opponents without Lua fallback. Each player's
+match points are accumulated independently. Ties compare first-, second-, then
+third-place counts, followed by the final match's rank. The winner is 雀王.
+The completed finals score sheets persist in the career; after acknowledgement,
+play continues in the next A1 period. A finals loss does not itself demote A1.
 Thresholds apply to raw eight-match totals when the period ends, including
 periods already in progress. Previously settled results are not recalculated.
 Progression constants, `leagueThresholds` and placement

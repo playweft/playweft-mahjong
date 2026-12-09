@@ -770,7 +770,11 @@ export function createMahjongMatchRuntime({
     } : null,
     getCareerTier: () => {
       const career = careerStore?.activeSlot ? careerStore.read(careerStore.activeSlot) : null;
-      return career?.phase === "ranked" ? career.tier : null;
+      return career && ["ranked", "finals"].includes(career.phase) ? career.tier : null;
+    },
+    getCareerFinals: () => {
+      const career = careerStore?.activeSlot ? careerStore.read(careerStore.activeSlot) : null;
+      return career?.phase === "finals" ? career.finals : null;
     },
     onMatchReady: async () => {
       if (!careerStore?.activeSlot) return;

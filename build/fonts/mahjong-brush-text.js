@@ -4,6 +4,7 @@ import { CLAIM_LABELS } from "../../src/game/rules/constants.js";
 import { YAKU_FONT_TEXT, traditionalDrawReason } from "../../src/game/rules/yaku-display.js";
 import { i18n } from "../../src/i18n/index.js";
 import { CAREER_RESULT_LABELS } from "../../src/ui/result/career-result-controller.js";
+import { CAREER_TITLE } from "../../src/game/career/finals.js";
 
 const root = new URL("../../", import.meta.url);
 export function mahjongBrushTextGroups() {
@@ -12,7 +13,7 @@ export function mahjongBrushTextGroups() {
   return {
     lobby: translations.flatMap((t) => ["career", "training", "friends", "east", "south"].map((key) => t(`lobby.${key}`))).join(""),
     roomEntry: translations.map((t) => t("lobby.creating")).join(""),
-    careerResult: "ABCDE" + Object.values(CAREER_RESULT_LABELS).map(({ title, action }) => title + action).join("") +
+    careerResult: "ABCDE" + CAREER_TITLE + Object.values(CAREER_RESULT_LABELS).map(({ title, action }) => title + action).join("") +
       translations.map((t) => t("common.lobby")).join(""),
     roundsAndWinds: "+0123456789四人東南西北一二三四局",
     actions: `跳过流局立直自摸${Object.values(CLAIM_LABELS).join("")}`,

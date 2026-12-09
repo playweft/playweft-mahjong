@@ -142,7 +142,8 @@
       "agariYame": "Final dealer agari-yame",
       "abortive": "Abortive draws",
       "nagashi": "Nagashi mangan"
-    }
+    },
+    "finalsRules": "Finals: an A1 season total of at least +{{points}} pt qualifies for the {{matches}}-hanchan Jakuou Finals. Everyone starts at zero; the highest total wins the title."
   },
   "replay": {
     "aiAnalysis": "AI analysis",
@@ -158,7 +159,8 @@
       "playing": "In progress",
       "finished": "Finished",
       "notStarted": "Not started",
-      "viewResult": "View result"
+      "viewResult": "View result",
+      "championLeagueTitle": "{{title}} · {{tier}} League"
     },
     "newGame": "New game",
     "saveLabel": "Save {{slot}}, {{action}}",
@@ -179,6 +181,19 @@
     "startPlacement": "Start placement",
     "startMatch": "Start match {{number}}",
     "nextMatch": "Start next match",
-    "leagueSummary": "Season {{season}} · {{count}} / 8 matches · {{points}} pt"
+    "leagueSummary": "Season {{season}} · {{count}} / 8 matches · {{points}} pt",
+    "finals": {
+      "title": "Jakuou Finals",
+      "completed": "Finals complete",
+      "progress": "{{count}} / {{total}} matches completed",
+      "qualified": "Qualified for finals",
+      "winner": "Jakuou title winner",
+      "standings": "Four-match finals standings",
+      "rank": "Rank",
+      "player": "Player",
+      "match": "Match {{number}}",
+      "total": "Total",
+      "placing": "Rank {{rank}}"
+    }
   }
 }

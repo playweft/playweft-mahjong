@@ -81,6 +81,19 @@ test("unsupported WebGPU leaves the Lua policy available without loading neural 
   policy.close();
 });
 
+test("finals never substitute Lua when Prism is unavailable or cannot choose an action", async () => {
+  const game = {
+    aiDecision: () => assert.fail("finals must not use Lua"),
+    aiClaimDecisions: () => assert.fail("finals claims must not use Lua"),
+    prismRequests: () => ({ status: "claiming", actorId: "p1", version: 1, luaDecisions: [], requests: [{ actorId: "p1" }] }),
+  };
+  for (const available of [false, true]) {
+    const ai = createNeuralGameAi(game, { available, choose: async () => null }, { requirePrism: true, prismPlayerIds: ["p1", "p2", "p3"] });
+    await assert.rejects(ai.aiDecision("human"), /决赛 AI 不可用/);
+    await assert.rejects(ai.aiClaimDecisions("human"), /决赛 AI 不可用/);
+  }
+});
+
 test("a forced legal move skips the encoder, model download and GPU", async () => {
   const policy = createPrismPolicy({ gpu: {}, loadRuntime: () => assert.fail("unexpected GPU startup"),
     loadEncoder: () => assert.fail("unexpected encoding"), fetchResource: () => assert.fail("unexpected model download") });

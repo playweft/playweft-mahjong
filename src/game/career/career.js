@@ -4,6 +4,7 @@ import { effectiveReviewCount, normalizeAnalysis } from "./review-samples.js";
 import { validReviewEvidence, validLegacyPrismReviews } from "./legacy-analysis.js";
 import { validSkillAnalysis, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
 import { prismSkillConfigKey } from "./prism-skill.js";
+import { FINALS_MATCHES, FINALS_QUALIFICATION_POINTS, createFinals, finalsStandings, matchPlayerResults, validFinals } from "./finals.js";
 
 export const CAREER_KEYS = [1, 2, 3].map((slot) => `playweft.mahjong.career.slot-${slot}.v1`);
 export const CAREER_TIERS = ["E1", "D3", "D2", "D1", "C3", "C2", "C1", "B2", "B1", "A2", "A1"];
@@ -13,9 +14,9 @@ export const PLACEMENT_C2_CONTENT_SCORE = 85;
 export const PLACEMENT_MIN_REVIEWS = 30;
 export const PLACEMENT_SCORING_VERSION = "bayesian-content-placement-v2";
 export const LEAGUE_MATCHES = 8;
-export const LEAGUE_PROMOTION_BASE = 60;
-export const LEAGUE_TIER_STEP = 3;
-export const LEAGUE_RETENTION_WIDTH = 160;
+export const LEAGUE_PROMOTION_BASE = 30;
+export const LEAGUE_TIER_STEP = 1;
+export const LEAGUE_RETENTION_WIDTH = 70;
 export const CAREER_AI_VERSION = "discard-policy-v1";
 const round = (value) => Math.round(value * 10) / 10;
 
@@ -38,6 +39,7 @@ export function createCareer({ id = crypto.randomUUID(), now = Date.now() } = {}
     completedMatches: 0, history: [], lastSettlement: null,
     placementResultSeen: false,
     pendingLeagueResult: null,
+    finals: null, lastFinals: null, finalsResultSeen: true,
     analysis: { matchId: null, eligible: 0, agreed: 0, unavailable: 0, reviewed: 0, version: CAREER_AI_VERSION },
     currentMatch: null,
   };
@@ -58,7 +60,8 @@ const validResult = (value) => value && typeof value.matchId === "string" &&
   Number.isInteger(value.rank) && value.rank >= 1 && value.rank <= 4 && validAnalysis(value.analysis);
 const validLeagueResult = (value) => value && Number.isSafeInteger(value.number) && value.number >= 1 &&
   typeof value.matchId === "string" && CAREER_TIERS.includes(value.previousTier) && CAREER_TIERS.includes(value.nextTier) &&
-  ["promoted", "relegated", "retained"].includes(value.outcome) && Number.isFinite(value.total) &&
+  ["promoted", "relegated", "retained", "qualified"].includes(value.outcome) && Number.isFinite(value.total) &&
+  (value.outcome !== "qualified" || (value.previousTier === "A1" && value.nextTier === "A1" && value.total >= FINALS_QUALIFICATION_POINTS)) &&
   Array.isArray(value.results) && value.results.length === LEAGUE_MATCHES && value.results.every(validResult) &&
   value.results.at(-1).matchId === value.matchId &&
   round(value.results.reduce((sum, result) => sum + result.points, 0)) === value.total;
@@ -68,12 +71,12 @@ export function parseCareer(raw) {
   const value = JSON.parse(raw);
   if (!value || value.schemaVersion !== 1 || value.rulesVersion !== 1 ||
       typeof value.careerId !== "string" || !value.careerId ||
-      !["placement", "ranked"].includes(value.phase) ||
+      !["placement", "ranked", "finals"].includes(value.phase) ||
       (value.phase === "placement" ? value.tier !== null : !CAREER_TIERS.includes(value.tier)) ||
       (value.highestTier !== null && !CAREER_TIERS.includes(value.highestTier)) ||
       !Array.isArray(value.placement) || value.placement.length > PLACEMENT_MATCHES ||
       !value.placement.every(validResult) ||
-      (value.phase === "ranked" && value.placement.length !== PLACEMENT_MATCHES) ||
+      (value.phase !== "placement" && value.placement.length !== PLACEMENT_MATCHES) ||
       (value.phase === "placement" && value.placement.length === PLACEMENT_MATCHES &&
         (value.completedMatches !== PLACEMENT_MATCHES || value.lastSettlement?.outcome !== "recorded" ||
           value.lastSettlement?.matchId !== value.placement.at(-1).matchId)) ||
@@ -90,11 +93,18 @@ export function parseCareer(raw) {
       (value.pendingLeagueResult != null && (!validLeagueResult(value.pendingLeagueResult) ||
         value.pendingLeagueResult.nextTier !== value.tier || value.pendingLeagueResult.number + 1 !== value.period.number ||
         value.pendingLeagueResult.matchId !== value.lastSettlement?.matchId)) ||
+      (value.phase === "finals" ? value.tier !== "A1" || !validFinals(value.finals, validResult) ||
+        value.finals.number + 1 !== value.period.number || value.period.results.length !== 0 : value.finals != null) ||
+      (value.lastFinals != null && (!validFinals(value.lastFinals, validResult, true) ||
+        value.lastFinals.matchId !== value.lastFinals.results.at(-1).matchId || value.lastFinals.number >= value.period.number)) ||
+      (value.finalsResultSeen !== undefined && typeof value.finalsResultSeen !== "boolean") ||
+      (value.finalsResultSeen === false && (!value.lastFinals || value.phase !== "ranked" ||
+        value.lastFinals.matchId !== value.lastSettlement?.matchId)) ||
       ![value.createdAt, value.updatedAt].every(Number.isFinite) ||
       !Array.isArray(value.history) || value.history.length > 32 ||
       !validAnalysis(value.analysis) ||
       (value.lastSettlement !== null && (!validResult(value.lastSettlement) ||
-        !["recorded", "placed", "promoted", "relegated", "retained"].includes(value.lastSettlement.outcome))) ||
+        !["recorded", "placed", "promoted", "relegated", "retained", "qualified", "champion", "finalist"].includes(value.lastSettlement.outcome))) ||
       (value.currentMatch !== null && !normalizeMahjongSoloSave(value.currentMatch))) {
     throw new Error("生涯存档格式无效，原始数据已保留。");
   }
@@ -152,23 +162,28 @@ export function hasPendingPlacementResult(career) {
 
 export function hasPendingLeagueResult(career) {
   const result = career?.pendingLeagueResult;
-  return Boolean(career?.phase === "ranked" && result &&
+  return Boolean(["ranked", "finals"].includes(career?.phase) && result &&
     career.lastSettlement?.matchId === result.matchId &&
     (!career.currentMatch || career.currentMatch.matchId === result.matchId));
+}
+
+export function hasPendingFinalsResult(career) {
+  return Boolean(career?.phase === "ranked" && career.finalsResultSeen === false && career.lastFinals &&
+    career.lastFinals.matchId === career.lastSettlement?.matchId &&
+    (!career.currentMatch || career.currentMatch.matchId === career.lastFinals.matchId));
 }
 
 export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()) {
   const matchId = career.currentMatch?.matchId;
   if (!matchId || !state?.matchEnded || career.lastSettlement?.matchId === matchId) return career;
   if (isPlacementScoringPending(career)) throw new Error("定级内容分尚未结算");
-  const seat = state.players.indexOf(humanId);
-  if (seat < 0 || state.scores.length !== 4 || !state.scores.every(Number.isFinite))
-    throw new Error("生涯结算缺少有效成绩");
-  const score = state.scores[seat];
-  const rank = 1 + state.scores.filter((other, index) => other > score || (other === score && index < seat)).length;
+  const players = matchPlayerResults(state);
+  const own = players.find((player) => player.playerId === humanId);
+  if (!own) throw new Error("生涯结算缺少有效成绩");
+  const { rank, score, points } = own;
   // 25,000 starting/return points, +30/+10/-10/-30 placement bonus. This is
   // our game progression rule, not an assertion of official league scoring.
-  const result = { matchId, rank, score, points: round((score - 25000) / 1000 + [30, 10, -10, -30][rank - 1]),
+  const result = { matchId, rank, score, points,
     analysis: { ...career.analysis }, endedAt: now };
   const next = structuredClone(career);
   const previousTier = career.tier;
@@ -177,6 +192,21 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   if (next.phase === "placement") {
     next.placement.push(result);
     total = round(next.placement.reduce((sum, entry) => sum + entry.points, 0));
+  } else if (next.phase === "finals") {
+    if (players.some((player) => !next.finals.players.some(({ id }) => id === player.playerId)))
+      throw new Error("决赛选手与存档不匹配");
+    next.finals.results.push({ ...result, players });
+    total = round(next.finals.results.reduce((sum, match) => sum + match.points, 0));
+    if (next.finals.results.length === FINALS_MATCHES) {
+      const standings = finalsStandings(next.finals);
+      outcome = standings[0].id === humanId ? "champion" : "finalist";
+      next.lastFinals = { ...next.finals, matchId };
+      next.finalsResultSeen = false;
+      next.finals = null;
+      next.phase = "ranked";
+      next.history = [...next.history, { number: next.lastFinals.number, tier: "A1", nextTier: "A1",
+        points: total, outcome, rank: standings.find((player) => player.id === humanId).rank }].slice(-32);
+    }
   } else {
     next.period.results.push(result);
     total = round(next.period.results.reduce((sum, entry) => sum + entry.points, 0));
@@ -188,6 +218,11 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
       const nextIndex = Math.max(0, Math.min(CAREER_TIERS.length - 1, index + direction));
       next.tier = CAREER_TIERS[nextIndex];
       outcome = nextIndex > index ? "promoted" : nextIndex < index ? "relegated" : "retained";
+      if (previousTier === "A1" && total >= FINALS_QUALIFICATION_POINTS) {
+        outcome = "qualified";
+        next.finals = createFinals(next, state, humanId);
+        next.phase = "finals";
+      }
       next.pendingLeagueResult = {
         number: next.period.number, matchId, previousTier, nextTier: next.tier,
         total, outcome, results: next.period.results,
@@ -210,6 +245,17 @@ export function careerSummary(career, t = (_key, { defaultValue }) => defaultVal
     action: t("career.startPlacement", { defaultValue: "开始定段赛" }),
   };
   const pending = career.currentMatch && career.lastSettlement?.matchId !== career.currentMatch.matchId;
+  if (hasPendingFinalsResult(career)) return {
+    heading: t("career.finals.title", { defaultValue: "雀王决赛" }),
+    progress: t("career.finals.completed", { defaultValue: "决赛结束" }),
+    action: t("career.slot.viewResult", { defaultValue: "查看结算" }),
+  };
+  if (career.phase === "finals") return {
+    heading: t("career.finals.title", { defaultValue: "雀王决赛" }),
+    progress: t("career.finals.progress", { count: career.finals.results.length, total: FINALS_MATCHES,
+      defaultValue: `已完成 ${career.finals.results.length} / ${FINALS_MATCHES} 场` }),
+    action: pending ? t("career.resume", { defaultValue: "继续对局" }) : t("career.nextMatch", { defaultValue: "开始下一场" }),
+  };
   if (isPlacementScoringPending(career)) return {
     heading: t("career.placement", { defaultValue: "定段赛" }),
     progress: t("career.placementProgress", { count: PLACEMENT_MATCHES, defaultValue: `已完成 ${PLACEMENT_MATCHES} / ${PLACEMENT_MATCHES} 场` }),

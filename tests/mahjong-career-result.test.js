@@ -242,9 +242,9 @@ for (const [tier, scores] of [["A1", [40000, 20000, 20000, 20000]], ["E1", [1000
     try {
       beginLeague(f, tier);
       f.page.show(completePeriod(f, scores));
-      assert.equal(f.panel.querySelector("#career-result-title").textContent, "残留結果");
+      assert.equal(f.panel.querySelector("#career-result-title").textContent, tier === "A1" ? "決勝進出" : "残留結果");
       assert.equal(f.panel.querySelector("#career-result-grade").textContent, tier);
-      assert.equal(f.panel.querySelector(".career-result-caption").textContent, `第 1 期 · ${tier} 保级`);
+      assert.equal(f.panel.querySelector(".career-result-caption").textContent, `第 1 期 · ${tier}${tier === "A1" ? "" : " 保级"}`);
     } finally { await f.close(); }
   });
 }

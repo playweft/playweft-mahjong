@@ -142,7 +142,8 @@
       "agariYame": "终局庄家止和",
       "abortive": "途中流局",
       "nagashi": "流局满贯"
-    }
+    },
+    "finalsRules": "决赛：A1 每期达到 +{{points}} pt，进入 {{matches}} 场雀王决赛。四人从零累计成绩，第一名获得雀王。"
   },
   "replay": {
     "aiAnalysis": "AI 分析",
@@ -158,7 +159,8 @@
       "playing": "进行中",
       "finished": "结束",
       "notStarted": "未开始",
-      "viewResult": "查看结算"
+      "viewResult": "查看结算",
+      "championLeagueTitle": "{{title}} · {{tier}} 联赛"
     },
     "newGame": "新游戏",
     "saveLabel": "存档 {{slot}}，{{action}}",
@@ -179,6 +181,19 @@
     "startPlacement": "开始定段赛",
     "startMatch": "开始第 {{number}} 场",
     "nextMatch": "开始下一场",
-    "leagueSummary": "第 {{season}} 期 · {{count}} / 8 场 · {{points}} pt"
+    "leagueSummary": "第 {{season}} 期 · {{count}} / 8 场 · {{points}} pt",
+    "finals": {
+      "title": "雀王决赛",
+      "completed": "决赛结束",
+      "progress": "已完成 {{count}} / {{total}} 场",
+      "qualified": "决赛进出",
+      "winner": "本期雀王",
+      "standings": "四场决赛成绩",
+      "rank": "名次",
+      "player": "选手",
+      "match": "第{{number}}场",
+      "total": "合计",
+      "placing": "第 {{rank}} 名"
+    }
   }
 }

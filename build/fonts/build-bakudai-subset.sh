@@ -18,7 +18,7 @@ font = TTFont(source)
 cmap = font.getBestCmap()
 # Alias simplified UI forms missing from the upstream Traditional-Chinese font.
 # Keep existing UI strings while drawing their matching brush glyphs.
-for character, traditional in {"继": "繼", "续": "續", "厅": "廳", "联": "聯", "赛": "賽", "开": "開"}.items():
+for character, traditional in {"继": "繼", "续": "續", "厅": "廳", "联": "聯", "赛": "賽", "开": "開", "决": "決"}.items():
     if ord(character) not in cmap and ord(traditional) in cmap:
         for table in font["cmap"].tables:
             if table.isUnicode():

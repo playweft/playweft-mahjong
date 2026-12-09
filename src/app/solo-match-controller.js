@@ -39,6 +39,7 @@ export function createMahjongSoloMatchController({
   persistSave = writeMahjongSoloSave,
   getMatchRules,
   getCareerTier,
+  getCareerFinals,
   onMatchReady,
 }) {
   function canonicalSoloPlayers(randomSeed, playerNames) {
@@ -60,6 +61,7 @@ export function createMahjongSoloMatchController({
     playerNames,
     players = canonicalSoloPlayers(randomSeed, playerNames),
     prismPlayerIds,
+    requirePrism = false,
   }) {
     return {
       sourceUrl: "./game.lua",
@@ -68,6 +70,7 @@ export function createMahjongSoloMatchController({
       randomSeed,
       matchId,
       ...(prismPlayerIds !== undefined ? { prismPlayerIds } : {}),
+      ...(requirePrism ? { requirePrism: true } : {}),
       viewerRelativeProjection: true,
       settings: {
         matchType,
@@ -94,25 +97,31 @@ export function createMahjongSoloMatchController({
     ui.loading.commit({ visible: true });
     void elements.loadingSpinner.offsetWidth;
     const setupExit = beginSetupExit();
-    const randomSeed = crypto.randomUUID().replaceAll("-", "");
+    const finals = getCareerFinals?.();
+    // Four matches give every finalist each opening wind once. The chosen
+    // seed still owns the seat order, so existing replay/save formats suffice.
+    let randomSeed;
+    do { randomSeed = crypto.randomUUID().replaceAll("-", ""); }
+    while (finals && mahjongOpeningDealerSeat(randomSeed) !== finals.results.length + 1);
     const matchId = `solo-${crypto.randomUUID()}`;
     try {
       await themeController.ready;
-      await themeController.rerollPortraits(randomSeed);
+      if (finals) await themeController.applyMatchPortraits(finals.opponentPortraits, finals.seed);
+      else await themeController.rerollPortraits(randomSeed);
       const defaultNames = themeController.getDefaultNames?.() || {};
       const opponentNames = {
-        right: defaultNames.right || PLAYERS[1].name,
-        opposite: defaultNames.opposite || PLAYERS[2].name,
-        left: defaultNames.left || PLAYERS[3].name,
+        right: finals?.players.find(({ id }) => id === PLAYERS[1].id)?.name || defaultNames.right || PLAYERS[1].name,
+        opposite: finals?.players.find(({ id }) => id === PLAYERS[2].id)?.name || defaultNames.opposite || PLAYERS[2].name,
+        left: finals?.players.find(({ id }) => id === PLAYERS[3].id)?.name || defaultNames.left || PLAYERS[3].name,
       };
       const playerNames = [
-        getPlayerName(),
+        finals?.players.find(({ id }) => id === HUMAN_ID)?.name || getPlayerName(),
         opponentNames.right,
         opponentNames.opposite,
         opponentNames.left,
       ];
       const canonicalPlayers = canonicalSoloPlayers(randomSeed, playerNames);
-      const prismPlayerIds = careerPrismPlayers({ tier: getCareerTier?.(), seed: randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
+      const prismPlayerIds = careerPrismPlayers({ tier: finals ? "A1" : getCareerTier?.(), seed: randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
       const playerPresentations =
         themeController.getPaipuPlayerPresentations?.(
           canonicalPlayers,
@@ -127,6 +136,7 @@ export function createMahjongSoloMatchController({
           playerNames,
           players: canonicalPlayers,
           prismPlayerIds,
+          requirePrism: Boolean(finals),
         }),
       );
       const [createdGame] = await Promise.all([
@@ -141,7 +151,7 @@ export function createMahjongSoloMatchController({
         matchId,
         matchType,
         rules,
-        playerName: getPlayerName(),
+        playerName: playerNames[0],
         autoActions: getAutoActions(),
         opponentPortraits: themeController.getPortraits(),
         opponentNames,
@@ -188,7 +198,9 @@ export function createMahjongSoloMatchController({
             player.name,
       );
       const canonicalPlayers = canonicalSoloPlayers(save.randomSeed, playerNames);
-      const prismPlayerIds = save.prismPlayerIds ?? careerPrismPlayers({ tier: getCareerTier?.(), seed: save.randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
+      const finals = getCareerFinals?.();
+      const prismPlayerIds = finals ? canonicalPlayers.filter(({ id }) => id !== HUMAN_ID).map(({ id }) => id) :
+        save.prismPlayerIds ?? careerPrismPlayers({ tier: getCareerTier?.(), seed: save.randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
       restored = await createGame(
         soloGameOptions({
           randomSeed: save.randomSeed,
@@ -198,6 +210,7 @@ export function createMahjongSoloMatchController({
           playerNames,
           players: canonicalPlayers,
           prismPlayerIds,
+          requirePrism: Boolean(finals),
         }),
       );
       const projection = await replayMahjongSoloSave({
@@ -209,7 +222,7 @@ export function createMahjongSoloMatchController({
       setGame(restored);
       await themeController.applyMatchPortraits(
         save.opponentPortraits,
-        save.randomSeed,
+        finals?.seed ?? save.randomSeed,
       );
       // Rebuild the stable player-ID presentation map from the restored
       // canonical seats. This also repairs saves created before the seat

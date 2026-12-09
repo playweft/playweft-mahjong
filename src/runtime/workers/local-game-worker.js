@@ -37,7 +37,7 @@ async function handle(type, payload) {
     const prismPlayerIds = payload.options?.prismPlayerIds;
     policy = createPrismPolicy({ enabled: payload.options?.aiPolicy !== "lua" && prismPlayerIds?.length !== 0,
       resourceMode: payload.options?.resourceMode, resourcePolicy: payload.options?.resourcePolicy, buildVersion: payload.options?.buildVersion });
-    neuralAi = createNeuralGameAi(game, policy, { prismPlayerIds });
+    neuralAi = createNeuralGameAi(game, policy, { prismPlayerIds, requirePrism: payload.options?.requirePrism === true });
     return {
       matchId: game.matchId,
       projection: game.view(payload.viewerId),

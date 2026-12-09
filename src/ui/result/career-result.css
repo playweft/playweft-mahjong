@@ -148,6 +148,24 @@ html:lang(ko) .career-result-mode [data-career-brush] {
 .career-result-table td {
   font-size: 0.875em;
 }
+.career-finals-table th:first-child {
+  width: 8%;
+}
+.career-finals-table th:nth-child(2) {
+  width: 22%;
+}
+.career-finals-table td,
+.career-finals-table tbody th {
+  font-size: 0.75em;
+}
+.career-finals-table tbody th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.career-finals-table .is-own-result {
+  background: #9b77351a;
+}
 .career-result-table th {
   font-size: 0.75em;
   font-weight: 400;
@@ -163,6 +181,11 @@ html:lang(ko) .career-result-mode [data-career-brush] {
 .career-result-table td:last-child {
   text-align: right;
   padding-right: 12px;
+}
+.career-finals-table td,
+.career-finals-table th {
+  padding-inline: 3px;
+  white-space: nowrap;
 }
 .career-result-sum {
   display: flex;
