@@ -40,6 +40,8 @@ export function initialUiState() {
       visible: false,
       busy: false,
       settling: false,
+      backRevealed: false,
+      startRevealed: false,
       career: null,
       leagueResult: false,
       finalsResult: false
@@ -54,6 +56,7 @@ export function initialUiState() {
     },
     matchSummary: {
       visible: false,
+      actionsRevealed: false,
       room: false,
       rows: [],
       portraitSource: "",

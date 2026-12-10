@@ -7,6 +7,8 @@ import { createUiState, UiStateProvider, useUiModel, commitUi, uiStateFor } from
 import { mountUi } from "./helpers/ui.jsx";
 import { createCareerProgressController } from "../src/app/career-progress-controller.js";
 import { createMahjongTableAudio } from "../src/app/table-audio-controller.js";
+import { RESULT_ACTION_REVEAL_DELAY_MS } from "../src/game/rules/constants.js";
+import { MahjongDomView } from "../src/ui/table/dom-view.js";
 import { ThreeTableInput } from "../src/render/three-table-input.js";
 import { OWN_HAND_DRAG } from "../src/render/three-layout.js";
 
@@ -145,4 +147,54 @@ test("the extracted result flow presents the accepted next-hand state before sta
   assert.equal(state.phase, "playing");
   assert.equal(ui.result.getSnapshot().busy, false);
   controller.destroy(); await window.happyDOM.close();
+});
+
+test("final ranking blocks both actions during the reading delay and cancels a stale reveal", async () => {
+  const { createMahjongTableResults } = await import("../src/app/table-results-controller.js");
+  const window = new Window(), { document } = window;
+  const unmount = mountUi(document);
+  const ui = uiStateFor(document), calls = [], timers = new Map();
+  const domView = new MahjongDomView({ document });
+  const state = { phase: "hand_ended", draw: true, matchEnded: true,
+    players: ["human", "a", "b", "c"], scores: [40000, 20000, 20000, 20000] };
+  const controller = createMahjongTableResults({
+    ui, elements: domView.elements, window: {
+      setTimeout(fn, delay) { assert.equal(delay, RESULT_ACTION_REVEAL_DELAY_MS); timers.set(fn, delay); return fn; },
+      clearTimeout(id) { timers.delete(id); },
+    },
+    getState: () => state, getMode: () => "solo", getPlayerName: () => "玩家",
+    viewerNameIsAuthoritative: () => true, presentationViewerSeat: () => 1,
+    domView, resultHandRenderer: { hide() {} },
+    onRestartMatch: () => { calls.push("restart"); return true; },
+    onReturnToSetup: () => calls.push("lobby"),
+  });
+  try {
+    domView.renderResult(state, "玩家");
+    await controller.continueResult();
+    const buttons = [...document.querySelectorAll(".match-summary-actions button")];
+    assert.equal(document.querySelector("#match-summary").hidden, false);
+    assert.ok(buttons.every((button) => button.disabled));
+    await controller.restartMatchFromSummary();
+    await controller.returnToSetupFromSummary();
+    await controller.continueResult();
+    controller.renderMatchSummary();
+    assert.deepEqual(calls, []);
+    assert.equal(timers.size, 1);
+    const [reveal] = timers.keys();
+    timers.delete(reveal);
+    reveal();
+    assert.ok(buttons.every((button) => !button.disabled));
+    assert.ok(document.querySelector(".match-summary-actions").classList.contains("is-revealed"));
+    await controller.restartMatchFromSummary();
+    assert.deepEqual(calls, ["restart"]);
+
+    controller.reset();
+    await controller.continueResult();
+    assert.equal(timers.size, 1);
+    controller.reset();
+    assert.equal(timers.size, 0);
+    assert.ok(buttons.every((button) => button.disabled));
+  } finally {
+    controller.destroy(); unmount(); await window.happyDOM.close();
+  }
 });

@@ -4,9 +4,12 @@ import {
   hasPendingPlacementResult,
   isPlacementScoringPending,
 } from "../../game/career/career.js";
+import { RESULT_ACTION_REVEAL_DELAY_MS } from "../../game/rules/constants.js";
 
 export { CAREER_RESULT_LABELS } from "./labels.js";
 import { uiStateFor } from "../shared/state.jsx";
+
+const PENDING_PLACEMENT_BACK_DELAY_MS = 2500;
 
 export function createMahjongCareerResult({
   document,
@@ -18,11 +21,20 @@ export function createMahjongCareerResult({
 }) {
   const panel = document.querySelector("#career-result");
   const view = uiStateFor(document).careerResult;
+  const window = document.defaultView;
   let busy = false,
     slot = null,
     previousFocus,
     leagueResult = false,
-    finalsResult = false;
+    finalsResult = false,
+    revealTimer;
+  function schedulePlacementActions(settling) {
+    window.clearTimeout(revealTimer);
+    // Scoring can take longer than the read time. Offer a way back while it runs.
+    revealTimer = window.setTimeout(() => {
+      view.commit({ backRevealed: true, startRevealed: !settling });
+    }, settling ? PENDING_PLACEMENT_BACK_DELAY_MS : RESULT_ACTION_REVEAL_DELAY_MS);
+  }
   function show(career) {
     const placement = hasPendingPlacementResult(career);
     finalsResult = hasPendingFinalsResult(career);
@@ -31,11 +43,15 @@ export function createMahjongCareerResult({
     slot = careerStore.activeSlot;
     previousFocus = document.activeElement;
     const settling = isPlacementScoringPending(career);
-    view.commit({ career, leagueResult, finalsResult, visible: true, settling });
-    panel.querySelector(settling ? "#career-result-back" : "#career-result-start").focus({ preventScroll: true });
+    window.clearTimeout(revealTimer);
+    view.commit({ career, leagueResult, finalsResult, visible: true, settling,
+      backRevealed: !placement, startRevealed: !placement });
+    (placement ? panel : panel.querySelector("#career-result-start")).focus({ preventScroll: true });
+    if (placement) schedulePlacementActions(settling);
     return true;
   }
   function hide() {
+    window.clearTimeout(revealTimer);
     view.commit({ visible: false });
     if (previousFocus?.isConnected && !previousFocus.closest("[hidden]"))
       previousFocus.focus({ preventScroll: true });
@@ -59,14 +75,17 @@ export function createMahjongCareerResult({
     }
   }
   view.commit({
-    onStart: () => { if (!view.getSnapshot().settling) void finish(onStartLeague); },
-    onBack: () => void finish(onReturnToLobby),
+    onStart: () => { if (view.getSnapshot().startRevealed) void finish(onStartLeague); },
+    onBack: () => { if (view.getSnapshot().backRevealed) void finish(onReturnToLobby); },
   });
   return {
     show,
     refresh(career) {
-      if (view.getSnapshot().visible && view.getSnapshot().career?.careerId === career?.careerId)
-        view.commit({ career, settling: isPlacementScoringPending(career) });
+      const current = view.getSnapshot();
+      if (!current.visible || current.career?.careerId !== career?.careerId) return;
+      const settling = isPlacementScoringPending(career);
+      view.commit({ career, settling });
+      if (current.settling && !settling) schedulePlacementActions(false);
     },
     hide,
     destroy() {

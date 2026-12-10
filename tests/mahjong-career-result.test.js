@@ -12,6 +12,19 @@ import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS, prismSkillConfigKey } from "
 async function fixture({ flush = async () => {}, onStartLeague = async () => {}, onReturnToLobby = async () => {}, showError = assert.fail } = {}) {
   const window = new Window();
   mountUi(window.document);
+  let revealTask;
+  const setTimer = window.setTimeout.bind(window);
+  const clearTimer = window.clearTimeout.bind(window);
+  window.setTimeout = (callback, delay, ...args) => {
+    if (delay !== 1600 && delay !== 2500) return setTimer(callback, delay, ...args);
+    assert.equal(revealTask, undefined);
+    revealTask = { callback, delay };
+    return -1;
+  };
+  window.clearTimeout = (id) => {
+    if (id === -1) revealTask = undefined;
+    else clearTimer(id);
+  };
   const data = new Map();
   const store = createCareerStore({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) });
   store.activate(2);
@@ -22,7 +35,15 @@ async function fixture({ flush = async () => {}, onStartLeague = async () => {},
   };
   const page = createMahjongCareerResult({ document: window.document, careerStore: store, flush, onStartLeague, onReturnToLobby, showError });
   const panel = window.document.querySelector("#career-result");
-  return { window, store, page, panel, finishMatch, async close() { page.destroy(); await window.happyDOM.close(); } };
+  return { window, store, page, panel, finishMatch,
+    revealActions(delay = 1600) {
+      assert.equal(revealTask?.delay, delay);
+      const { callback } = revealTask;
+      revealTask = undefined;
+      callback();
+    },
+    async close() { page.destroy(); assert.equal(revealTask, undefined); await window.happyDOM.close(); },
+  };
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test("third-match settlement waits for the current Bayesian score and cannot start a league early", async () => {
@@ -50,19 +71,24 @@ test("third-match settlement waits for the current Bayesian score and cannot sta
     assert.equal(f.page.show(career), true);
     assert.equal(f.panel.querySelector("#career-result-grade").textContent, "—");
     assert.equal(f.panel.querySelector("#career-result-start").disabled, true);
+    assert.equal(f.panel.querySelector("#career-result-back").disabled, true);
+    f.revealActions(2500);
+    assert.equal(f.panel.querySelector("#career-result-start").disabled, true);
     assert.equal(f.panel.querySelector("#career-result-back").disabled, false);
     f.store.acknowledgePlacementResult();
     assert.equal(f.store.read(2).placementResultSeen, false);
     f.store.recordSkillEstimate(2, "pending-score-2", { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
       observations: 1, score: { mean: 100 }, diagnostics: { converged: true } });
     const settled = f.store.read(2);
-    assert.equal(settled.tier, "D1", "content score 100 supplies +40 despite legacy quality 0 and major mistakes");
+    assert.equal(settled.tier, "D1", "content score 100 supplies +80 despite legacy quality 0 and major mistakes");
     assert.equal(settled.lastSettlement.total, 0);
     assert.equal(settled.placementScoring.version, PLACEMENT_SCORING_VERSION);
     assert.equal(settled.placementScoring.quality, 100);
     assert.equal(settled.placementScoring.configKey, prismSkillConfigKey());
     f.page.refresh(settled);
     assert.equal(f.panel.querySelector("#career-result-grade").textContent, "D1");
+    assert.equal(f.panel.querySelector("#career-result-start").disabled, true);
+    f.revealActions();
     assert.equal(f.panel.querySelector("#career-result-start").disabled, false);
   } finally { await f.close(); }
 });
@@ -120,7 +146,12 @@ test("third placement reveals the persisted grade and three real results, withou
     assert.deepEqual([...f.panel.querySelectorAll("tbody tr")].map((row) => row.textContent), ["第一场1位40000+45.0", "第二场2位33000+18.0", "第三场1位47000+52.0"]);
     assert.equal(f.panel.querySelector("#career-result-total").textContent, "+115.0 pt");
     assert.doesNotMatch(f.panel.textContent, /决策|一致率|AI|评价|%/);
-    assert.equal(f.window.document.activeElement.id, "career-result-start");
+    assert.equal(f.window.document.activeElement.id, "career-result");
+    const buttons = [...f.panel.querySelectorAll(".career-result-actions button")];
+    assert.ok(buttons.every((button) => button.disabled && !button.classList.contains("is-revealed")));
+    f.revealActions();
+    assert.ok(buttons.every((button) => !button.disabled && button.classList.contains("is-revealed")));
+    assert.equal(f.window.document.activeElement.id, "career-result");
     assert.equal(hasPendingPlacementResult(f.store.read(2)), true);
   } finally { await f.close(); }
 });
@@ -172,6 +203,9 @@ for (const [button, action] of [["start", "league"], ["back", "lobby"]]) {
     try {
       f.page.show(place(f));
       const target = f.panel.querySelector(`#career-result-${button}`);
+      target.click();
+      assert.equal(flushed, undefined);
+      f.revealActions();
       target.click(); target.click();
       assert.deepEqual(calls, []);
       assert.equal(target.disabled, true);
@@ -190,6 +224,7 @@ test("storage failure keeps the result visible and allows retry before starting 
   const f = await fixture({ flush: async () => { if (fail) throw new Error("offline"); }, showError: (message) => errors.push(message), onStartLeague: async (slot) => starts.push(slot) });
   try {
     f.page.show(place(f));
+    f.revealActions();
     const start = f.panel.querySelector("#career-result-start");
     start.click(); await tick();
     assert.deepEqual(errors, ["offline"]);

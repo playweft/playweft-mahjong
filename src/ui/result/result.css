@@ -543,6 +543,14 @@
   display: flex;
   grid-column: 2;
   gap: 18px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease-out;
+}
+
+.match-summary-actions.is-revealed {
+  opacity: 1;
+  visibility: visible;
 }
 
 .result-panel .match-summary-actions button {
@@ -565,7 +573,7 @@
 }
 
 @media (hover: hover) {
-  .result-panel .match-summary-actions button:hover:not(:disabled) {
+  .result-panel .match-summary-actions button:enabled:hover {
     border-color: #f4d878;
     background: rgba(62, 49, 24, 0.78);
   }
@@ -726,6 +734,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .match-summary-actions,
   .result-start-control-cap {
     transition: none;
   }

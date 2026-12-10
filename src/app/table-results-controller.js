@@ -1,5 +1,6 @@
 import { asArray, matchResultRows, resultDetailPageCount } from "../game/rules/game-format.js";
 import { mahjongPresentationSeat } from "../game/rules/seat-order.js";
+import { RESULT_ACTION_REVEAL_DELAY_MS } from "../game/rules/constants.js";
 
 const RESULT_PAGE_TRANSITION_MS = 920;
 const RESULT_EXIT_DURATION_MS = 320;
@@ -29,9 +30,11 @@ export function createMahjongTableResults({
   let resultPageReadyPending = false;
   let resultPageAnimating = false;
   let matchSummaryVisible = false;
+  let summaryActionsTimer;
   async function continueResult() {
     if (
       resultPageAnimating ||
+      matchSummaryVisible ||
       getState()?.phase !== "hand_ended" ||
       elements.result.hidden ||
       elements.result.inert
@@ -117,7 +120,12 @@ export function createMahjongTableResults({
   }
 
   async function restartMatchFromSummary() {
-    if (!matchSummaryVisible || !getState()?.matchEnded || resultPageAnimating)
+    if (
+      !matchSummaryVisible ||
+      !ui.matchSummary.getSnapshot().actionsRevealed ||
+      !getState()?.matchEnded ||
+      resultPageAnimating
+    )
       return;
     resultPageAnimating = true;
     ui.matchSummary.commit({ busy: true });
@@ -139,6 +147,7 @@ export function createMahjongTableResults({
     if (
       getMode?.() !== "solo" ||
       !matchSummaryVisible ||
+      !ui.matchSummary.getSnapshot().actionsRevealed ||
       !getState()?.matchEnded ||
       resultPageAnimating
     )
@@ -268,10 +277,26 @@ export function createMahjongTableResults({
 
   function hideMatchSummary() {
     matchSummaryVisible = false;
-    domView.setMatchSummary({ visible: false, room: false });
+    clearSummaryActionsTimer();
+    domView.setMatchSummary({ visible: false, room: false, actionsRevealed: false });
+  }
+
+  function clearSummaryActionsTimer() {
+    browserWindow.clearTimeout(summaryActionsTimer);
+    summaryActionsTimer = undefined;
   }
 
   function renderMatchSummary() {
+    if (
+      summaryActionsTimer === undefined &&
+      !ui.matchSummary.getSnapshot().actionsRevealed &&
+      !elements.result.hidden && !elements.result.inert
+    ) {
+      summaryActionsTimer = browserWindow.setTimeout(() => {
+        summaryActionsTimer = undefined;
+        ui.matchSummary.commit({ actionsRevealed: true });
+      }, RESULT_ACTION_REVEAL_DELAY_MS);
+    }
     const rows = matchResultRows(getState(), getPlayerName?.(), {
       defaultNames: getThemeDefaultNames?.(),
       playerNameIsAuthoritative: viewerNameIsAuthoritative(),
@@ -363,7 +388,7 @@ export function createMahjongTableResults({
     continueResult, restartMatchFromSummary, returnToSetupFromSummary,
     dismissResultForReplay, syncResultPage, clearResultPageReadyPending,
     renderMatchSummary, isResultBlankSpace,
-    destroy() { active = false; for (const finish of pendingWaits) finish(); },
+    destroy() { active = false; clearSummaryActionsTimer(); for (const finish of pendingWaits) finish(); },
     reset() {
       resultPageIndex = 0; resultPageKey = "";
       resultPageReadyPending = false; resultPageAnimating = false;

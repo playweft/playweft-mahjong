@@ -9,7 +9,7 @@ import { FinalsStandings } from "./FinalsStandings.jsx";
 export function CareerResult() {
   const [state] = useUiModel("careerResult");
   const { t } = useTranslation();
-  const { visible, busy, settling, career, leagueResult, finalsResult, onStart, onBack } = state;
+  const { visible, busy, settling, backRevealed, startRevealed, career, leagueResult, finalsResult, onStart, onBack } = state;
   const finals = finalsResult ? career?.lastFinals : null;
   const winner = finals ? finalsStandings(finals)[0] : null;
   const result = leagueResult ? career?.pendingLeagueResult : null;
@@ -32,6 +32,7 @@ export function CareerResult() {
       aria-labelledby="career-result-title"
       aria-busy={busy || settling}
       hidden={!visible}
+      tabIndex={-1}
     >
       <div class="career-result-frame">
         <div class="career-result-paper">
@@ -96,16 +97,17 @@ export function CareerResult() {
             <Button
               id="career-result-back"
               type="button"
-              disabled={busy}
+              class={backRevealed ? "is-revealed" : undefined}
+              disabled={busy || !backRevealed}
               onClick={onBack}
             >
               <span data-career-brush="">{t("common.lobby")}</span>
             </Button>
             <Button
               id="career-result-start"
-              class="career-result-primary"
+              class={`career-result-primary${startRevealed ? " is-revealed" : ""}`}
               type="button"
-              disabled={busy || settling}
+              disabled={busy || !startRevealed}
               onClick={onStart}
             >
               <span data-career-brush="">{labels.action}</span>

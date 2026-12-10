@@ -13,6 +13,9 @@
 .career-result[hidden] {
   display: none;
 }
+.career-result:focus {
+  outline: none;
+}
 .career-result,
 .career-result * {
   box-sizing: border-box;
@@ -253,6 +256,13 @@ html:lang(ko) .career-result-mode [data-career-brush] {
   color: #51351f;
   font-size: 1.25em;
   cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease-out;
+}
+.career-result-actions button.is-revealed {
+  opacity: 1;
+  visibility: visible;
 }
 .career-result-actions .career-result-primary {
   border-color: #b39359;
@@ -275,10 +285,11 @@ html:lang(ko) .career-result-mode [data-career-brush] {
 }
 
 @media (hover: hover) {
-  .career-result-actions button:hover:not(:disabled) {
+  .career-result-actions button:enabled:hover {
     filter: brightness(1.06);
   }
 }
+
 .career-result-actions button[data-focus-visible-added] {
   filter: brightness(1.12);
   box-shadow:
@@ -286,7 +297,7 @@ html:lang(ko) .career-result-mode [data-career-brush] {
     0 6px 14px #44260f45;
 }
 
-.career-result-actions button:disabled {
+.career-result-actions button.is-revealed:disabled {
   opacity: 0.55;
   cursor: wait;
 }
@@ -335,5 +346,8 @@ html:lang(ko) .career-result-mode [data-career-brush] {
 @media (prefers-reduced-motion: reduce) {
   .career-result-frame {
     animation: none;
+  }
+  .career-result-actions button {
+    transition: none;
   }
 }
