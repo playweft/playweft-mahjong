@@ -165,9 +165,11 @@ test("a saved placement from the previous rule is not recalculated on load or re
   for (let index = 0; index < 3; index++) career = completed(career, `previous-${index}`);
   career.tier = career.highestTier = "C3";
   career.lastSettlement.nextTier = "C3";
+  career.placementScoring.version = "bayesian-content-placement-v2";
   const loaded = parseCareer(JSON.stringify(career));
   assert.equal(loaded.placement.reduce((sum, result) => sum + result.points, 0), 135);
   assert.equal(loaded.tier, "C3");
+  assert.equal(loaded.placementScoring.version, "bayesian-content-placement-v2");
   assert.equal(settleCareer(loaded, { matchEnded: true }), loaded);
 });
 
@@ -202,9 +204,9 @@ test("missing or neutral-quality reviews preserve the raw-point grade thresholds
 
 test("Bayesian content score changes initial grades with a bounded hidden-point correction", () => {
   for (const [points, quality, tier] of [
-    [0, 100, "D1"], [0, 90, "D2"], [0, 80, "D2"], [0, 70, "D2"],
+    [0, 100, "D1"], [0, 90, "D1"], [0, 80, "D2"], [0, 70, "D3"],
     [0, 60, "D3"], [0, 0, "D3"], [20, 90, "D1"], [-20, 70, "D3"],
-    [50, 100, "C3"], [119.9, 60, "D1"],
+    [10, 100, "C3"], [119.9, 60, "D1"],
   ]) {
     assert.equal(placementTier(placementResults(points, { reviewed: 60, quality })), tier,
       `raw ${points}, quality ${quality}`);
@@ -212,20 +214,20 @@ test("Bayesian content score changes initial grades with a bounded hidden-point 
 });
 
 test("quality corrections shrink with sample size and reach full weight at 60 reviews", () => {
-  assert.equal(placementTier(placementResults(0, { reviewed: 30 })), "D2"); // +20
-  assert.equal(placementTier(placementResults(0, { reviewed: 45 })), "D1"); // +30
-  assert.equal(placementTier(placementResults(-10, { reviewed: 59 })), "D2");
-  assert.equal(placementTier(placementResults(-10, { reviewed: 60 })), "D1");
-  assert.equal(placementTier(placementResults(-10, { reviewed: 600 })), "D1", "more samples cannot exceed +40");
-  assert.equal(placementTier(placementResults(0, { reviewed: 30, quality: 60 })), "D2"); // -20
-  assert.equal(placementTier(placementResults(0, { reviewed: 60, quality: 60 })), "D3"); // -40
-  assert.equal(placementTier(placementResults(-50, { reviewed: 600, quality: 0, major: 600 })), "D3", "correction is capped at -40");
+  assert.equal(placementTier(placementResults(0, { reviewed: 15 })), "D2"); // +20
+  assert.equal(placementTier(placementResults(0, { reviewed: 30 })), "D1"); // +40
+  assert.equal(placementTier(placementResults(-50, { reviewed: 59 })), "D2");
+  assert.equal(placementTier(placementResults(-50, { reviewed: 60 })), "D1");
+  assert.equal(placementTier(placementResults(9.9, { reviewed: 600 })), "D1", "more samples cannot exceed +80");
+  assert.equal(placementTier(placementResults(0, { reviewed: 15, quality: 60 })), "D2"); // -20
+  assert.equal(placementTier(placementResults(0, { reviewed: 30, quality: 60 })), "D3"); // -40
+  assert.equal(placementTier(placementResults(-10, { reviewed: 600, quality: 0 })), "D3", "correction is capped at -80");
 });
 
 test("hidden-point thresholds retain inclusive boundaries without promoting to C2", () => {
   for (const [points, tier] of [
-    [-130.1, "E1"], [-130, "D3"], [-70.1, "D3"], [-70, "D2"],
-    [-10.1, "D2"], [-10, "D1"], [49.9, "D1"], [50, "C3"],
+    [-170.1, "E1"], [-170, "D3"], [-110.1, "D3"], [-110, "D2"],
+    [-50.1, "D2"], [-50, "D1"], [9.9, "D1"], [10, "C3"],
   ]) assert.equal(placementTier(placementResults(points, { reviewed: 60 })), tier);
   assert.equal(placementTier(placementResults(89.9, { reviewed: 60 })), "C3");
   assert.equal(placementTier(placementResults(90, { reviewed: 60, quality: 90, major: 60 })), "C2", "legacy major-mistake counters no longer affect placement");
@@ -238,8 +240,8 @@ test("quality correction equally averages match posteriors and preserves fractio
   Object.assign(results[1].analysis, { eligible: 54, reviewed: 54, qualityTotal: 3240 });
   for (const [index, quality] of [100, 60, 60].entries()) results[index].analysis.skill.estimate.mean = quality;
   assert.equal(placementTier(results), "D2"); // Q = 73.33, not legacy weighted Q = 64.
-  const partial = placementResults(28, { reviewed: 14, quality: 1180 / 14 });
-  assert.equal(placementTier(partial), "D1", "pooling before division preserves an exact +2 boundary");
+  const partial = placementResults(26, { reviewed: 14, quality: 1180 / 14 });
+  assert.equal(placementTier(partial), "D1", "pooling before division preserves an exact +4 boundary");
   partial[0].analysis.skill.estimate.mean -= .1;
   assert.equal(placementTier(partial), "D2", "the internal adjusted total is not rounded up to a displayed point precision");
 });
@@ -252,7 +254,7 @@ test("near-equivalent alternatives receive placement credit despite low exact ag
   } }));
   assert.equal(placementTier(results), "C2");
   for (const result of results) { result.analysis.qualityTotal = 800; result.analysis.majorMistakes = 10; result.analysis.skill.estimate.mean = 40; }
-  assert.equal(placementTier(results), "D1");
+  assert.equal(placementTier(results), "D2");
 });
 
 test("career slots isolate games, track decisions and retain a finished checkpoint", () => {

@@ -354,7 +354,7 @@ match posteriors, using `valueUnit=0.005`. Major-error rates and legacy
 single-action quality no longer participate in placement. Missing Bayesian
 scores are neutral for quality correction.
 Otherwise placement uses an internal quality correction:
-`clamp(2 * (meanQuality - 80), -40, 40) * min(1, reviewed / 60)`.
+`clamp(4 * (meanQuality - 80), -80, 80) * min(1, reviewed / 60)`.
 No reviewed decisions means zero correction. Add it to the three-match total
 and use the thresholds >=+90 C3, >=+30 D1, >=-30 D2, >=-90 D3, below -90 E1.
 The correction never bypasses the raw-point or review requirements for C2, and

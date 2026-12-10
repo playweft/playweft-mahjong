@@ -12,7 +12,7 @@ export const PLACEMENT_MATCHES = 3;
 export const PLACEMENT_C2_POINTS = 120;
 export const PLACEMENT_C2_CONTENT_SCORE = 85;
 export const PLACEMENT_MIN_REVIEWS = 30;
-export const PLACEMENT_SCORING_VERSION = "bayesian-content-placement-v2";
+export const PLACEMENT_SCORING_VERSION = "bayesian-content-placement-v3";
 export const LEAGUE_MATCHES = 8;
 export const LEAGUE_PROMOTION_BASE = 30;
 export const LEAGUE_TIER_STEP = 1;
@@ -127,12 +127,12 @@ export function placementTier(results) {
   if (points >= 90 && reviewed >= PLACEMENT_MIN_REVIEWS &&
       quality > PLACEMENT_C2_CONTENT_SCORE + 1e-9) return "C2";
   // Internal placement-only correction:
-  // clamp(2 * (meanQuality - 80), -40, 40) * min(1, reviewed / 60).
+  // clamp(4 * (meanQuality - 80), -80, 80) * min(1, reviewed / 60).
   // Keep fractional evidence intact rather than rounding a small sample.
   // Zero reviews naturally contribute zero; mistakes already reduce quality.
   const qualityOffset = (quality - 80) * reviewed;
   const boundedOffset = Math.max(-20 * reviewed, Math.min(20 * reviewed, qualityOffset));
-  const adjustedPoints = points + 2 * boundedOffset / Math.max(60, reviewed);
+  const adjustedPoints = points + 4 * boundedOffset / Math.max(60, reviewed);
   // Capped per-hand weights introduce fractions; preserve inclusive grade
   // boundaries despite machine-precision summation differences.
   const reaches = (threshold) => adjustedPoints >= threshold - 1e-9;

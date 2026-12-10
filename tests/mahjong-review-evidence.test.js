@@ -130,11 +130,11 @@ test("Bayesian content score keeps raw C2 route; legacy ability quality and majo
   for (let i = 1; i <= 4; i++) record(analysis, `2:${i}:0:1`, { defense: entry(80, true) });
   assert.equal(placementTier(results), "C2", "legacy defense quality and major rates no longer change the Bayesian score");
   analysis.skill.estimate.mean = 60;
-  assert.equal(placementTier(results), "D1");
+  assert.equal(placementTier(results), "D2");
   results[0].points = 120;
   assert.equal(placementTier(results), "C2");
   results[0].points = 0;
-  assert.ok(["D2", "D3"].includes(placementTier(results)));
+  assert.equal(placementTier(results), "D3");
 });
 
 test("career evidence persists across reloads and rejects malformed new metrics", () => {
