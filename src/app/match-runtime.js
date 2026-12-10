@@ -55,12 +55,17 @@ import {
   listMahjongPaipuSummaries,
   loadMahjongPaipu,
   saveMahjongPaipu,
+  setMahjongPaipuContentScore,
   setMahjongPaipuPinned,
 } from "../storage/paipu-store.js";
 import { createMahjongCompletedPaipuSaver } from "../game/replay/completed-paipu.js";
 import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
+import { careerMatchContentScore, matchContentScore } from "../game/career/content-score.js";
+
+// Every career match uses a fresh solo game, whose first record has index 1.
+const careerPaipuId = (matchId) => `${matchId}:1`;
 
 export function createMahjongMatchRuntime({
   document,
@@ -152,13 +157,52 @@ export function createMahjongMatchRuntime({
     elements: paipuElements,
     getGame: matchCoordinator.getGame,
     getPlayMode: matchCoordinator.getMode,
-    listMahjongPaipuSummaries,
+    listMahjongPaipuSummaries: listPaipuWithCareerScores,
     setMahjongPaipuPinned,
     onReplay: (id) => replayMahjongPaipu(id),
   });
   const saveCompletedPaipu = createMahjongCompletedPaipuSaver({
     save: saveMahjongPaipu,
   });
+
+  async function syncCareerPaipuScore(slot, matchId, score) {
+    try {
+      if (!await setMahjongPaipuContentScore(careerPaipuId(matchId), score)) return false;
+      careerStore.acknowledgePaipuScore(slot, matchId, score);
+      return true;
+    } catch (error) {
+      console.warn("Mahjong paipu content score could not be saved", error);
+      return false;
+    }
+  }
+
+  async function listPaipuWithCareerScores() {
+    const summaries = await listMahjongPaipuSummaries();
+    const byId = new Map(summaries.map((summary) => [summary.id, summary]));
+    const careers = [];
+    for (const slot of [1, 2, 3]) {
+      let career;
+      try { career = careerStore?.read(slot); }
+      catch { continue; } // A damaged career slot must not block the replay list.
+      careers[slot - 1] = career;
+      for (const match of career?.placement ?? []) {
+        const summary = byId.get(careerPaipuId(match.matchId));
+        const score = matchContentScore(match);
+        if (summary && score !== null && summary.contentScore === undefined && await syncCareerPaipuScore(slot, match.matchId, score)) {
+          summary.contentScore = score;
+        }
+      }
+      for (const { matchId, score } of career?.pendingPaipuScores ?? []) {
+        const summary = byId.get(careerPaipuId(matchId));
+        if (!summary || score === undefined) continue;
+        if (summary.contentScore === score) careerStore.acknowledgePaipuScore(slot, matchId, score);
+        else if (await syncCareerPaipuScore(slot, matchId, score)) summary.contentScore = score;
+      }
+    }
+    prepareCareerContentScores(careers);
+    return summaries;
+  }
+
   const soloSaveController = createMahjongSoloSaveController({
     initialSave: readMahjongSoloSave(),
     async writeSave(save, state, evaluation) {
@@ -171,11 +215,23 @@ export function createMahjongMatchRuntime({
     },
     humanId: HUMAN_ID,
     getThemeController: () => themeController,
-    saveCompletedPaipu,
+    async saveCompletedPaipu(record, matchId) {
+      const slot = careerStore?.activeSlot;
+      const saved = await saveCompletedPaipu(record);
+      if (!slot || saved?.saved === false || record.id !== careerPaipuId(matchId)) return;
+      // An estimate can finish while the replay write is still in flight.
+      const score = careerMatchContentScore(careerStore.read(slot), matchId);
+      if (score !== null) await syncCareerPaipuScore(slot, matchId, score);
+    },
   });
 
   const careerProgress = createCareerProgressController({
     careerStore, storage, refreshResult: (career) => careerResult.refresh(career), refreshLobby: () => lobbyMenu?.refresh(),
+    async onMatchContentScore(slot, matchId, score) {
+      if (await syncCareerPaipuScore(slot, matchId, score) && paipuPanel.isOpen()) {
+        await paipuPanel.renderList({ keepEntries: true });
+      }
+    },
   });
   const { prepareContentScore, prepareCareerContentScores, persistCareerMatch } = careerProgress;
 
@@ -631,7 +687,7 @@ export function createMahjongMatchRuntime({
       tableController.clearActionInFlight();
       showMessage("尚未连接到房间");
     },
-    getSoloActionOptions: ({ source }) => ({ evaluateCareer: Boolean(careerStore?.isPlacementActive) && source === "manual" }),
+    getSoloActionOptions: ({ source }) => ({ evaluateCareer: Boolean(careerStore?.activeSlot) && source === "manual" }),
     persistAcceptedAction: (...args) =>
       soloSaveController.persistAcceptedAction(...args),
     refreshProjection: tableController.refresh,

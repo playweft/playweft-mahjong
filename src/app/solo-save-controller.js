@@ -106,7 +106,7 @@ export function createMahjongSoloSaveController({
           paipu.viewerPlayerId,
         ) ||
         {};
-      if (paipu.status === "completed") await saveCompletedPaipu?.(paipu);
+      if (paipu.status === "completed") await saveCompletedPaipu?.(paipu, next.matchId);
     } catch (error) {
       console.warn("Mahjong paipu save failed", error);
     }

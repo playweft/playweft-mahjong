@@ -2,7 +2,7 @@ import { HUMAN_ID } from "../rules/constants.js";
 import { normalizeMahjongSoloSave } from "../replay/solo-save.js";
 import { effectiveReviewCount, normalizeAnalysis } from "./review-samples.js";
 import { validReviewEvidence, validLegacyPrismReviews } from "./legacy-analysis.js";
-import { validSkillAnalysis, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
+import { validSkillAnalysis, validPendingPaipuScores, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
 import { prismSkillConfigKey } from "./prism-skill.js";
 import { FINALS_MATCHES, FINALS_QUALIFICATION_POINTS, createFinals, finalsStandings, matchPlayerResults, validFinals } from "./finals.js";
 
@@ -103,6 +103,7 @@ export function parseCareer(raw) {
       ![value.createdAt, value.updatedAt].every(Number.isFinite) ||
       !Array.isArray(value.history) || value.history.length > 32 ||
       !validAnalysis(value.analysis) ||
+      !validPendingPaipuScores(value.pendingPaipuScores) ||
       (value.lastSettlement !== null && (!validResult(value.lastSettlement) ||
         !["recorded", "placed", "promoted", "relegated", "retained", "qualified", "champion", "finalist"].includes(value.lastSettlement.outcome))) ||
       (value.currentMatch !== null && !normalizeMahjongSoloSave(value.currentMatch))) {
@@ -186,6 +187,12 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   const result = { matchId, rank, score, points,
     analysis: { ...career.analysis }, endedAt: now };
   const next = structuredClone(career);
+  if (next.phase !== "placement" && next.analysis.skill?.observations.length) {
+    // Keep evidence until its score is written to the replay, even after a new season starts.
+    (next.pendingPaipuScores ??= []).push({ matchId, skill: next.analysis.skill });
+    delete next.analysis.skill;
+    delete result.analysis.skill;
+  }
   const previousTier = career.tier;
   let outcome = "recorded";
   let total = result.points;

@@ -1,6 +1,7 @@
 import { useUiModel } from "../shared/state.jsx";
 import { Button } from "../shared/FocusSurface.jsx";
 import { Icon } from "../shared/Icon.jsx";
+import { useTranslation } from "../../i18n/preact.jsx";
 
 function summaryPlayers(summary) {
   return Array.isArray(summary?.players) && summary.players.length === 4
@@ -20,6 +21,7 @@ function summaryPlayers(summary) {
 }
 export function ReplayPanel() {
   const [state] = useUiModel("replayPanel");
+  const { t } = useTranslation();
   const {
     visible,
     open,
@@ -90,6 +92,9 @@ export function ReplayPanel() {
                     <span class="paipu-entry-match-type">
                       {summary.matchType === "hanchan" ? "南风场" : "东风场"}
                     </span>
+                    {Number.isFinite(summary.contentScore) && <span>
+                      {t("career.contentScore")} {summary.contentScore.toFixed(1)}
+                    </span>}
                     <time
                       dateTime={validDate ? date.toISOString() : undefined}
                     >

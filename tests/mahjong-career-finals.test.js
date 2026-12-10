@@ -9,6 +9,8 @@ import { careerSlotSummary } from "../src/game/career/slot-summary.js";
 import { createCareerStore } from "../src/storage/career-store.js";
 import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { createMahjongCareerResult } from "../src/ui/result/career-result-controller.js";
+import { createCareerProgressController } from "../src/app/career-progress-controller.js";
+import { PRISM_SKILL_DEFAULTS, PRISM_SKILL_VERSION } from "../src/game/career/prism-skill.js";
 
 const ids = PLAYERS.map(({ id }) => id);
 const seed = "0123456789abcdef0123456789abcdef";
@@ -139,6 +141,58 @@ test("existing careers without finals fields load without recalculating settled 
   assert.equal(loaded.lastSettlement.outcome, "retained");
   assert.equal(hasPendingLeagueResult(loaded), true);
 });
+
+for (const phase of ["ranked", "finals"]) {
+  test(`${phase} settles before content scoring and still delivers the replay score after the next match starts`, async () => {
+    const entries = new Map();
+    const storage = { getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value), async flush() {} };
+    let store = createCareerStore(storage);
+    const finals = phase === "finals";
+    let career = finals ? enterFinals() : { ...a1(), tier: "D1", highestTier: "D1" };
+    const scores = finals ? [30000, 40000, 20000, 10000] : [40000, 30000, 20000, 10000];
+    for (let index = 0; index < (finals ? 3 : 7); index++) career = finish(career, `previous-${index}`, scores);
+    store.write(1, { ...career, currentMatch: null });
+    store.activate(1);
+    const save = (matchId) => createMahjongSoloSave({ randomSeed: seed, matchId, matchType: "hanchan", rules: {} });
+    const matchId = `scored-${phase}`;
+    const observation = { losses: [0, .005], selected: 0 };
+    const state = { matchEnded: true, players: ids, scores };
+    store.persistMatch(save(matchId), state, { skillObservation: observation });
+    store.persistMatch(save(matchId), state);
+    const settled = store.read(1);
+    assert.equal(settled.lastSettlement.outcome, finals ? "finalist" : "promoted");
+    assert.deepEqual(settled.pendingPaipuScores.map(({ matchId, skill }) => [matchId, skill.observations]), [[matchId, [observation]]]);
+    assert.equal(settled.lastSettlement.analysis.skill, undefined);
+
+    if (finals) store.acknowledgeFinalsResult();
+    else store.acknowledgeLeagueResult();
+    store.clearMatch();
+    store.persistMatch(save("following"));
+    store = createCareerStore(storage);
+    const writes = [];
+    const progress = createCareerProgressController({ careerStore: store, storage,
+      async estimate(observations) {
+        assert.deepEqual(observations, [observation]);
+        return { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS, observations: 1,
+          score: { mean: finals ? 99 : 1 }, diagnostics: { converged: true } };
+      },
+      async onMatchContentScore(...args) { writes.push(args); },
+    });
+    progress.prepareCareerContentScores([store.read(1)]);
+    await progress.flush();
+    const score = finals ? 99 : 1;
+    assert.deepEqual(writes, [[1, matchId, score]]);
+    const after = store.read(1);
+    assert.deepEqual(after.lastSettlement, settled.lastSettlement);
+    assert.deepEqual(after.history, settled.history);
+    if (finals) assert.deepEqual(finalsStandings(after.lastFinals), finalsStandings(settled.lastFinals));
+    else assert.equal(after.tier, "C3");
+    assert.equal(after.analysis.matchId, "following");
+    assert.deepEqual(after.pendingPaipuScores, [{ matchId, score }]);
+    store.acknowledgePaipuScore(1, matchId, score);
+    assert.deepEqual(store.read(1).pendingPaipuScores, []);
+  });
+}
 
 test("finals result shows all four score sheets, persists on back, and acknowledges once before next season", async () => {
   const window = new Window(); const unmount = mountUi(window.document);

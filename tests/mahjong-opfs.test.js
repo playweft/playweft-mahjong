@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { IDBFactory } from "fake-indexeddb";
 import { usesMahjongOpfs } from "../src/storage/environment.js";
 import { openMahjongPaipuOpfs } from "../src/storage/paipu-opfs.js";
-import { saveMahjongPaipu, listMahjongPaipuSummaries, loadMahjongPaipu, setMahjongPaipuPinned } from "../src/storage/paipu-store.js";
+import { saveMahjongPaipu, listMahjongPaipuSummaries, loadMahjongPaipu, setMahjongPaipuPinned, setMahjongPaipuContentScore } from "../src/storage/paipu-store.js";
 
 function filesystem() {
   let failWrite = false;
@@ -60,6 +61,28 @@ test("only embedded Safari selects OPFS, including iPad desktop mode", () => {
     assert.equal(usesMahjongOpfs({ window: { parent: {} }, navigator: { userAgent } }), false);
   }
 });
+
+for (const backend of ["OPFS", "IndexedDB"]) {
+  test(`${backend} attaches a late content score to the replay and its list entry`, async () => {
+    const options = backend === "OPFS" ? { opfs: await filesystem().open() } : { indexedDB: new IDBFactory() };
+    const placement = record("placement:1", 2);
+    assert.equal(await setMahjongPaipuContentScore(placement.id, 82.46, options), false);
+    await saveMahjongPaipu(placement, options);
+    await saveMahjongPaipu(record("practice:1"), options);
+    await Promise.all([
+      setMahjongPaipuPinned(placement.id, true, options),
+      setMahjongPaipuContentScore(placement.id, 82.46, options),
+    ]);
+    await saveMahjongPaipu(placement, options);
+    assert.deepEqual(await loadMahjongPaipu(placement.id, options), { ...placement, contentScore: 82.46 });
+    const [placementSummary, practiceSummary] = await listMahjongPaipuSummaries(options);
+    assert.equal(placementSummary.contentScore, 82.46);
+    assert.equal(placementSummary.pinned, true);
+    assert.equal(practiceSummary.contentScore, undefined);
+    assert.equal(await setMahjongPaipuContentScore(placement.id, 82.46, options), false);
+    await assert.rejects(setMahjongPaipuContentScore(placement.id, 101, options), /invalid/i);
+  });
+}
 
 test("OPFS paipu survives reopening, supports pinning, safe IDs and retention", async () => {
   const fs = filesystem();

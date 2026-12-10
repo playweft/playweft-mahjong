@@ -8,7 +8,6 @@ import {
 
 export function createCareerStore(storage = getGameStorage("mahjong")) {
   let activeSlot = null;
-  let activePhase = null;
   function key(slot) {
     if (!Number.isInteger(slot) || slot < 1 || slot > 3) throw new RangeError("Invalid career slot");
     return CAREER_KEYS[slot - 1];
@@ -17,7 +16,6 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
   function write(slot, career) {
     const next = { ...career, revision: career.revision + 1, updatedAt: Date.now() };
     storage.setItem(key(slot), JSON.stringify(next));
-    if (slot === activeSlot) activePhase = next.phase;
     return next;
   }
   return {
@@ -34,10 +32,9 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
         storage.setItem(slotKey, previous);
         throw error;
       }
-      if (activeSlot === slot) { activeSlot = null; activePhase = null; }
+      if (activeSlot === slot) activeSlot = null;
     },
     get activeSlot() { return activeSlot; },
-    get isPlacementActive() { return activeSlot !== null && activePhase === "placement"; },
     activate(slot) {
       key(slot);
       let career = read(slot);
@@ -45,10 +42,9 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       const finalized = finalizeCareerPlacement(career);
       if (finalized !== career) career = write(slot, finalized);
       activeSlot = slot;
-      activePhase = career.phase;
       return career;
     },
-    deactivate() { activeSlot = null; activePhase = null; },
+    deactivate() { activeSlot = null; },
     acknowledgePlacementResult() {
       if (!activeSlot) throw new Error("No active career");
       const career = read(activeSlot);
@@ -69,6 +65,11 @@ export function createCareerStore(storage = getGameStorage("mahjong")) {
       if (!career) return;
       const next = withSkillEstimate(career, matchId, result);
       if (next !== career) write(slot, finalizeCareerPlacement(next));
+    },
+    acknowledgePaipuScore(slot, matchId, score) {
+      const career = read(slot);
+      if (!career?.pendingPaipuScores?.some((match) => match.matchId === matchId && match.score === score)) return;
+      write(slot, { ...career, pendingPaipuScores: career.pendingPaipuScores.filter((match) => match.matchId !== matchId) });
     },
     persistMatch(save, state, evaluation) {
       if (!activeSlot) throw new Error("No active career");

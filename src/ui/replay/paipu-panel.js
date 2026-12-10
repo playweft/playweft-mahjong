@@ -56,9 +56,9 @@ export function createMahjongPaipuPanel({
       closingTimer = window.setTimeout(() => finishClose(restoreFocus), 240);
     else finishClose(restoreFocus);
   }
-  async function renderList() {
+  async function renderList({ keepEntries = false } = {}) {
     const current = ++request;
-    view.commit({ summaries: [], loading: true, error: "" });
+    view.commit({ ...(keepEntries ? {} : { summaries: [] }), loading: true, error: "" });
     try {
       const summaries = await listMahjongPaipuSummaries();
       if (current === request) view.commit({ summaries, loading: false });

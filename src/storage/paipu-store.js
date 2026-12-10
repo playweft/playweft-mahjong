@@ -59,10 +59,14 @@ async function saveCompletedRecord(
   normalized,
   { maxRecords, maxBytes, maxRecordBytes },
 ) {
+  const summaries = await readAll(db, "matches");
+  const previous = summaries.find((entry) => entry.id === normalized.id);
+  if (normalized.contentScore === undefined && isContentScore(previous?.contentScore)) {
+    normalized = { ...normalized, contentScore: previous.contentScore };
+  }
   const byteSize = encodedByteSize(normalized);
   if (byteSize > maxRecordBytes) return { saved: false, reason: "record_too_large" };
 
-  const summaries = await readAll(db, "matches");
   const retained = summaries.filter((entry) => entry.id !== normalized.id);
   let totalBytes = retained.reduce(
     (total, entry) => total + Math.max(0, Number(entry.byteSize) || 0),
@@ -82,7 +86,6 @@ async function saveCompletedRecord(
     totalBytes -= Math.max(0, Number(oldest.byteSize) || 0);
   }
 
-  const previous = summaries.find((entry) => entry.id === normalized.id);
   const summary = {
     ...summarizeMahjongPaipu(normalized, byteSize),
     pinned: previous?.pinned === true || normalized.pinned === true,
@@ -136,6 +139,51 @@ async function setMahjongPaipuPinnedImpl(id, pinned, options = {}) {
   }
 }
 
+function isContentScore(score) {
+  return Number.isFinite(score) && score >= 0 && score <= 100;
+}
+
+function withPaipuContentScore(record, summary, contentScore) {
+  if (record?.status !== "completed" || !summary ||
+      (record.contentScore === contentScore && summary.contentScore === contentScore)) return null;
+  const updated = { ...record, contentScore };
+  return { record: updated, summary: { ...summary, contentScore, byteSize: encodedByteSize(updated) } };
+}
+
+async function setMahjongPaipuContentScoreImpl(id, contentScore, options) {
+  if (!isContentScore(contentScore)) throw new RangeError("Invalid Mahjong paipu content score");
+  const db = await openPaipuStorage(options);
+  try {
+    if (db.opfs) {
+      const record = await readOne(db, "records", id);
+      const summary = await readOne(db, "matches", id);
+      const updated = withPaipuContentScore(record, summary, contentScore);
+      if (!updated) return false;
+      await writeRecords(db, updated.record, updated.summary, []);
+      return true;
+    }
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction(["records", "matches"], "readwrite");
+      const records = transaction.objectStore("records");
+      const matches = transaction.objectStore("matches");
+      let changed = false;
+      transaction.oncomplete = () => resolve(changed);
+      transaction.onabort = () => reject(transaction.error || new Error("Unable to update Mahjong paipu content score"));
+      const recordRequest = records.get(id);
+      const summaryRequest = matches.get(id);
+      summaryRequest.onsuccess = () => {
+        const updated = withPaipuContentScore(recordRequest.result, summaryRequest.result, contentScore);
+        if (!updated) return;
+        records.put(updated.record);
+        matches.put(updated.summary);
+        changed = true;
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export function summarizeMahjongPaipu(record, byteSize = encodedByteSize(record)) {
   const players = record.players
     .map((player) => ({
@@ -157,6 +205,7 @@ export function summarizeMahjongPaipu(record, byteSize = encodedByteSize(record)
     finalScores: [...record.final.scores],
     rank: Number(record.final.ranks[localSeatIndex]) || 0,
     handCount: record.hands.length,
+    ...(isContentScore(record.contentScore) ? { contentScore: record.contentScore } : {}),
     byteSize,
     pinned: Boolean(record.pinned),
   };
@@ -172,6 +221,9 @@ export function validateMahjongPaipu(record) {
   }
   if (record.status !== "completed" || !Number.isSafeInteger(record.completedAtMs)) {
     throw new TypeError("Only completed Mahjong paipu records can be saved");
+  }
+  if (record.contentScore !== undefined && !isContentScore(record.contentScore)) {
+    throw new TypeError("Mahjong paipu has an invalid content score");
   }
   if (typeof record.viewerPlayerId !== "string" || !record.viewerPlayerId) {
     throw new TypeError("Mahjong paipu requires a viewer player id");
@@ -463,4 +515,7 @@ export function loadMahjongPaipu(id, options = {}) {
 }
 export function setMahjongPaipuPinned(id, pinned, options = {}) {
   return runPaipuOperation(() => setMahjongPaipuPinnedImpl(id, pinned, options), options);
+}
+export function setMahjongPaipuContentScore(id, contentScore, options = {}) {
+  return runPaipuOperation(() => setMahjongPaipuContentScoreImpl(id, contentScore, options), options);
 }

@@ -341,27 +341,27 @@ test("decision review includes the riichi choice even when the discarded tile ma
   assert.equal(result.review.major, false, "a heuristic riichi margin alone cannot establish a major error");
 });
 
-test("only the three placement matches enable career evaluation, including resumed slots", () => {
+test("a career slot stays active after placement, including on resume", () => {
   const entries = new Map();
   const storage = { getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
   const store = createCareerStore(storage);
-  assert.equal(store.isPlacementActive, false);
+  assert.equal(store.activeSlot, null);
   store.activate(1);
-  assert.equal(store.isPlacementActive, true);
   for (let index = 0; index < 3; index++) {
-    assert.equal(store.isPlacementActive, true);
+    assert.equal(store.activeSlot, 1);
     store.persistMatch(save(`placement-${index}`), { matchEnded: true,
       players: ["mahjong-player", "a", "b", "c"], scores: [40000, 20000, 20000, 20000] });
     store.clearMatch();
   }
-  assert.equal(store.isPlacementActive, false);
+  assert.equal(store.read(1).phase, "ranked");
+  assert.equal(store.activeSlot, 1);
   const reloaded = createCareerStore(storage);
   reloaded.activate(1);
-  assert.equal(reloaded.isPlacementActive, false);
+  assert.equal(reloaded.activeSlot, 1);
   reloaded.activate(2);
-  assert.equal(reloaded.isPlacementActive, true);
+  assert.equal(reloaded.activeSlot, 2);
   reloaded.deactivate();
-  assert.equal(reloaded.isPlacementActive, false);
+  assert.equal(reloaded.activeSlot, null);
 });
 
 test("slot summaries identify resumable games and next periods", () => {
