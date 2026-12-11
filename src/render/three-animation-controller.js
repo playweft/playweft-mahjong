@@ -14,6 +14,7 @@ export class ThreeAnimationController {
     this.tracks = new Map();
     this.lastKeys = new Map();
     this.frame = 0;
+    this.lastTransientFrame = null;
     this.destroyed = false;
   }
 
@@ -56,6 +57,7 @@ export class ThreeAnimationController {
     const track = this.tracks.get(id);
     if (!track) return false;
     this.tracks.delete(id);
+    if (!this.hasTransientTracks()) this.resetFrameTiming();
     if (finish) {
       track.update?.(1);
       track.complete?.();
@@ -71,6 +73,17 @@ export class ThreeAnimationController {
 
   has(id) {
     return this.tracks.has(id);
+  }
+
+  hasTransientTracks() {
+    for (const track of this.tracks.values()) {
+      if (!track.repeat) return true;
+    }
+    return false;
+  }
+
+  resetFrameTiming() {
+    this.lastTransientFrame = null;
   }
 
   ensureFrame() {
@@ -89,6 +102,7 @@ export class ThreeAnimationController {
     if (this.destroyed) return;
     let changed = false;
     let updatesShadow = false;
+    let transient = false;
     for (const [id, track] of [...this.tracks]) {
       if (now < track.beginsAt) continue;
       const elapsed = Math.max(0, now - track.beginsAt);
@@ -99,11 +113,14 @@ export class ThreeAnimationController {
       changed = true;
       updatesShadow ||= track.updatesShadow;
       if (track.repeat) continue;
+      transient = true;
       if (progress < 1) continue;
       this.tracks.delete(id);
       track.complete?.();
     }
-    if (changed) this.onFrame?.(updatesShadow);
+    const interval = transient && this.lastTransientFrame !== null ? now - this.lastTransientFrame : null;
+    this.lastTransientFrame = transient && this.hasTransientTracks() ? now : null;
+    if (changed) this.onFrame?.(updatesShadow, interval);
     this.ensureFrame();
   }
 

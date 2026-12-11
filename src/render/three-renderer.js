@@ -19,6 +19,7 @@ import {
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import tileFacesUrl from "../assets/tiles/riichi-faces.webp?url";
 import tileFacesPlaceholderUrl from "../assets/tiles/riichi-faces-placeholder.webp?url";
 import feltSkinUrl from "../assets/felt-skin-moonwave-v1.jpg?url";
@@ -67,6 +68,7 @@ import { ThreeTileFeedbackCompositor } from "./three-tile-feedback-compositor.js
 import { ThreeTableConsole } from "./three-console.js";
 import { ThreeMahjongTable } from "./three-table.js";
 import { ThreeAnimationController } from "./three-animation-controller.js";
+import { TableRenderResolution } from "./table-resolution.js";
 import { ThreeKeyedSceneLayer } from "./three-keyed-scene-layer.js";
 import { ThreeDiscardScores } from "./three-discard-scores.js";
 import { ThreeReplayActions } from "./three-replay-actions.js";
@@ -100,6 +102,7 @@ import {
 
 const CAMERA_TARGET = Object.freeze({ x: 0, y: 0.05, z: 0.4 });
 const CAMERA_POSITION = Object.freeze({ x: 0, y: 15.558, z: 15.908 });
+const VIEWPORT_RESIZE_SETTLE_MS = 240;
 
 export class MahjongThreeRenderer {
   constructor(host, callbacks) {
@@ -127,12 +130,13 @@ export class MahjongThreeRenderer {
     this.input = new ThreeTableInput(this);
     this.contextLost = false;
     this.destroyed = false;
+    this.viewportScale = 1;
+    this.viewportDevicePixelRatio = window.devicePixelRatio || 1;
+    this.viewportResizeTimer = null;
+    this.viewportResizePending = false;
     this.appearanceVersion = 0;
-    this.animations = new ThreeAnimationController((updatesShadow) => {
-      if (!this.renderer || this.destroyed) return;
-      if (updatesShadow) this.renderer.shadowMap.needsUpdate = true;
-      this.drawFrame();
-    });
+    this.animations = new ThreeAnimationController((updatesShadow, interval) =>
+      this.drawAnimationFrame(updatesShadow, interval));
     this.riverEntryMotion = new ThreeRiverEntryMotion(this.animations);
   }
 
@@ -142,7 +146,9 @@ export class MahjongThreeRenderer {
       antialias: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    this.resolution = new TableRenderResolution(this.renderer.getContext());
+    const quality = this.resolution.configure(this.viewportScale, this.viewportDevicePixelRatio);
+    this.renderer.setPixelRatio(quality.pixelRatio);
     this.renderer.outputColorSpace = SRGBColorSpace;
     // The table and local hand share one HDR buffer. Tile feedback is excluded
     // here and composed over the final ACES image in display space.
@@ -158,9 +164,11 @@ export class MahjongThreeRenderer {
     this.host.append(this.renderer.domElement);
     this.onContextLost = () => {
       this.contextLost = true;
+      this.resolution.resetMeasurements();
     };
     this.onContextRestored = () => {
       this.contextLost = false;
+      this.resolution = new TableRenderResolution(this.renderer.getContext());
       this.resume();
     };
     this.renderer.domElement.addEventListener(
@@ -278,6 +286,7 @@ export class MahjongThreeRenderer {
     );
     this.renderer.domElement.addEventListener("dblclick", this.onDoubleClick);
 
+    this.applyViewportResolution();
     this.resize();
     this.ready = true;
     if (this.pendingRender) this.render(...this.pendingRender);
@@ -419,6 +428,53 @@ export class MahjongThreeRenderer {
       return;
     }
     this.drawFrame();
+  }
+
+  setViewportScale(scale = 1) {
+    const dpr = window.devicePixelRatio || 1;
+    if (this.viewportScale === scale && this.viewportDevicePixelRatio === dpr) return;
+    this.viewportScale = scale;
+    this.viewportDevicePixelRatio = dpr;
+    if (!this.ready || this.destroyed) return;
+    this.resolution.resetMeasurements();
+    this.animations.resetFrameTiming();
+    window.clearTimeout(this.viewportResizeTimer);
+    this.viewportResizeTimer = window.setTimeout(() => {
+      this.viewportResizeTimer = null;
+      this.viewportResizePending = true;
+      if (!this.contextLost && !this.animations.hasTransientTracks() && this.applyViewportResolution()) {
+        this.drawFrame();
+      }
+    }, VIEWPORT_RESIZE_SETTLE_MS);
+  }
+
+  applyViewportResolution() {
+    this.viewportResizePending = false;
+    const quality = this.resolution.configure(this.viewportScale, this.viewportDevicePixelRatio);
+    return this.setRenderQuality(quality);
+  }
+
+  setRenderQuality(quality) {
+    if (!quality) return false;
+    const { pixelRatio, antialias } = quality;
+    const resized = this.renderer.getPixelRatio() !== pixelRatio;
+    if (resized) {
+      this.renderer.setPixelRatio(pixelRatio);
+      this.composer.setPixelRatio(pixelRatio);
+    }
+    if (Boolean(this.tableAntialiasPass) === antialias) return resized;
+    if (antialias) {
+      const pass = new SMAAPass();
+      // Edge detection discards flat pixels. Clear the buffers to avoid stale edges.
+      pass.clear = true;
+      this.composer.insertPass(pass, this.composer.passes.indexOf(this.overlayPass));
+      this.tableAntialiasPass = pass;
+    } else {
+      this.composer.removePass(this.tableAntialiasPass);
+      this.tableAntialiasPass.dispose();
+      this.tableAntialiasPass = null;
+    }
+    return true;
   }
 
   render(state, events, ui) {
@@ -1414,13 +1470,34 @@ export class MahjongThreeRenderer {
       !this.camera
     )
       return;
+    if (this.viewportResizeTimer === null && (this.viewportResizePending || this.resolution.nextLevel !== null) &&
+        !this.animations.hasTransientTracks()) {
+      if (this.viewportResizePending) this.applyViewportResolution();
+      else this.setRenderQuality(this.resolution.applyPending());
+    }
     this.composer.render();
     this.tileFeedbackCompositor.render(this.renderer);
   }
 
+  drawAnimationFrame(updatesShadow, interval) {
+    if (!this.renderer || this.destroyed || this.contextLost) return;
+    if (updatesShadow) this.renderer.shadowMap.needsUpdate = true;
+    const sizing = this.viewportResizeTimer !== null || this.viewportResizePending;
+    const query = !sizing && !document.hidden && Number.isFinite(interval)
+      ? this.resolution.beginFrame(interval) : null;
+    try {
+      this.drawFrame();
+    } finally {
+      this.resolution.endFrame(query);
+    }
+  }
+
   resume() {
     if (!this.ready || this.contextLost || this.destroyed) return;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    this.animations.resetFrameTiming();
+    this.resolution.resetMeasurements();
+    this.viewportDevicePixelRatio = window.devicePixelRatio || 1;
+    if (this.viewportResizeTimer === null) this.applyViewportResolution();
     this.renderer.shadowMap.needsUpdate = true;
     this.tableConsole.restore(this.state, this.ui);
     this.resize();
@@ -1429,6 +1506,8 @@ export class MahjongThreeRenderer {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    window.clearTimeout(this.viewportResizeTimer);
+    this.resolution?.resetMeasurements();
     this.cancelHandReveal();
     this.cancelOwnHandCrossfade();
     this.cancelOwnDrawEntry();
@@ -1475,6 +1554,7 @@ export class MahjongThreeRenderer {
     this.tableConsole?.destroy();
     this.table?.destroy();
     this.outlinePass?.dispose();
+    this.tableAntialiasPass?.dispose();
     this.outputPass?.dispose();
     this.tileFeedbackCompositor?.dispose();
     this.composer?.dispose();

@@ -105,8 +105,13 @@ export async function createMahjongApplication({
     showError: (message) => transientNotice.show(message),
   });
   if (initialContext) roomEntry.setContext(initialContext);
+  let viewportScale;
   const releaseFixedViewport = bindFixedViewport(
     document.querySelector("#mahjong-viewport"), elements.app,
+    (scale) => {
+      viewportScale = scale;
+      runtime?.setViewportScale(scale);
+    },
   );
   const setup = createMahjongSetupScreenController({
     window, elements, transientNotice,
@@ -158,7 +163,7 @@ export async function createMahjongApplication({
         prepareAiResources: () => careerResources.prepare(),
         cancelAiResourceDownload: () => careerResources.cancel(),
         refreshAiResources: () => aiResourceController.refresh(),
-        releaseFixedViewport, initialContext, initialState,
+        releaseFixedViewport, viewportScale, initialContext, initialState,
         setBridgeHandlers: (next) => { handlers = next; },
       });
       lobbyMenu.refresh();

@@ -77,6 +77,7 @@ export function createMahjongMatchRuntime({
   playweftClient,
   roomEntry,
   releaseFixedViewport,
+  viewportScale,
   initialContext,
   initialState,
   setBridgeHandlers,
@@ -408,6 +409,7 @@ export function createMahjongMatchRuntime({
     },
     onToggleScoreDisplay: () => tableController?.toggleScoreDisplay(),
   });
+  visualRenderer.setViewportScale(viewportScale);
   const resultHandRenderer = new MahjongResultHandRenderer(
     elements.resultDetailContent,
     {
@@ -1062,6 +1064,7 @@ export function createMahjongMatchRuntime({
       ? roomController.startMatch(matchType)
       : initialize(matchType),
     startCareer,
+    setViewportScale: (scale) => visualRenderer.setViewportScale(scale),
     prepareCareerContentScores,
     openSettings: () => settingsDialog.setOpen(true),
     openPaipuPanel,

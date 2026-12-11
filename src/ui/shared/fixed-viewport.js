@@ -13,18 +13,28 @@ export function fixedViewportScale(width, height) {
   );
 }
 
-export function bindFixedViewport(frame, container = frame?.parentElement) {
+export function bindFixedViewport(frame, container = frame?.parentElement, onResize) {
   if (!frame || !container) throw new TypeError("Mahjong fixed viewport requires a frame and container");
 
+  const window = frame.ownerDocument.defaultView;
+  let pixelRatioQuery;
   const resize = () => {
     const bounds = container.getBoundingClientRect();
-    frame.style.setProperty(
-      "--mahjong-viewport-scale",
-      String(fixedViewportScale(bounds.width, bounds.height)),
-    );
+    const scale = fixedViewportScale(bounds.width, bounds.height);
+    frame.style.setProperty("--mahjong-viewport-scale", String(scale));
+    onResize?.(scale);
+  };
+  const watchPixelRatio = () => {
+    pixelRatioQuery?.removeEventListener("change", watchPixelRatio);
+    pixelRatioQuery = window.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    pixelRatioQuery?.addEventListener("change", watchPixelRatio);
+    resize();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  resize();
-  return () => observer.disconnect();
+  watchPixelRatio();
+  return () => {
+    observer.disconnect();
+    pixelRatioQuery?.removeEventListener("change", watchPixelRatio);
+  };
 }
