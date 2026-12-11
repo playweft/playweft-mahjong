@@ -17,8 +17,10 @@ export function createCareerProgressController({ careerStore, storage, refreshRe
         const score = careerMatchContentScore(career, matchId);
         if (score === null) return;
         await storage.flush();
-        if (active && career?.placement?.some((match) => match.matchId === matchId)) {
-          if (careerStore.activeSlot === slot) refreshResult(careerStore.read(slot));
+        if (active) {
+          if (careerStore.activeSlot === slot && career?.placement?.some((match) => match.matchId === matchId)) {
+            refreshResult(careerStore.read(slot));
+          }
           refreshLobby?.();
         }
         await onMatchContentScore?.(slot, matchId, score);

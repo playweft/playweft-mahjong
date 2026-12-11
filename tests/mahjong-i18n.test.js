@@ -147,7 +147,7 @@ test("general settings places appearance above resources and switches both class
     const common = translationResources[language].common;
     assert.equal(document.querySelector("#settings-return-button").textContent, common.lobby);
     assert.equal(document.querySelector("#match-summary-setup").textContent, common.lobby);
-    assert.equal(document.querySelector("#career-result-back").textContent, common.lobby);
+    assert.equal(document.querySelector("#career-result-back").textContent, translationResources[language].career.intermission.back);
     settings.setSoloMatchActive(true);
     settings.setEndMatchLabel("common.lobby");
     assert.equal(document.querySelector("#settings-end-match-button").textContent, common.lobby);

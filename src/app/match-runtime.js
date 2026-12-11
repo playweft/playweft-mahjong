@@ -63,9 +63,7 @@ import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
 import { careerMatchContentScore, matchContentScore } from "../game/career/content-score.js";
-
-// Every career match uses a fresh solo game, whose first record has index 1.
-const careerPaipuId = (matchId) => `${matchId}:1`;
+import { careerPaipuId } from "../game/career/match-history.js";
 
 export function createMahjongMatchRuntime({
   document,
@@ -488,11 +486,11 @@ export function createMahjongMatchRuntime({
   const careerResult = createMahjongCareerResult({
     document, careerStore, flush: () => storage.flush(),
     onStartLeague: async (slot) => {
-      await teardownCompletedSoloMatch();
+      await teardownCompletedSoloMatch({ returnToIntermission: true });
       careerResult.hide();
       await startCareer(slot);
     },
-    onReturnToLobby: () => teardownCompletedSoloMatch(),
+    onReturnToLobby: () => teardownCompletedSoloMatch({ returnToIntermission: true }),
     showError: (message) => transientNotice.show(message),
   });
 
@@ -577,12 +575,18 @@ export function createMahjongMatchRuntime({
     },
     onReplayAdvance: (action) => advanceMahjongPaipuReplayFromResult(action),
     onReplayResultExitStart: () => replayController?.onResultExitStart(),
-    onReturnToSetup: teardownCompletedSoloMatch,
-    onShowMatchSummary: showCareerResult,
+    onReturnToSetup: () => teardownCompletedSoloMatch({ returnToIntermission: true }),
+    onShowMatchSummary: () => {
+      if (showCareerResult()) return true;
+      const slot = matchCoordinator.getMode() === "solo" ? careerStore?.activeSlot : null;
+      ui.matchSummary.commit({ career: Boolean(slot) });
+      if (slot) void lobbyMenu?.showIntermission(slot);
+      return false;
+    },
     onRestartMatch: async () => {
       if (!careerStore?.activeSlot) return false;
       const slot = careerStore.activeSlot;
-      await teardownCompletedSoloMatch();
+      await teardownCompletedSoloMatch({ returnToIntermission: true });
       await startCareer(slot);
       return true;
     },
@@ -972,7 +976,7 @@ export function createMahjongMatchRuntime({
     }
   }
 
-  async function teardownCompletedSoloMatch({ preserveCareerMatch = false } = {}) {
+  async function teardownCompletedSoloMatch({ preserveCareerMatch = false, returnToIntermission = false } = {}) {
     const careerSlot = careerStore?.activeSlot;
     session?.cancelScheduledActions();
     tableController.syncMatchMusic({ enabled: false });
@@ -986,8 +990,8 @@ export function createMahjongMatchRuntime({
     if (careerSlot) {
       careerStore.deactivate();
       soloSaveController.set(readMahjongSoloSave());
-      await lobbyMenu?.showCareer();
-      lobbyMenu?.refresh();
+      if (returnToIntermission) await lobbyMenu?.showIntermission(careerSlot);
+      else await lobbyMenu?.showCareer();
     }
     await storage.flush();
     setupScreen.show();

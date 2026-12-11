@@ -183,6 +183,22 @@
     "startMatch": "Start match {{number}}",
     "nextMatch": "Start next match",
     "leagueSummary": "Season {{season}} · {{count}} / 8 matches · {{points}} pt",
+    "intermission": {
+      "open": "Open career",
+      "back": "Back to career",
+      "slots": "Back to saves",
+      "history": "Match history",
+      "empty": "No matches yet",
+      "period": "Season {{period}}",
+      "round": "Match {{number}} / {{total}}",
+      "season": "Season",
+      "match": "Match",
+      "rank": "Rank",
+      "score": "Score",
+      "placing": "{{rank}}",
+      "finals": "Finals",
+      "total": "This stage {{points}} pt"
+    },
     "finals": {
       "title": "Jakuou Finals",
       "completed": "Finals complete",

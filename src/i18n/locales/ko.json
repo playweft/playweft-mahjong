@@ -183,6 +183,22 @@
     "startMatch": "{{number}}번째 경기 시작",
     "nextMatch": "다음 경기 시작",
     "leagueSummary": "제{{season}}기 · {{count}} / 8 경기 · {{points}} pt",
+    "intermission": {
+      "open": "커리어 열기",
+      "back": "커리어로 돌아가기",
+      "slots": "저장 목록으로",
+      "history": "경기 전적",
+      "empty": "아직 경기 전적이 없습니다",
+      "period": "제{{period}}기",
+      "round": "{{number}} / {{total}} 경기",
+      "season": "시즌",
+      "match": "경기",
+      "rank": "순위",
+      "score": "득점",
+      "placing": "{{rank}}위",
+      "finals": "결승",
+      "total": "이번 단계 {{points}} pt"
+    },
     "finals": {
       "title": "작왕 결정전",
       "completed": "결승 종료",

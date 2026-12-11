@@ -114,6 +114,41 @@ test("lobby navigation shows the career opening once before starting an empty sl
   await window.happyDOM.close();
 });
 
+test("a settled slot opens intermission, and only the next match button starts play", async () => {
+  const window = new Window();
+  const { document } = window;
+  const unmount = mountUi(document);
+  window.matchMedia = () => ({ matches: true });
+  const entries = new Map();
+  const store = createCareerStore({ getItem: (key) => entries.get(key) ?? null, setItem: (key, data) => entries.set(key, data) });
+  store.activate(1);
+  const save = createMahjongSoloSave({ randomSeed: "0123456789abcdef0123456789abcdef", matchId: "finished", matchType: "hanchan", rules: {} });
+  store.persistMatch(save, { matchEnded: true, players: ["mahjong-player", "a", "b", "c"], scores: [40000, 20000, 20000, 20000] });
+  store.deactivate();
+  const starts = [];
+  const menu = createMahjongLobbyMenu({ document, window, careerStore: store,
+    startCareer: (slot) => starts.push(slot), showError: assert.fail });
+  try {
+    await menu.showCareer();
+    document.querySelector('[data-career-slot="1"]').click();
+    await window.happyDOM.whenAsyncComplete();
+    assert.deepEqual(starts, []);
+    assert.match(document.querySelector(".career-intermission-round").textContent, /2 \/ 3/);
+    assert.equal(document.querySelector(".career-intermission tbody tr").children[3].textContent, "40000");
+    assert.equal(document.activeElement.id, "career-intermission-start");
+    document.querySelector("#career-intermission-start").click();
+    await window.happyDOM.whenAsyncComplete();
+    assert.deepEqual(starts, [1]);
+    document.querySelector(".career-intermission-back").click();
+    await window.happyDOM.whenAsyncComplete();
+    assert.equal(document.querySelector(".career-intermission"), null);
+  } finally {
+    menu.destroy();
+    unmount();
+    await window.happyDOM.close();
+  }
+});
+
 test("the actual local Lua facade reviews a discard without mutating authoritative state", async (t) => {
   const { createLocalLuaGame } = await import("../src/runtime/local-lua-game.js");
   const { evaluateCareerDecision } = await import("./fixtures/legacy-career/evaluate-decision.js");

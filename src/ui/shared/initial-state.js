@@ -56,6 +56,7 @@ export function initialUiState() {
     },
     matchSummary: {
       visible: false,
+      career: false,
       actionsRevealed: false,
       room: false,
       rows: [],
@@ -77,6 +78,7 @@ export function initialUiState() {
       transitioning: false,
       pending: false,
       careerOpening: null,
+      intermissionSlot: null,
       careers: [],
       room: false,
       roomAvailable: false,

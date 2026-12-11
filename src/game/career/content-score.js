@@ -1,4 +1,5 @@
 import { PRISM_SKILL_VERSION, prismSkillObservation, prismSkillConfigKey } from "./prism-skill.js";
+import { careerRecentMatches } from "./match-history.js";
 
 export function hasCurrentSkillEstimate(skill) {
   return Boolean(skill?.estimate && skill.estimate.configKey === prismSkillConfigKey());
@@ -57,8 +58,15 @@ export function withSkillEstimate(career, matchId, result) {
       result?.version !== PRISM_SKILL_VERSION || !result.config || prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
       result.observations !== evidence.observations.length || !Number.isFinite(result.score?.mean) ||
       result.score.mean < 0 || result.score.mean > 100) return career;
-  if (pending) return { ...career, pendingPaipuScores: career.pendingPaipuScores.map((match) =>
-    match === pending ? { matchId, score: result.score.mean } : match) };
+  if (pending) {
+    const mean = result.score.mean;
+    return {
+      ...career,
+      pendingPaipuScores: career.pendingPaipuScores.map((match) => match === pending ? { matchId, score: mean } : match),
+      recentMatches: careerRecentMatches(career).map((match) =>
+        match.matchId === matchId ? { ...match, contentScore: mean } : match),
+    };
+  }
   const skill = { ...evidence, estimate: {
     mean: result.score.mean, decisions: result.observations, converged: true, configKey: prismSkillConfigKey(result.config),
   } };

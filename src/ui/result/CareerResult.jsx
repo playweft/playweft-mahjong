@@ -101,7 +101,7 @@ export function CareerResult() {
               disabled={busy || !backRevealed}
               onClick={onBack}
             >
-              <span data-career-brush="">{t("common.lobby")}</span>
+              {t("career.intermission.back")}
             </Button>
             <Button
               id="career-result-start"

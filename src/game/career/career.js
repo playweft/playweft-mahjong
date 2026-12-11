@@ -5,6 +5,7 @@ import { validReviewEvidence, validLegacyPrismReviews } from "./legacy-analysis.
 import { validSkillAnalysis, validPendingPaipuScores, meanContentScore, hasCurrentSkillEstimate } from "./content-score.js";
 import { prismSkillConfigKey } from "./prism-skill.js";
 import { FINALS_MATCHES, FINALS_QUALIFICATION_POINTS, createFinals, finalsStandings, matchPlayerResults, validFinals } from "./finals.js";
+import { archiveCareerMatch, validCareerRecentMatches } from "./match-history.js";
 
 export const CAREER_KEYS = [1, 2, 3].map((slot) => `playweft.mahjong.career.slot-${slot}.v1`);
 export const CAREER_TIERS = ["E1", "D3", "D2", "D1", "C3", "C2", "C1", "B2", "B1", "A2", "A1"];
@@ -104,6 +105,7 @@ export function parseCareer(raw) {
       !Array.isArray(value.history) || value.history.length > 32 ||
       !validAnalysis(value.analysis) ||
       !validPendingPaipuScores(value.pendingPaipuScores) ||
+      !validCareerRecentMatches(value.recentMatches) ||
       (value.lastSettlement !== null && (!validResult(value.lastSettlement) ||
         !["recorded", "placed", "promoted", "relegated", "retained", "qualified", "champion", "finalist"].includes(value.lastSettlement.outcome))) ||
       (value.currentMatch !== null && !normalizeMahjongSoloSave(value.currentMatch))) {
@@ -174,6 +176,18 @@ export function hasPendingFinalsResult(career) {
     (!career.currentMatch || career.currentMatch.matchId === career.lastFinals.matchId));
 }
 
+export function hasPendingCareerResult(career) {
+  return hasPendingPlacementResult(career) || hasPendingLeagueResult(career) || hasPendingFinalsResult(career);
+}
+
+export function hasUnfinishedCareerMatch(career) {
+  return Boolean(career?.currentMatch && career.currentMatch.matchId !== career.lastSettlement?.matchId);
+}
+
+export function opensCareerIntermission(career) {
+  return Boolean(career?.completedMatches && !hasUnfinishedCareerMatch(career) && !hasPendingCareerResult(career));
+}
+
 export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()) {
   const matchId = career.currentMatch?.matchId;
   if (!matchId || !state?.matchEnded || career.lastSettlement?.matchId === matchId) return career;
@@ -187,6 +201,7 @@ export function settleCareer(career, state, humanId = HUMAN_ID, now = Date.now()
   const result = { matchId, rank, score, points,
     analysis: { ...career.analysis }, endedAt: now };
   const next = structuredClone(career);
+  next.recentMatches = archiveCareerMatch(career, result);
   if (next.phase !== "placement" && next.analysis.skill?.observations.length) {
     // Keep evidence until its score is written to the replay, even after a new season starts.
     (next.pendingPaipuScores ??= []).push({ matchId, skill: next.analysis.skill });
@@ -251,7 +266,7 @@ export function careerSummary(career, t = (_key, { defaultValue }) => defaultVal
     progress: t("career.intro", { defaultValue: "三场南风战，开启定段" }),
     action: t("career.startPlacement", { defaultValue: "开始定段赛" }),
   };
-  const pending = career.currentMatch && career.lastSettlement?.matchId !== career.currentMatch.matchId;
+  const pending = hasUnfinishedCareerMatch(career);
   if (hasPendingFinalsResult(career)) return {
     heading: t("career.finals.title", { defaultValue: "雀王决赛" }),
     progress: t("career.finals.completed", { defaultValue: "决赛结束" }),

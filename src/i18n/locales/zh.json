@@ -183,6 +183,22 @@
     "startMatch": "开始第 {{number}} 场",
     "nextMatch": "开始下一场",
     "leagueSummary": "第 {{season}} 期 · {{count}} / 8 场 · {{points}} pt",
+    "intermission": {
+      "open": "进入赛间",
+      "back": "返回赛间",
+      "slots": "返回存档",
+      "history": "历史战绩",
+      "empty": "暂无战绩",
+      "period": "第 {{period}} 期",
+      "round": "第 {{number}} / {{total}} 场",
+      "season": "期数",
+      "match": "场次",
+      "rank": "顺位",
+      "score": "得点",
+      "placing": "{{rank}} 位",
+      "finals": "决赛",
+      "total": "本期 {{points}} pt"
+    },
     "finals": {
       "title": "雀王决赛",
       "completed": "决赛结束",

@@ -1,5 +1,6 @@
 import { uiStateFor } from "../shared/state.jsx";
 import { t } from "../../i18n/index.js";
+import { opensCareerIntermission } from "../../game/career/career.js";
 
 const CAREER_OPENING_FADE_MS = 320;
 const CAREER_OPENING_READ_MS = 1000;
@@ -19,6 +20,7 @@ export function createMahjongLobbyMenu({
   const setup = document.querySelector("#setup-panel");
   const view = uiStateFor(document).lobby;
   let page = "home",
+    intermissionSlot = null,
     transitioning = false,
     pending = false,
     destroyed = false;
@@ -38,7 +40,7 @@ export function createMahjongLobbyMenu({
   const motionDuration = (duration) =>
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0 : duration;
   const pause = (duration) => new Promise((resolve) => window.setTimeout(resolve, motionDuration(duration)));
-  async function navigate(next, { animate = true, focus = true } = {}) {
+  async function navigate(next, { animate = true, focus = true, slot = null } = {}) {
     if (transitioning || pending || destroyed) return;
     transitioning = true;
     view.commit({ transitioning: true, fading: true });
@@ -53,6 +55,7 @@ export function createMahjongLobbyMenu({
       if (animate) await pause(160);
       if (destroyed) return;
       page = next;
+      intermissionSlot = next === "intermission" ? slot : null;
       refresh();
       void setup.querySelector(".setup-menu-paper").offsetWidth;
       view.commit({ fading: false });
@@ -64,7 +67,7 @@ export function createMahjongLobbyMenu({
         view.commit({ transitioning: false, fading: false });
         if (focus && page === next)
           setup
-            .querySelector(next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
+            .querySelector(next === "intermission" ? "#career-intermission-start" : next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
             ?.focus({ preventScroll: true });
       }
     }
@@ -74,11 +77,12 @@ export function createMahjongLobbyMenu({
       const careers = [1, 2, 3].map((slot) => careerStore.read(slot));
       view.commit({
         page,
+        intermissionSlot,
         pending,
         careers,
         room: setup.dataset.room === "true",
       });
-      if (page === "career") prepareContentScores?.(careers);
+      if (page === "career" || page === "intermission") prepareContentScores?.(careers);
     }
   }
   function showOpening() {
@@ -125,6 +129,14 @@ export function createMahjongLobbyMenu({
       }
     }
   }
+  function selectCareer(slot) {
+    if (pending || transitioning || destroyed) return;
+    const career = careerStore.read(slot);
+    if (opensCareerIntermission(career)) {
+      return navigate("intermission", { slot });
+    }
+    return start(slot);
+  }
   async function remove(slot) {
     if (pending || transitioning || destroyed || page !== "career" || !careerStore.read(slot)) return;
     const wasFocused = document.activeElement?.dataset.careerSlot === String(slot);
@@ -144,14 +156,15 @@ export function createMahjongLobbyMenu({
   }
   view.commit({
     onNavigate: navigate,
-    onStart: start,
+    onStart: selectCareer,
+    onStartIntermission: () => { if (page === "intermission") return start(intermissionSlot); },
     onContinueCareerOpening: continueOpening,
     onDelete: remove,
     onCancelResourceDownload: cancelResourceDownload,
     onKeyDown(event) {
       if (event.key === "Escape" && page !== "home" && !pending) {
         event.preventDefault();
-        void navigate("home");
+        void navigate(page === "intermission" ? "career" : "home");
       }
     },
   });
@@ -166,6 +179,10 @@ export function createMahjongLobbyMenu({
   return {
     refresh,
     showCareer: () => navigate("career", { animate: false, focus: false }),
+    showIntermission(slot) {
+      if (page === "intermission" && intermissionSlot === slot) refresh();
+      else return navigate("intermission", { slot, animate: false, focus: false });
+    },
     destroy() {
       destroyed = true;
       window.clearTimeout(openingReadTimer);
@@ -175,6 +192,7 @@ export function createMahjongLobbyMenu({
       view.commit({
         onNavigate: undefined,
         onStart: undefined,
+        onStartIntermission: undefined,
         careerOpening: null,
         onContinueCareerOpening: undefined,
         onDelete: undefined,

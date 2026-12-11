@@ -4,6 +4,7 @@ import { useUiModel } from "../shared/state.jsx";
 import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { CareerSlots } from "./CareerSlots.jsx";
 import { CareerOpening } from "./CareerOpening.jsx";
+import { CareerIntermission } from "./CareerIntermission.jsx";
 import { CareerGuide } from "./CareerGuide.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { CareerResourceDownload } from "./CareerResourceDownload.jsx";
@@ -20,11 +21,13 @@ export function Lobby() {
     pending,
     careerOpening,
     careers,
+    intermissionSlot,
     room,
     roomAvailable,
     roomBusy,
     onNavigate,
     onStart,
+    onStartIntermission,
     onDelete,
     onCreateRoom,
     onKeyDown,
@@ -164,6 +167,15 @@ export function Lobby() {
                 />
               </div>
             </div>
+            {page === "intermission" && careers[intermissionSlot - 1] && (
+              <CareerIntermission
+                key={intermissionSlot}
+                career={careers[intermissionSlot - 1]}
+                pending={pending}
+                onBack={() => onNavigate?.("career")}
+                onStart={onStartIntermission}
+              />
+            )}
             <div class="setup-menu-divider" aria-hidden="true">
               <span></span>
             </div>

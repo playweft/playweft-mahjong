@@ -183,6 +183,22 @@
     "startMatch": "第{{number}}戦を開始",
     "nextMatch": "次の対局を開始",
     "leagueSummary": "第{{season}}期 · {{count}} / 8 戦 · {{points}} pt",
+    "intermission": {
+      "open": "キャリアを開く",
+      "back": "キャリアに戻る",
+      "slots": "セーブ選択に戻る",
+      "history": "対局成績",
+      "empty": "対局成績はまだありません",
+      "period": "第{{period}}期",
+      "round": "第{{number}}戦 / 全{{total}}戦",
+      "season": "期",
+      "match": "対局",
+      "rank": "順位",
+      "score": "得点",
+      "placing": "{{rank}} 位",
+      "finals": "決勝",
+      "total": "今期 {{points}} pt"
+    },
     "finals": {
       "title": "雀王決定戦",
       "completed": "決勝終了",

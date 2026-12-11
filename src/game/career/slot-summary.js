@@ -1,4 +1,4 @@
-import { careerSummary, hasPendingPlacementResult, hasPendingLeagueResult, hasPendingFinalsResult, PLACEMENT_MATCHES, LEAGUE_MATCHES } from "./career.js";
+import { careerSummary, hasPendingPlacementResult, hasPendingLeagueResult, hasPendingFinalsResult, hasUnfinishedCareerMatch, opensCareerIntermission, PLACEMENT_MATCHES, LEAGUE_MATCHES } from "./career.js";
 import { meanContentScore } from "./content-score.js";
 import { CAREER_TITLE, FINALS_MATCHES, finalsStandings } from "./finals.js";
 import { HUMAN_ID } from "../rules/constants.js";
@@ -14,8 +14,7 @@ export function careerSlotSummary(career, t = defaultT) {
   const finals = finalsResult ? career.lastFinals : career.phase === "finals" && !leagueResult ? career.finals : null;
   const placement = career.phase === "placement" || placementResult;
   const matches = finals ? finals.results : placement ? career.placement : leagueResult?.results ?? career.period.results;
-  const inProgress = Boolean(!placementResult && !leagueResult && !finalsResult && career.currentMatch &&
-    career.currentMatch.matchId !== career.lastSettlement?.matchId);
+  const inProgress = !placementResult && !leagueResult && !finalsResult && hasUnfinishedCareerMatch(career);
   const status = inProgress ? "playing" : matches.length ? "finished" : "notStarted";
   const number = inProgress ? matches.length + 1 : Math.max(1, matches.length);
   const total = finals ? FINALS_MATCHES : placement ? PLACEMENT_MATCHES : LEAGUE_MATCHES;
@@ -43,6 +42,9 @@ export function careerSlotSummary(career, t = defaultT) {
       ? t("career.relegated", { tier: leagueResult.nextTier, defaultValue: `降级至 ${leagueResult.nextTier}` })
       : outcome === "retained"
         ? t("career.retained", { tier: leagueResult.nextTier, defaultValue: `${leagueResult.nextTier} 保级` }) : null;
+  const action = placementResult || leagueResult || finalsResult
+    ? t("career.slot.viewResult", { defaultValue: "查看结算" })
+    : opensCareerIntermission(career) ? t("career.intermission.open", { defaultValue: "进入赛间" }) : careerSummary(career, t).action;
   return {
     title, status, statusText, placement, number, total,
     progress: placement ? matchProgress : t("career.slot.leagueProgress", {
@@ -51,7 +53,6 @@ export function careerSlotSummary(career, t = defaultT) {
     points: Math.round(matches.reduce((sum, match) => sum + match.points, 0) * 10) / 10,
     contentScore: placement ? meanContentScore(matches) : null,
     outcomeText,
-    action: placementResult || leagueResult || finalsResult
-      ? t("career.slot.viewResult", { defaultValue: "查看结算" }) : careerSummary(career, t).action,
+    action,
   };
 }

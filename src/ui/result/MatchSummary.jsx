@@ -7,6 +7,7 @@ export function MatchSummary() {
   const { t } = useTranslation();
   const {
     visible,
+    career,
     actionsRevealed,
     busy,
     room,
@@ -59,10 +60,10 @@ export function MatchSummary() {
         </table>
         <div class={`match-summary-actions${actionsRevealed ? " is-revealed" : ""}`}>
           <Button id="match-summary-rematch" type="button" disabled={busy || !actionsRevealed}>
-            {state.replay ? "再次播放" : "再来一局"}
+            {state.replay ? "再次播放" : career ? t("career.nextMatch") : "再来一局"}
           </Button>
           <Button id="match-summary-setup" type="button" hidden={room} disabled={busy || !actionsRevealed}>
-            {t("common.lobby")}
+            {t(career ? "career.intermission.back" : "common.lobby")}
           </Button>
         </div>
       </div>

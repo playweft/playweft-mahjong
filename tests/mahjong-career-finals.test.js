@@ -190,7 +190,15 @@ for (const phase of ["ranked", "finals"]) {
     assert.equal(after.analysis.matchId, "following");
     assert.deepEqual(after.pendingPaipuScores, [{ matchId, score }]);
     store.acknowledgePaipuScore(1, matchId, score);
-    assert.deepEqual(store.read(1).pendingPaipuScores, []);
+    const saved = store.read(1);
+    assert.deepEqual(saved.pendingPaipuScores, []);
+    assert.deepEqual(saved.recentMatches.slice(-2).map((match) => match.matchId), [
+      `previous-${finals ? 2 : 6}`, matchId,
+    ]);
+    assert.deepEqual(saved.recentMatches.at(-1), {
+      matchId, phase, season: 1, number: finals ? 4 : 8,
+      rank: finals ? 2 : 1, score: scores[0], points: finals ? 15 : 45, contentScore: score,
+    });
   });
 }
 
