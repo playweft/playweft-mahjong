@@ -1498,10 +1498,12 @@ export class MahjongThreeRenderer {
       !this.camera
     )
       return;
-    if (this.viewportResizeTimer === null && (this.viewportResizePending || this.resolution.nextLevel !== null) &&
+    if (this.viewportResizeTimer === null && (this.viewportResizePending || this.resolution.pendingChange) &&
         !this.animations.hasTransientTracks()) {
       if (this.viewportResizePending) this.applyViewportResolution();
-      else this.setRenderQuality(this.resolution.applyPending());
+      else if (this.setRenderQuality(this.resolution.applyPending())) {
+        console.debug("[mahjong] Table render quality changed", this.resolution.lastChange);
+      }
     }
     this.composer.render();
     this.tileFeedbackCompositor.render(this.renderer);

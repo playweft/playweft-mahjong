@@ -32,69 +32,111 @@ function fakeGl(gpuTime) {
   };
 }
 
-function sampleWindow(resolution, interval = 1000 / 60) {
-  for (let index = 0; index < 120; index += 1) {
+function sampleFrames(resolution, { interval = 1000 / 60, count = 120 } = {}) {
+  for (let index = 0; index < count; index += 1) {
     resolution.endFrame(resolution.beginFrame(interval));
   }
 }
 
-test("frame-only detection trials one level and backs off when sustained frame times rise", () => {
+test("browsers without GPU timing stay at the baseline quality", () => {
   const resolution = new TableRenderResolution(fakeGl());
   assert.equal(resolution.configure(2, 1).pixelRatio, 1);
-  sampleWindow(resolution);
+  sampleFrames(resolution, { count: 240 });
   assert.equal(resolution.applyPending(), null);
-  sampleWindow(resolution);
-  assert.equal(resolution.configure(2, 1).pixelRatio, 1);
-  assert.equal(resolution.applyPending().pixelRatio, 1.5);
-  sampleWindow(resolution, 20);
+  sampleFrames(resolution, { interval: 33, count: 240 });
   assert.equal(resolution.applyPending(), null);
-  sampleWindow(resolution, 20);
-  assert.equal(resolution.applyPending().pixelRatio, 1);
-  sampleWindow(resolution);
-  sampleWindow(resolution);
-  assert.equal(resolution.applyPending(), null);
-  assert.equal(resolution.configure(1.5, 1).pixelRatio, 1);
-  sampleWindow(resolution);
-  sampleWindow(resolution);
-  assert.equal(resolution.applyPending().pixelRatio, 1.5);
+  assert.equal(resolution.lastChange, null);
 });
 
-test("GPU timing checks the projected pixel cost, then monitors the actual trial", () => {
-  let gpuMs = 6;
+test("quality decisions require consecutive valid GPU windows outside the thresholds", () => {
+  let gpuMs = 9;
   const gl = fakeGl(() => gpuMs);
   const resolution = new TableRenderResolution(gl);
   resolution.configure(1.5, 1);
-  sampleWindow(resolution);
+  sampleFrames(resolution);
   assert.equal(resolution.applyPending(), null);
-  gpuMs = 3;
-  sampleWindow(resolution);
+  gpuMs = 10;
+  sampleFrames(resolution, { count: 240 });
+  assert.equal(resolution.applyPending(), null);
+  gpuMs = 9;
+  sampleFrames(resolution, { count: 240 });
   assert.equal(resolution.applyPending().pixelRatio, 1.5);
+
   gpuMs = 14;
-  sampleWindow(resolution);
+  sampleFrames(resolution);
   assert.equal(resolution.applyPending(), null);
-  sampleWindow(resolution);
+  gpuMs = 0;
+  sampleFrames(resolution);
+  assert.equal(resolution.applyPending(), null);
+  gpuMs = 14;
+  sampleFrames(resolution);
+  assert.equal(resolution.applyPending(), null);
+  gpuMs = 13;
+  sampleFrames(resolution, { count: 240 });
+  assert.equal(resolution.applyPending(), null);
+  gpuMs = 14;
+  sampleFrames(resolution);
+  assert.equal(resolution.applyPending(), null);
+  sampleFrames(resolution);
   assert.equal(resolution.applyPending().pixelRatio, 1);
+  assert.equal(resolution.lastChange.reason, "gpu-over-budget");
+  assert.equal(resolution.lastChange.gpuP90Ms, 14);
+  assert.equal(resolution.lastChange.thresholdMs, 13);
   assert.equal(gl.queries.size, 0);
-  resolution.configure(2, 1);
-  gpuMs = 8;
-  sampleWindow(resolution);
-  assert.equal(resolution.applyPending(), null);
-  sampleWindow(resolution);
-  assert.equal(resolution.applyPending().pixelRatio, 1.5);
 });
 
-test("HD antialiasing trials and backs off independently of the pixel ratio", () => {
-  const resolution = new TableRenderResolution(fakeGl(() => 4));
-  assert.deepEqual(resolution.configure(1, 2), { pixelRatio: 2, antialias: false });
-  sampleWindow(resolution);
-  assert.deepEqual(resolution.applyPending(), { pixelRatio: 2, antialias: true });
-  sampleWindow(resolution, 33);
-  sampleWindow(resolution, 33);
-  assert.deepEqual(resolution.applyPending(), { pixelRatio: 2, antialias: false });
-  sampleWindow(resolution);
+test("HD antialiasing recovers at the same resolution and backs off longer after a failed retry", () => {
+  let gpuMs = 4;
+  let now = 0;
+  const resolution = new TableRenderResolution(fakeGl(() => gpuMs), { now: () => now });
+  const withoutAA = { pixelRatio: 2, antialias: false };
+  const withAA = { pixelRatio: 2, antialias: true };
+  assert.deepEqual(resolution.configure(1, 2), withoutAA);
+  sampleFrames(resolution, { count: 240 });
+  assert.deepEqual(resolution.applyPending(), withAA);
+  gpuMs = 11;
+  sampleFrames(resolution, { interval: 33, count: 240 });
   assert.equal(resolution.applyPending(), null);
-  assert.deepEqual(resolution.configure(0.3, 3), { pixelRatio: 2.5, antialias: false });
-  sampleWindow(resolution);
+  assert.deepEqual(resolution.configure(1, 2), withAA);
+
+  gpuMs = 14;
+  sampleFrames(resolution, { interval: 33, count: 240 });
+  now = 100;
+  assert.deepEqual(resolution.applyPending(), withoutAA);
+  assert.equal(resolution.lastChange.cooldownMs, 10_000);
+  assert.equal(resolution.lastChange.meanFrameMs, 33);
+  assert.equal(resolution.lastChange.slowFrameShare, 1);
+
+  gpuMs = 4;
+  resolution.resetMeasurements();
+  assert.deepEqual(resolution.configure(1, 2), withoutAA);
+  now = 10_099;
+  sampleFrames(resolution, { count: 241 });
+  now = 10_100;
+  sampleFrames(resolution, { count: 119 + 120 });
+  assert.equal(resolution.applyPending(), null);
+  sampleFrames(resolution);
+  assert.deepEqual(resolution.applyPending(), withAA);
+  assert.equal(resolution.lastChange.reason, "gpu-headroom");
+
+  gpuMs = 14;
+  sampleFrames(resolution, { count: 240 });
+  assert.deepEqual(resolution.applyPending(), withoutAA);
+  assert.equal(resolution.lastChange.cooldownMs, 20_000);
+  gpuMs = 4;
+  now += 10_000;
+  sampleFrames(resolution, { count: 240 });
+  assert.equal(resolution.applyPending(), null);
+  now += 10_000;
+  sampleFrames(resolution, { count: 240 });
+  assert.deepEqual(resolution.applyPending(), withAA);
+
+  gpuMs = 11;
+  sampleFrames(resolution, { count: 240 });
+  gpuMs = 14;
+  sampleFrames(resolution, { count: 240 });
+  assert.deepEqual(resolution.applyPending(), withoutAA);
+  assert.equal(resolution.lastChange.cooldownMs, 10_000);
   assert.equal(resolution.applyPending(), null);
 });
 
