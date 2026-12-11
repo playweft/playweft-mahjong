@@ -44,7 +44,7 @@ function hasLocalRiichi(state) {
  * Pure UI state for the local tenpai indicators.
  *
  * There are deliberately three independent lifecycles:
- * - discardPreview: a transient selected/dragged discard calculation;
+ * - discardPreview: a transient selected/hovered/dragged discard calculation;
  * - ordinaryWait: a confirmed post-discard wait, visible only away from the
  *   local turn;
  * - riichiWait: a hand-scoped wait that stays visible for the whole hand,
@@ -206,22 +206,19 @@ export function createMahjongTableTenpaiState() {
     return ordinaryWait;
   }
 
-  function preview({ state, legalActions, selectedTileId, riichiMode }) {
+  function preview({ state, legalActions, selectedTileId, hoveredTileId, riichiMode }) {
     if (state?.phase === 'hand_ended') return null;
     if (previewIntent.source === 'status-hold') {
       const current = confirmed(state);
       return current ? (heldPreviewWait || current) : null;
     }
-    if (previewIntent.source === 'drag') {
-      return waitForDiscard(legalActions, {
-        type: riichiMode ? 'riichi' : 'discard',
-        tileId: previewIntent.tileId,
-      });
-    }
-    return waitForDiscard(legalActions, {
+    const discardTileId = previewIntent.source === 'drag'
+      ? previewIntent.tileId : Number(hoveredTileId) || Number(selectedTileId) || 0;
+    const wait = waitForDiscard(legalActions, {
       type: riichiMode ? 'riichi' : 'discard',
-      tileId: selectedTileId,
+      tileId: discardTileId,
     });
+    return wait ? { ...wait, discardTileId } : null;
   }
 
   function beginConfirmedPreview(state, pointerId = 0) {

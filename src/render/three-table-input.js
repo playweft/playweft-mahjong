@@ -67,6 +67,7 @@ export class ThreeTableInput {
       this.host.drawFrame();
       return;
     }
+    if (event.pointerType === "touch") return;
     const tile = this.host.pickTile(event);
     // Selection is available while waiting too. Only pointer-down starts a
     // drag, so hover and the cursor should advertise selection independently
@@ -93,7 +94,7 @@ export class ThreeTableInput {
         restorePreview: !committedDiscard,
         restoreTile: !committedDiscard,
       });
-      const hovered = canDiscard ? this.host.pickTile(event) : null;
+      const hovered = canDiscard && event.pointerType !== "touch" ? this.host.pickTile(event) : null;
       this.host.setHoveredTile(hovered, moved);
       this.host.renderer.domElement.style.cursor = hovered ? "pointer" : "default";
       if (!canDiscard) return;

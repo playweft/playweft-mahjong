@@ -65,6 +65,7 @@ import {
   ThreeTileFactory,
 } from "./three-tile-factory.js";
 import { ThreeTileFeedbackCompositor } from "./three-tile-feedback-compositor.js";
+import { MATCH_HIGHLIGHT_FADE_DURATION_MS } from "./three-tile-feedback.js";
 import { ThreeTableConsole } from "./three-console.js";
 import { ThreeMahjongTable } from "./three-table.js";
 import { ThreeAnimationController } from "./three-animation-controller.js";
@@ -113,6 +114,8 @@ export class MahjongThreeRenderer {
     this.pointer = new Vector2();
     this.raycaster = new Raycaster();
     this.pickableTiles = [];
+    this.highlightedType = 0;
+    this.hoveredTile = null;
     this.revealTiles = [];
     this.activeHandRevealKey = "";
     this.pendingOwnHandCrossfade = null;
@@ -525,10 +528,14 @@ export class MahjongThreeRenderer {
     this.state = state;
     this.ui = ui;
     this.showGameHints = ui.showGameHints !== false;
-    this.highlightedType =
-      this.showGameHints && Number(ui.selectedTileId) > 0
-        ? tileType(ui.selectedTileId)
-        : 0;
+    const hoveredTileId = this.hoveredTile?.userData.tileId;
+    if (hoveredTileId && (!riverContextUnchanged || ui.readOnly || state.phase === "hand_ended" ||
+        (Number(state.drawnTile) !== hoveredTileId &&
+          !asArray(state.ownHand).some((tileId) => Number(tileId) === hoveredTileId)))) {
+      this.hoveredTile = null;
+      this.callbacks.onHoveredTileChange?.();
+    }
+    this.updateTypeHighlights(false, riverContextUnchanged && state.phase !== "hand_ended");
     this.doraCounts = doraTypeCounts(state);
     this.pickableTiles.length = 0;
     this.cancelHandReveal();
@@ -541,14 +548,13 @@ export class MahjongThreeRenderer {
     this.dealInTiles.length = 0;
     // Keep the mesh's current height when a selection transition is
     // interrupted; reconciliation below uses it as the next animation origin.
-    this.hoveredTile = null;
     this.tileFactory.beginFrame();
     clearGroup(this.layers.hands);
     clearGroup(this.layers.melds);
     this.activeOwnTileIds.clear();
     this.highlightableTiles.clear();
     this.tableConsole.update(state, ui);
-    this.drawHands(state, ui.selectedTileId);
+    this.drawHands(state);
     if (!this.pendingOwnHandCrossfade) this.pruneOwnTiles();
     this.syncAnalysisScores();
     this.drawRivers(state);
@@ -593,7 +599,7 @@ export class MahjongThreeRenderer {
     if (this.animateDealIn && this.dealInTiles.length) this.startDealIn();
   }
 
-  updateSelection(ui) {
+  updateSelection(ui, { animateMatchingTiles = false } = {}) {
     if (!this.ready || !this.state) {
       if (this.pendingRender) {
         this.pendingRender[2] = { ...this.pendingRender[2], ...ui };
@@ -602,13 +608,10 @@ export class MahjongThreeRenderer {
     }
     this.ui = { ...this.ui, ...ui };
     this.showGameHints = this.ui.showGameHints !== false;
-    this.highlightedType =
-      this.showGameHints && Number(this.ui.selectedTileId) > 0
-        ? tileType(this.ui.selectedTileId)
-        : 0;
+    if (this.ui.readOnly) this.hoveredTile = null;
     this.cancelOwnTileMotion();
     this.queueOwnTileMotions();
-    this.updateTypeHighlights();
+    this.updateTypeHighlights(animateMatchingTiles);
     this.drawFrame();
     if (this.ownTileMotions.length) this.startOwnTileMotion();
   }
@@ -638,6 +641,10 @@ export class MahjongThreeRenderer {
     this.cancelOwnDrawEntry();
     this.cancelOwnTileMotion();
     this.cancelDrag(false);
+    if (this.hoveredTile) {
+      this.hoveredTile = null;
+      this.callbacks.onHoveredTileChange?.();
+    }
     for (const { tile } of this.ownTileRecords.values()) {
       this.ownHandLayer.remove(tile);
     }
@@ -647,15 +654,40 @@ export class MahjongThreeRenderer {
     this.drawFrame();
   }
 
-  updateTypeHighlights() {
-    const selectedTileId = Number(this.ui?.selectedTileId) || 0;
+  syncHighlightedType() {
+    const tileId = this.hoveredTile?.userData.tileId || Number(this.ui?.selectedTileId);
+    const type = this.showGameHints && tileId > 0 ? tileType(tileId) : 0;
+    if (type === this.highlightedType) return false;
+    this.highlightedType = type;
+    this.animations.cancel("match-highlight-fade");
+    return true;
+  }
+
+  matchesHighlightedType(type) {
+    return this.highlightedType > 0 && Number(type) === this.highlightedType;
+  }
+
+  updateTypeHighlights(animateMatchingTiles, fadeOut = true) {
+    const changedType = this.syncHighlightedType();
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const outgoingAnimations = fadeOut && this.showGameHints && !reducedMotion ? this.animations : undefined;
+    let hasMatch = false;
     for (const tile of this.highlightableTiles) {
-      this.tileFactory.setMatchHighlight(
-        tile,
-        this.highlightedType > 0 &&
-          Number(tile.userData.type) === this.highlightedType &&
-          Number(tile.userData.tileId) !== selectedTileId,
-      );
+      const matches = this.matchesHighlightedType(tile.userData.type);
+      this.tileFactory.setMatchHighlight(tile, matches, outgoingAnimations);
+      const feedback = tile.userData.feedback;
+      hasMatch ||= matches && Boolean(feedback) && !feedback.disabled;
+    }
+    if (!changedType) return;
+    if (animateMatchingTiles && hasMatch && !reducedMotion) {
+      this.tileFactory.setMatchHighlightProgress(0);
+      this.animations.play({
+        id: "match-highlight-fade",
+        duration: MATCH_HIGHLIGHT_FADE_DURATION_MS,
+        update: (progress) => this.tileFactory.setMatchHighlightProgress(progress),
+      });
+    } else {
+      this.tileFactory.setMatchHighlightProgress(1);
     }
   }
 
@@ -701,13 +733,13 @@ export class MahjongThreeRenderer {
     });
   }
 
-  createTile(options) {
+  createTile(options, { highlightable = true } = {}) {
     const tile = this.tileFactory.create(options);
-    if (tile.userData.matchHighlight) this.highlightableTiles.add(tile);
+    if (highlightable && tile.userData.feedback) this.highlightableTiles.add(tile);
     return tile;
   }
 
-  drawHands(state, selectedTileId) {
+  drawHands(state) {
     const viewerSeat = Number(this.ui?.viewerSeat) || 1;
     const spectator = this.ui?.isSpectator === true;
     const rack = spectator ? [] : asArray(state.ownHand);
@@ -764,7 +796,6 @@ export class MahjongThreeRenderer {
           tileId,
           slotIndex,
           false,
-          selectedTileId,
           canDiscardHandTile({
             canDiscard: state.legalActions?.canDiscard,
             riichiDeclared,
@@ -782,7 +813,6 @@ export class MahjongThreeRenderer {
           drawn,
           rack.length + (ownInsertionDeferred ? 1 : 0),
           true,
-          selectedTileId,
           canDiscardHandTile({
             canDiscard: state.legalActions?.canDiscard,
             riichiDeclared,
@@ -961,6 +991,7 @@ export class MahjongThreeRenderer {
     // for that motion so the player sees their own tiles turn over; its final
     // orientation still leaves the face against the table. Other seats never
     // receive their concealed faces.
+    const ownHand = !this.ui?.isSpectator && seat === (Number(this.ui?.viewerSeat) || 1);
     const concealFace = covered && seat !== (Number(this.ui?.viewerSeat) || 1);
     const slot = new Group();
     slot.position.set(transform.x, 0, transform.z);
@@ -973,7 +1004,7 @@ export class MahjongThreeRenderer {
         this.showGameHints &&
         !covered &&
         this.doraCounts.has(Number(tileInfo.type)),
-    });
+    }, { highlightable: !ownHand });
     const hingeTransform = presentedTileHingeTransform(covered);
     const hinge = new Group();
     hinge.position.z = hingeTransform.pivotZ;
@@ -1084,7 +1115,6 @@ export class MahjongThreeRenderer {
     tileId,
     index,
     drawn,
-    selectedTileId,
     discardable = true,
     dimmed = false,
     animateEntry = false,
@@ -1099,22 +1129,17 @@ export class MahjongThreeRenderer {
       type: tileType(tileId),
       red: isRedFive(tileId),
       tileId,
-      highlight:
-        Number(tileId) === Number(selectedTileId)
-          ? ""
-          : this.highlightedType === tileType(tileId)
-            ? "match"
-            : "",
       dora: this.showGameHints && this.doraCounts.has(tileType(tileId)),
       dimmed,
     };
-    const visualKey = JSON.stringify({ ...visualState, highlight: undefined });
+    const visualKey = JSON.stringify(visualState);
     const previousRecord = this.ownTileRecords.get(Number(tileId));
     const previousY = previousRecord?.tile.position.y;
     let record = previousRecord;
     const reusesExistingTile = record?.visualKey === visualKey;
     if (!record || record.visualKey !== visualKey) {
-      const tile = this.createTile(visualState);
+      const tile = this.createTile(visualState, { highlightable: false });
+      if (previousRecord && previousRecord.tile === this.hoveredTile) this.hoveredTile = tile;
       if (record) this.ownHandLayer.remove(record.tile);
       this.ownHandLayer.add(tile);
       record = { tile, visualKey };
@@ -1130,17 +1155,13 @@ export class MahjongThreeRenderer {
     if (reusesExistingTile && visualState.dora)
       this.tileFactory.trackDoraTile();
     const { tile } = record;
-    this.highlightableTiles.add(tile);
-    this.tileFactory.setMatchHighlight(tile, visualState.highlight === "match");
-    const targetY =
-      transform.y +
-      (Number(tileId) === Number(selectedTileId) ? transform.lift : 0);
-    tile.position.set(transform.x, previousY ?? targetY, transform.z);
-    tile.rotation.x = transform.tilt;
-    tile.scale.set(transform.scaleX, transform.scaleY, transform.scaleZ);
     tile.userData.baseX = transform.x;
     tile.userData.baseY = transform.y;
     tile.userData.lift = transform.lift;
+    const targetY = this.ownTileTargetY(tileId, tile);
+    tile.position.set(transform.x, previousY ?? targetY, transform.z);
+    tile.rotation.x = transform.tilt;
+    tile.scale.set(transform.scaleX, transform.scaleY, transform.scaleZ);
     tile.userData.discardable = discardable;
     this.activeOwnTileIds.add(Number(tileId));
     this.pickableTiles.push(tile);
@@ -1279,8 +1300,7 @@ export class MahjongThreeRenderer {
         );
         const dora =
           this.showGameHints && this.doraCounts.has(Number(discard.type));
-        const highlight =
-          this.highlightedType === Number(discard.type) ? "match" : "";
+        const highlight = this.matchesHighlightedType(discard.type) ? "match" : "";
         riverEntries.push({
           key: `${seat}:${sourceIndex}`,
           seat,
@@ -1391,7 +1411,7 @@ export class MahjongThreeRenderer {
             red: entry.red,
             concealed: entry.faceDown,
             highlight:
-              !entry.faceDown && this.highlightedType === Number(entry.type)
+              !entry.faceDown && this.matchesHighlightedType(entry.type)
                 ? "match"
                 : "",
             dora:
@@ -1450,11 +1470,19 @@ export class MahjongThreeRenderer {
     );
   }
 
+  getHoveredTileId() {
+    return this.hoveredTile?.userData.tileId || 0;
+  }
+
   setHoveredTile(tile, force = false) {
-    if (!force && this.hoveredTile === tile) return;
-    this.hoveredTile = tile?.parent ? tile : null;
+    const hoveredTile = tile?.parent ? tile : null;
+    const changed = this.hoveredTile !== hoveredTile;
+    if (!force && !changed) return;
+    this.hoveredTile = hoveredTile;
     this.cancelOwnTileMotion();
     this.queueOwnTileMotions();
+    this.updateTypeHighlights(Boolean(hoveredTile));
+    if (changed) this.callbacks.onHoveredTileChange?.();
     this.drawFrame();
     if (this.ownTileMotions.length) {
       this.startOwnTileMotion(OWN_TILE_HOVER_DURATION_MS);
@@ -1594,6 +1622,7 @@ function cloneTileMaterialsForFade(tile, initialOpacity = 0) {
       clone.depthWrite = false;
       clone.opacity = source.opacity * initialOpacity;
       if (clone.uniforms?.feedbackFade) {
+        clone.uniforms.matchOpacity = source.uniforms.matchOpacity;
         clone.uniforms.feedbackFade.value = initialOpacity;
       }
       clone.needsUpdate = true;
@@ -1633,7 +1662,9 @@ function setFadedTileOpacity(records, value) {
 
 function restoreTileMaterials(records) {
   for (const record of records) {
-    record.object.material = record.sourceMaterial;
+    if (record.object.material === record.cloneMaterial) {
+      record.object.material = record.sourceMaterial;
+    }
     record.object.castShadow = record.castShadow;
     const materials = Array.isArray(record.cloneMaterial)
       ? record.cloneMaterial

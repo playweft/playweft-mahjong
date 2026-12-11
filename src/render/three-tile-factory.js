@@ -157,8 +157,12 @@ export class ThreeTileFactory {
     return tile;
   }
 
-  setMatchHighlight(tile, visible) {
-    this.feedback.setMatch(tile, visible);
+  setMatchHighlight(tile, visible, animations) {
+    this.feedback.setMatch(tile, visible, animations);
+  }
+
+  setMatchHighlightProgress(progress) {
+    this.feedback.setMatchHighlightProgress(progress);
   }
 
   beginFrame() {

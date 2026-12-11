@@ -3239,6 +3239,7 @@ local function tenpai_discard_options(state, player_id, discard_waits, forbidden
 	local hand = hand_with_drawn(state, player_id)
 	local melds = state.melds[player_id]
 	local visible, result = visible_tile_type_counts(state, player_id), {}
+	local riichi_furiten = state.riichiFuriten and state.riichiFuriten[player_id] == true
 	for _, entry in ipairs(discard_waits or tenpai_discard_waits(state, player_id)) do
 		local tile_id = entry.tileId
 		local allowed = not (forbidden and forbidden[tile_type(tile_id)])
@@ -3273,7 +3274,7 @@ local function tenpai_discard_options(state, player_id, discard_waits, forbidden
 			result[#result + 1] = {
 				tileId = tile_id,
 				waits = waits,
-				furiten = profile.furiten,
+				furiten = riichi_furiten or profile.furiten,
 			}
 		end
 	end

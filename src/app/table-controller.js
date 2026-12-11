@@ -550,12 +550,22 @@ export function createMahjongTableController({
   }
 
   function visibleTenpaiPreview(current = state) {
+    const hoverId = visualRenderer.getHoveredTileId?.() || 0;
+    const hoverCanDiscard = hoverId && !isReadOnly() && !discardSubmissionPending &&
+      current?.legalActions?.canDiscard === true &&
+      orderedOwnTiles(current).includes(hoverId) &&
+      (!riichiMode || asArray(state?.legalActions?.riichiTiles).includes(hoverId));
     return tenpaiState.preview({
       state: localContextState(current),
       legalActions: state?.legalActions,
       selectedTileId,
+      hoveredTileId: hoverCanDiscard ? hoverId : 0,
       riichiMode,
     });
+  }
+
+  function renderHoveredTenpaiPreview() {
+    if (state) domView.renderTenpaiPreview(visibleTenpaiPreview(presentedState()));
   }
 
   function queueKanDraw(events) {
@@ -738,7 +748,7 @@ export function createMahjongTableController({
     )
       return;
     selectedTileId = selectedTileId === tileId ? 0 : tileId;
-    renderTileSelection(renderState);
+    renderTileSelection(renderState, { animateMatchingTiles: true });
   }
 
   function clearSelectedTile() {
@@ -818,7 +828,7 @@ export function createMahjongTableController({
     return true;
   }
 
-  function renderTileSelection(renderState) {
+  function renderTileSelection(renderState, { animateMatchingTiles = false } = {}) {
     const ui = domView.renderSelection(
       renderState,
       selectedTileId,
@@ -831,17 +841,20 @@ export function createMahjongTableController({
         isSpectator: isSpectator(),
       },
     );
-    visualRenderer.updateSelection({
-      ...ui,
-      riichiMode,
-      readOnly: isReadOnly(),
-      isSpectator: isSpectator(),
-      riichiCandidateTiles: asArray(state?.legalActions?.riichiTiles),
-      showGameHints: settingsDialog.gameHintsEnabled,
-      deferredHandInsertionSeat: Number(presentation.handInsertion?.seat) || 0,
-      deferredHandInsertionIndex:
-        Number(presentation.handInsertion?.rackIndex) || 0,
-    });
+    visualRenderer.updateSelection(
+      {
+        ...ui,
+        riichiMode,
+        readOnly: isReadOnly(),
+        isSpectator: isSpectator(),
+        riichiCandidateTiles: asArray(state?.legalActions?.riichiTiles),
+        showGameHints: settingsDialog.gameHintsEnabled,
+        deferredHandInsertionSeat: Number(presentation.handInsertion?.seat) || 0,
+        deferredHandInsertionIndex:
+          Number(presentation.handInsertion?.rackIndex) || 0,
+      },
+      { animateMatchingTiles },
+    );
   }
 
   function orderedOwnTiles(current) {
@@ -1027,6 +1040,7 @@ export function createMahjongTableController({
     dismissResultForReplay,
     selectTile,
     clearSelectedTile,
+    renderHoveredTenpaiPreview,
     beginConfirmedTenpaiPreview,
     endConfirmedTenpaiPreview,
     applyRiichiTenpai,

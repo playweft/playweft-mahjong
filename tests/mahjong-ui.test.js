@@ -922,6 +922,38 @@ test("mahjong refreshes a confirmed tenpai wait total from the visible table", (
   );
 });
 
+test("the selected discard preview uses its own furiten and hides the current status badge", async () => {
+  const window = new Window();
+  const { document } = window;
+  const unmount = mountUi(document);
+  try {
+    const dock = uiStateFor(document).dock;
+    dock.commit({
+      game: { players: ["self", "p2", "p3", "p4"], phase: "playing", ownHand: [21],
+        discards: { self: [{ type: 9 }] }, legalActions: { canDiscard: true }, furiten: true },
+      selectedTileId: 21,
+      tenpaiPreview: { discardTileId: 21, waits: [{ type: 5 }], furiten: false },
+    });
+    const preview = document.querySelector("#tenpai-preview");
+    const previewBadge = document.querySelector("#tenpai-furiten-badge");
+    const statusBadge = document.querySelector("#furiten-badge");
+    assert.equal(preview.hidden, false);
+    assert.equal(previewBadge.hidden, true);
+    assert.equal(statusBadge.hidden, true);
+
+    dock.commit({ tenpaiPreview: { discardTileId: 21, waits: [{ type: 9 }], furiten: true } });
+    assert.equal(previewBadge.hidden, false);
+    assert.equal(statusBadge.hidden, true);
+
+    dock.commit({ selectedTileId: 0, tenpaiPreview: null });
+    assert.equal(preview.hidden, true);
+    assert.equal(statusBadge.hidden, false);
+  } finally {
+    unmount();
+    await window.happyDOM.close();
+  }
+});
+
 test("mahjong keeps action buttons in a fixed player-facing order", () => {
   assert.deepEqual(
     partitionClaimActions([
@@ -2047,6 +2079,25 @@ test("mahjong highlights matching visible tile types without adding count text",
   assert.equal(selectedFeedback.mesh.visible, true);
   factory.setMatchHighlight(selected, false);
   assert.equal(selectedFeedback.mesh.visible, false);
+  factory.destroy();
+});
+
+test("river and meld highlights share a blue opacity transition from 20% to 32%", () => {
+  const factory = new ThreeTileFactory(new Texture());
+  const meld = factory.create({ type: 5, highlight: "match" });
+  const river = factory.create({ type: 5, highlight: "match", tsumogiri: true });
+  const tsumogiri = factory.create({ type: 7, tsumogiri: true });
+  const uniforms = (tile) => tile.userData.feedback.mesh.material.uniforms;
+  assert.equal(uniforms(meld).matchOpacity.value, 0.32);
+  assert.equal(uniforms(meld).matchOpacity, uniforms(river).matchOpacity);
+
+  for (const [progress, opacity] of [[0, 0.2], [0.25, 0.2525], [0.5, 0.29], [0.75, 0.3125], [1, 0.32]]) {
+    factory.setMatchHighlightProgress(progress);
+    assert.ok(Math.abs(uniforms(meld).matchOpacity.value - opacity) < 1e-10);
+    assert.equal(uniforms(river).matchOpacity.value, uniforms(meld).matchOpacity.value);
+    assert.equal(uniforms(tsumogiri).matchOpacity.value, 0);
+    assert.equal(uniforms(tsumogiri).tsumogiriOpacity.value, 0.16);
+  }
   factory.destroy();
 });
 

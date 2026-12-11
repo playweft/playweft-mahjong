@@ -13,6 +13,7 @@ import {
   isRedFive,
   orderedHand,
   partitionClaimActions,
+  tenpaiWaitSummary,
   tileFace,
   tileType,
 } from "../../game/rules/game-format.js";
@@ -76,10 +77,14 @@ export function PlayerDock() {
       : game.viewerPlayerId || game.players?.[viewerSeat - 1] || "",
   };
   const tenpai = game && confirmedTenpaiSummary(context, confirmedTenpai);
+  const discardPreview = Boolean(tenpaiPreview?.discardTileId);
   const preview =
     showHints && tenpaiPreview?.waits && game
-      ? confirmedTenpaiSummary(context, tenpaiPreview)
+      ? discardPreview
+        ? { ...tenpaiWaitSummary(context, tenpaiPreview.waits), furiten: tenpaiPreview.furiten }
+        : confirmedTenpaiSummary(context, tenpaiPreview)
       : null;
+  const showingDiscardPreview = discardPreview && Boolean(preview?.waits.length);
   const dora = game ? doraTypeCounts(game) : new Map();
   const available = !!game && !readOnly && !actionInFlight;
   const normal = available && !riichiMode;
@@ -120,7 +125,7 @@ export function PlayerDock() {
       <aside
         id="tenpai-preview"
         class="tenpai-preview"
-        aria-label="打出后听牌"
+        aria-label={discardPreview ? "打出后听牌" : "当前听牌"}
         aria-live="polite"
         hidden={!preview?.waits.length}
       >
@@ -263,7 +268,7 @@ export function PlayerDock() {
           id="tenpai-count-badge"
           class="tenpai-status-badge tenpai-count-badge"
           type="button"
-          hidden={!normal || !showTenpai || furiten}
+          hidden={!normal || showingDiscardPreview || !showTenpai || furiten}
           aria-label={`按住查看听牌：${tenpai?.total ?? 0} 张`}
           {...pressedPreview}
         >
@@ -273,7 +278,7 @@ export function PlayerDock() {
           id="furiten-badge"
           class="tenpai-status-badge furiten-badge"
           type="button"
-          hidden={!normal || !showHints || !furiten}
+          hidden={!normal || showingDiscardPreview || !showHints || !furiten}
           aria-label={
             showTenpai ? "按住查看振听听牌" : "振听：不能荣和，但仍可自摸"
           }

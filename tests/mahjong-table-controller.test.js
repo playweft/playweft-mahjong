@@ -17,6 +17,7 @@ function createController({
   elements = {},
   onShowMatchSummary,
   afterRiverTileContact,
+  getHoveredTileId,
   riverTileSound = { pause() {}, play: async () => {} },
   audioSettings = { masterVolumeScale: 1, discardVolumeScale: 1 },
 } = {}) {
@@ -58,12 +59,13 @@ function createController({
         selectionOptions.push(options);
         return {};
       },
-      renderTenpaiPreview(_state, tenpai) {
-        tenpaiPreviewCalls.push({ tenpai });
+      renderTenpaiPreview(preview) {
+        tenpaiPreviewCalls.push(preview);
       },
     },
     visualRenderer: {
       afterRiverTileContact,
+      getHoveredTileId,
       render(state, _events, ui) {
         calls.push(["scene", state.moveCount, ui]);
       },
@@ -890,10 +892,51 @@ test("mahjong keeps the selected discard's tenpai preview alongside the held sta
   assert.deepEqual(selectionOptions.at(-1).tenpaiPreview, {
     waits: [{ type: 9, remaining: 3, noYaku: true }],
     furiten: true,
+    discardTileId: 42,
   });
   controller.clearSelectedTile();
   assert.equal(selectionOptions.at(-1).tenpaiPreview, null);
   assert.equal(domOptions.at(-1).tenpaiPreview, null);
+});
+
+test("mahjong previews a hovered discard and restores the selected discard on leave", async () => {
+  let hoveredTileId = 0;
+  const { controller, selectionOptions, tenpaiPreviewCalls } = createController({
+    getHoveredTileId: () => hoveredTileId,
+  });
+  await controller.refresh({
+    state: {
+      phase: "playing",
+      ownHand: [41, 42, 43],
+      legalActions: {
+        canDiscard: true,
+        tenpaiDiscards: [
+          { tileId: 41, furiten: true, waits: [{ type: 9, remaining: 3 }] },
+          { tileId: 42, furiten: false, waits: [{ type: 28, remaining: 2 }] },
+        ],
+      },
+    },
+    events: [],
+  });
+  const hover = (tileId) => {
+    hoveredTileId = tileId;
+    controller.renderHoveredTenpaiPreview();
+    return tenpaiPreviewCalls.at(-1);
+  };
+  assert.deepEqual(hover(41), {
+    waits: [{ type: 9, remaining: 3, noYaku: false }],
+    furiten: true,
+    discardTileId: 41,
+  });
+  assert.equal(selectionOptions.length, 0);
+  controller.selectTile(41);
+  assert.equal(hover(42)?.furiten, false);
+  controller.beginDraggedTilePreview(41);
+  assert.equal(hover(42)?.discardTileId, 41);
+  controller.endDraggedTilePreview();
+  assert.equal(selectionOptions.at(-1).tenpaiPreview.discardTileId, 42);
+  assert.equal(hover(43), null);
+  assert.equal(hover(0)?.discardTileId, 41);
 });
 
 test("mahjong restores the selected preview after dragging another discard", async () => {
@@ -930,10 +973,12 @@ test("mahjong restores the selected preview after dragging another discard", asy
   assert.deepEqual(selectionOptions.at(-2).tenpaiPreview, {
     waits: [{ type: 9, remaining: 3, noYaku: true }],
     furiten: false,
+    discardTileId: 41,
   });
   assert.deepEqual(selectionOptions.at(-1).tenpaiPreview, {
     waits: [{ type: 28, remaining: 2, noYaku: false }],
     furiten: true,
+    discardTileId: 42,
   });
 });
 

@@ -389,6 +389,7 @@ export function createMahjongMatchRuntime({
   const visualRenderer = new MahjongThreeRenderer(elements.stage, {
     onSelectTile: (tileId) => tableController?.selectTile(tileId),
     onClearSelection: () => tableController?.clearSelectedTile(),
+    onHoveredTileChange: () => tableController?.renderHoveredTenpaiPreview(),
     onPreviewDragTile: (tileId) =>
       tableController?.beginDraggedTilePreview(tileId),
     onEndDragPreview: () => tableController?.endDraggedTilePreview(),

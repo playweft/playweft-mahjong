@@ -7,9 +7,10 @@ const TSUMOGIRI = 2;
 const DISABLED = 4;
 
 export const DORA_BREATH_DURATION_MS = 2000;
+export const MATCH_HIGHLIGHT_FADE_DURATION_MS = 140;
 
 const FEEDBACK_STYLE = Object.freeze({
-  match: Object.freeze({ color: "#2f73c5", opacity: 0.2 }),
+  match: Object.freeze({ color: "#2f73c5", opacity: 0.32 }),
   tsumogiri: Object.freeze({ color: "#4a5968", opacity: 0.16 }),
   disabled: Object.freeze({ color: "#050807", opacity: 0.26 }),
 });
@@ -24,6 +25,8 @@ export class ThreeTileFeedback {
   constructor(geometry) {
     this.geometry = geometry;
     this.materials = new Map();
+    this.matchFades = new Map();
+    this.matchOpacity = { value: FEEDBACK_STYLE.match.opacity };
   }
 
   attach(tile, state = {}) {
@@ -45,11 +48,55 @@ export class ThreeTileFeedback {
     return mesh;
   }
 
-  setMatch(tile, visible) {
+  setMatch(tile, visible, animations) {
     const feedback = tile?.userData?.feedback;
     if (!feedback || feedback.match === (visible === true)) return;
+    this.clearMatchFade(feedback);
     feedback.match = visible === true;
+    if (!feedback.match && !feedback.disabled && animations && this.matchOpacity.value > 0) {
+      this.fadeMatchOut(tile, feedback, animations);
+      return;
+    }
     this.apply(tile);
+  }
+
+  fadeMatchOut(tile, feedback, animations) {
+    // Keep the outgoing opacity independent of the incoming highlight's uniform.
+    const initialOpacity = this.matchOpacity.value;
+    const mask = MATCH | (feedback.tsumogiri ? TSUMOGIRI : 0);
+    const material = createFeedbackMaterial(mask, { value: initialOpacity });
+    const { uniforms } = material;
+    const grayOpacity = uniforms.tsumogiriOpacity.value;
+    uniforms.tsumogiriOpacity.value = 0;
+    uniforms.feedbackFade = feedback.mesh.material.uniforms.feedbackFade;
+    feedback.mesh.material = material;
+    this.matchFades.set(feedback, { material, animations });
+    animations.play({
+      id: feedback,
+      duration: MATCH_HIGHLIGHT_FADE_DURATION_MS,
+      update: (progress) => {
+        const remaining = (1 - progress) ** 2;
+        uniforms.matchOpacity.value = initialOpacity * remaining;
+        uniforms.tsumogiriOpacity.value = grayOpacity * (1 - remaining);
+      },
+      complete: () => {
+        this.clearMatchFade(feedback);
+        this.apply(tile);
+      },
+    });
+  }
+
+  clearMatchFade(feedback) {
+    const fade = this.matchFades.get(feedback);
+    if (!fade) return;
+    fade.animations.cancel(feedback);
+    fade.material.dispose();
+    this.matchFades.delete(feedback);
+  }
+
+  setMatchHighlightProgress(progress) {
+    const easing = 1 - (1 - clamp01(progress)) ** 2;
+    this.matchOpacity.value = 0.2 + (FEEDBACK_STYLE.match.opacity - 0.2) * easing;
   }
 
   apply(tile) {
@@ -66,12 +113,13 @@ export class ThreeTileFeedback {
 
   materialForMask(mask) {
     if (!this.materials.has(mask)) {
-      this.materials.set(mask, createFeedbackMaterial(mask));
+      this.materials.set(mask, createFeedbackMaterial(mask, this.matchOpacity));
     }
     return this.materials.get(mask);
   }
 
   destroy() {
+    for (const feedback of this.matchFades.keys()) this.clearMatchFade(feedback);
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
   }
@@ -88,15 +136,13 @@ export function effectiveFeedbackMask(state = {}) {
   return state.tsumogiri === true ? TSUMOGIRI : 0;
 }
 
-function createFeedbackMaterial(mask) {
+function createFeedbackMaterial(mask, matchOpacity) {
   const material = new ShaderMaterial({
     uniforms: {
       matchColor: { value: new Color(FEEDBACK_STYLE.match.color) },
       tsumogiriColor: { value: new Color(FEEDBACK_STYLE.tsumogiri.color) },
       disabledColor: { value: new Color(FEEDBACK_STYLE.disabled.color) },
-      matchOpacity: {
-        value: mask & MATCH ? FEEDBACK_STYLE.match.opacity : 0,
-      },
+      matchOpacity: mask & MATCH ? matchOpacity : { value: 0 },
       tsumogiriOpacity: {
         value: mask & TSUMOGIRI ? FEEDBACK_STYLE.tsumogiri.opacity : 0,
       },

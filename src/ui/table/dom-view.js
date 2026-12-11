@@ -173,6 +173,10 @@ export class MahjongDomView {
     return commitUi(() => this.publishSelection(...args));
   }
 
+  renderTenpaiPreview(tenpaiPreview) {
+    this.dock.commit({ tenpaiPreview });
+  }
+
   publishSelection(
     state,
     selectedTileId,

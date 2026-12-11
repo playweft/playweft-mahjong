@@ -340,6 +340,47 @@ test("local Mahjong room preview keeps tsumo and riichi for a completed closed h
   assert.equal(legal.canRiichi, true);
 });
 
+test("discard previews recompute furiten for the new wait and preserve missed riichi ron", async (t) => {
+  const game = await createGame(t, 12_345);
+  t.after(() => game.close());
+  const { state } = game.checkpoint();
+  state.phase = "playing";
+  state.turnIndex = 1;
+  state.melds[HUMAN_ID] = [];
+  state.hands[HUMAN_ID] = [5, 9, 13, 21, 22, 23, 25, 29, 49, 53, 57, 93, 94];
+  state.drawnTile = 14;
+  state.discards[HUMAN_ID] = [{ tile: 33 }];
+
+  const forDiscard = (legal, tile) =>
+    luaTableValues(legal.tenpaiDiscards).find(({ tileId }) => tileId === tile);
+  const legal = game.legalActions(state, HUMAN_ID);
+  assert.equal(legal.furiten, true);
+  assert.equal(forDiscard(legal, 14).furiten, true);
+  const newWait = forDiscard(legal, 21);
+  assert.deepEqual(luaTableValues(newWait.waits).map(({ type }) => type), [5]);
+  assert.equal(newWait.furiten, false);
+
+  state.discards[HUMAN_ID] = [{ tile: 17, claimed: true }];
+  assert.equal(forDiscard(game.legalActions(state, HUMAN_ID), 21).furiten, true);
+
+  state.discards[HUMAN_ID] = [];
+  state.tempFuriten[HUMAN_ID] = true;
+  const temporary = game.legalActions(state, HUMAN_ID);
+  assert.equal(temporary.furiten, true);
+  assert.equal(forDiscard(temporary, 21).furiten, false);
+  state.tempFuriten[HUMAN_ID] = false;
+
+  state.riichi[HUMAN_ID] = true;
+  state.riichiFuriten[HUMAN_ID] = true;
+  assert.equal(forDiscard(game.legalActions(state, HUMAN_ID), 14).furiten, true);
+
+  state.riichi[HUMAN_ID] = false;
+  state.riichiFuriten[HUMAN_ID] = false;
+  state.hands[HUMAN_ID] = [1, 5, 9, 13, 17, 21, 37, 41, 45, 73, 77, 81, 109];
+  state.drawnTile = 110;
+  assert.equal(forDiscard(game.legalActions(state, HUMAN_ID), 110).furiten, true);
+});
+
 test("local Mahjong runtime calculates the exact river-bottom discard declaration", async (t) => {
   const game = await createGame(t, 12_345);
   t.after(() => game.close());
