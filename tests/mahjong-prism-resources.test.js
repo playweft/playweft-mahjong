@@ -140,14 +140,17 @@ test("career entry asks the requested module question, respects cancellation and
   assert.equal(await fallback.prepare(), true);
 });
 
-test("career navigation and return stay responsive while preparation runs, and starting waits for it", async () => {
+test("career navigation and return stay responsive while preparation runs, and starting waits for it", async (t) => {
   const window = new Window();
   mountUi(window.document);
   window.matchMedia = () => ({ matches: true });
+  const setTimeout = window.setTimeout.bind(window);
+  t.mock.method(window, "setTimeout", (callback, delay, ...args) =>
+    setTimeout(callback, delay === 1000 ? 0 : delay, ...args));
   const entries = new Map();
   const store = createCareerStore({ getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) });
   let finishPreparation, preparations = 0, starts = 0;
-  const menu = createMahjongLobbyMenu({ document: window.document, window, careerStore: store, startCareer: async () => { starts++; },
+  const menu = createMahjongLobbyMenu({ document: window.document, window, careerStore: store, startCareer: async (slot) => { starts++; store.activate(slot); },
     showError: assert.fail, prepareCareerResources: () => {
       preparations++;
       return new Promise((resolve) => { finishPreparation = resolve; });
@@ -168,6 +171,8 @@ test("career navigation and return stay responsive while preparation runs, and s
   assert.equal(window.document.querySelector("#setup-panel").dataset.lobbyView, "career");
   window.document.querySelector('[data-career-slot="1"]').click();
   await window.happyDOM.whenAsyncComplete();
+  window.document.querySelector("#career-opening button").click();
+  await window.happyDOM.whenAsyncComplete();
   assert.equal(starts, 0);
   assert.equal(preparations, 2, "start shares the pending entry check");
   finishPreparation(false);
@@ -176,6 +181,8 @@ test("career navigation and return stay responsive while preparation runs, and s
   assert.equal(entries.size, 0);
   assert.equal(window.document.querySelector("#setup-panel").dataset.lobbyView, "career");
   window.document.querySelector('[data-career-slot="1"]').click();
+  await window.happyDOM.whenAsyncComplete();
+  window.document.querySelector("#career-opening button").click();
   await window.happyDOM.whenAsyncComplete();
   finishPreparation(true);
   await window.happyDOM.whenAsyncComplete();

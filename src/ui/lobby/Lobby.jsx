@@ -3,6 +3,7 @@ import { useTranslation } from "../../i18n/preact.jsx";
 import { useUiModel } from "../shared/state.jsx";
 import { Button, FocusSurface } from "../shared/FocusSurface.jsx";
 import { CareerSlots } from "./CareerSlots.jsx";
+import { CareerOpening } from "./CareerOpening.jsx";
 import { CareerGuide } from "./CareerGuide.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { CareerResourceDownload } from "./CareerResourceDownload.jsx";
@@ -17,6 +18,7 @@ export function Lobby() {
     fading,
     transitioning,
     pending,
+    careerOpening,
     careers,
     room,
     roomAvailable,
@@ -33,7 +35,7 @@ export function Lobby() {
     <section
       ref={root}
       id="setup-panel"
-      class={`setup-panel${state.leaving ? " is-leaving" : ""}${state.preparedForResultExit ? " is-prepared-for-result-exit" : ""}`}
+      class={`setup-panel${state.leaving ? " is-leaving" : ""}${state.preparedForResultExit ? " is-prepared-for-result-exit" : ""}${careerOpening ? " is-career-opening" : ""}`}
       hidden={state.visible === false}
       inert={Boolean(state.inert)}
       data-room={String(Boolean(room))}
@@ -41,7 +43,7 @@ export function Lobby() {
       onKeyDown={onKeyDown}
       aria-label={t("lobby.label")}
     >
-      <div class="setup-scene">
+      <div class="setup-scene" inert={Boolean(careerOpening)}>
         <div id="setup-menu" class="setup-menu">
           <div
             class={`setup-menu-paper${fading ? " is-menu-fading" : ""}`}
@@ -251,6 +253,9 @@ export function Lobby() {
           />
         </h1>
       </div>
+      {careerOpening && careerOpening !== "starting" && (
+        <CareerOpening phase={careerOpening} onContinue={state.onContinueCareerOpening} />
+      )}
       {resourceDownload && createPortal(
         <CareerResourceDownload
           progress={resourceDownload}

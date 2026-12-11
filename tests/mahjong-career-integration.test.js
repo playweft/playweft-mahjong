@@ -51,14 +51,22 @@ test("accepted final action saves progress and settlement together and forwards 
   assert.equal(store.read(1).currentMatch, null);
 });
 
-test("lobby navigation keeps training lengths in the submenu and exposes three career slots", async () => {
+test("lobby navigation shows the career opening once before starting an empty slot", async (t) => {
   const window = new Window();
   mountUi(window.document);
   const entries = new Map();
   const store = createCareerStore({ getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) });
   window.matchMedia = () => ({ matches: true });
+  let revealContinue;
+  const setTimeout = window.setTimeout.bind(window);
+  t.mock.method(window, "setTimeout", (callback, delay, ...args) => {
+    if (delay !== 1000) return setTimeout(callback, delay, ...args);
+    revealContinue = callback;
+  });
   const starts = [];
-  const menu = createMahjongLobbyMenu({ document: window.document, window, careerStore: store, startCareer: async (slot) => starts.push(slot), showError: assert.fail });
+  const menu = createMahjongLobbyMenu({ document: window.document, window, careerStore: store,
+    startCareer: async (slot) => { starts.push(slot); assert.equal(window.document.querySelector("#career-opening"), null); store.activate(slot); },
+    showError: assert.fail });
   const document = window.document;
   assert.equal(document.querySelector('[data-lobby-page="training"]').hidden, true);
   assert.equal(document.querySelectorAll('[data-lobby-page="home"] [data-match-type]').length, 0);
@@ -72,9 +80,31 @@ test("lobby navigation keeps training lengths in the submenu and exposes three c
   await window.happyDOM.whenAsyncComplete();
   assert.equal(document.querySelector('[data-lobby-page="career"]').hidden, false);
   assert.equal(document.querySelectorAll('[data-career-slot]').length, 3);
+  const tableControls = document.querySelector("#table-controls");
+  const settingsButton = document.querySelector("#settings-button");
   document.querySelector('[data-career-slot="2"]').click();
+  const opening = document.querySelector("#career-opening");
+  assert.equal(tableControls.hidden, true);
+  assert.equal(opening.tagName, "SECTION");
+  assert.equal(document.activeElement, opening);
+  assert.equal(opening.querySelectorAll("p").length, 3);
+  assert.match(opening.textContent, /四風麻雀会/);
+  const next = opening.querySelector("button");
+  assert.equal(next.disabled, true);
+  next.click();
+  assert.deepEqual(starts, []);
+  assert.equal(store.read(2), null);
+  revealContinue();
+  assert.equal(next.disabled, false);
+  next.click(); next.click();
+  assert.deepEqual(starts, []);
   await window.happyDOM.whenAsyncComplete();
   assert.deepEqual(starts, [2]);
+  assert.equal(tableControls.hidden, false);
+  assert.equal(document.querySelector("#settings-button"), settingsButton);
+  document.querySelector('[data-career-slot="2"]').click();
+  await window.happyDOM.whenAsyncComplete();
+  assert.deepEqual(starts, [2, 2]);
   assert.match(document.querySelector('[data-lobby-page="career"] h2').textContent, /雀生涯/);
   const rules = document.querySelector(".career-rules").textContent;
   assert.match(rules, /C3 升级线 \+34 pt，降级线 −36 pt/);

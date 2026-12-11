@@ -736,6 +736,76 @@ html:lang(ko) .setup-route-name {
   opacity: 0;
   pointer-events: none;
 }
+:root .setup-panel.is-career-opening {
+  background: #000;
+}
+.setup-panel.is-career-opening .setup-scene {
+  visibility: hidden;
+}
+.career-opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: min(760px, 100%);
+  place-content: center;
+  gap: 24px;
+  padding: 48px;
+  background: #000;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.career-opening:focus {
+  outline: none;
+}
+.career-opening.is-open {
+  opacity: 1;
+}
+.career-opening-story {
+  display: grid;
+  gap: 0.75em;
+}
+.career-opening-story p {
+  margin: 0;
+  font-size: 0.875em;
+  line-height: 1.75;
+}
+.career-opening button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  justify-self: end;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875em;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease,
+    background-color 150ms ease;
+}
+.career-opening button > svg {
+  width: 1em;
+  height: 1em;
+}
+.career-opening button.is-revealed {
+  opacity: 1;
+  visibility: visible;
+}
+@media (hover: hover) {
+  .career-opening button:enabled:hover {
+    background-color: rgb(255 255 255 / 8%);
+  }
+}
+.career-opening button[data-focus-visible-added] {
+  background-color: #fff3;
+}
 .setup-panel[data-lobby-view="home"] .setup-route-sign {
   min-height: 112px;
 }
@@ -863,7 +933,6 @@ html:lang(ko) .setup-route-name {
   color: #70593d;
 }
 .career-slot-metric strong {
-  font-family: Georgia, "Songti SC", serif;
   font-size: 0.875em;
   line-height: 1.2;
   font-weight: 400;

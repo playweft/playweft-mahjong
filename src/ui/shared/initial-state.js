@@ -76,6 +76,7 @@ export function initialUiState() {
       fading: false,
       transitioning: false,
       pending: false,
+      careerOpening: null,
       careers: [],
       room: false,
       roomAvailable: false,

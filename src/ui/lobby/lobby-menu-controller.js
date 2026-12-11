@@ -1,6 +1,9 @@
 import { uiStateFor } from "../shared/state.jsx";
 import { t } from "../../i18n/index.js";
 
+const CAREER_OPENING_FADE_MS = 320;
+const CAREER_OPENING_READ_MS = 1000;
+
 // Coordinates navigation and persistence; the Lobby component owns its DOM.
 export function createMahjongLobbyMenu({
   document,
@@ -20,6 +23,7 @@ export function createMahjongLobbyMenu({
     pending = false,
     destroyed = false;
   let careerPreparation;
+  let openingDone, finishOpening, openingReadTimer;
   function prepareResources(options) {
     if (careerPreparation) return careerPreparation;
     const task = Promise.resolve().then(() => destroyed ? false : prepareCareerResources(options)).catch((error) => {
@@ -31,22 +35,19 @@ export function createMahjongLobbyMenu({
     careerPreparation = task;
     return task;
   }
-  const pause = (duration) =>
-    new Promise((resolve) =>
-      window.setTimeout(
-        resolve,
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-          ? 0
-          : duration,
-      ),
-    );
+  const motionDuration = (duration) =>
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0 : duration;
+  const pause = (duration) => new Promise((resolve) => window.setTimeout(resolve, motionDuration(duration)));
   async function navigate(next, { animate = true, focus = true } = {}) {
     if (transitioning || pending || destroyed) return;
     transitioning = true;
     view.commit({ transitioning: true, fading: true });
     let finishNavigation;
     const navigationDone = new Promise((resolve) => { finishNavigation = resolve; });
-    if (next === "career") void prepareResources({ beforeConfirm: () => navigationDone });
+    if (next === "career") void prepareResources({ beforeConfirm: async () => {
+      await navigationDone;
+      await openingDone;
+    } });
     else cancelResourceDownload?.();
     try {
       if (animate) await pause(160);
@@ -80,11 +81,36 @@ export function createMahjongLobbyMenu({
       if (page === "career") prepareContentScores?.(careers);
     }
   }
+  function showOpening() {
+    openingDone = new Promise((resolve) => { finishOpening = resolve; });
+    view.commit({ careerOpening: "entering" });
+    const opening = setup.querySelector("#career-opening");
+    void opening.offsetWidth;
+    view.commit({ careerOpening: "reading" });
+    opening.focus({ preventScroll: true });
+    openingReadTimer = window.setTimeout(
+      () => view.commit({ careerOpening: "ready" }),
+      motionDuration(CAREER_OPENING_FADE_MS) + CAREER_OPENING_READ_MS,
+    );
+    return openingDone;
+  }
+  async function continueOpening() {
+    if (destroyed || view.getSnapshot().careerOpening !== "ready") return;
+    view.commit({ careerOpening: "leaving" });
+    await pause(CAREER_OPENING_FADE_MS);
+    if (destroyed) return;
+    view.commit({ careerOpening: "starting" });
+    finishOpening();
+    openingDone = finishOpening = undefined;
+  }
   async function start(slot) {
     if (pending || transitioning || destroyed) return;
+    const slotButton = setup.querySelector(`[data-career-slot="${slot}"]`);
     pending = true;
     refresh();
     try {
+      if (!careerStore.read(slot)) await showOpening();
+      if (destroyed) return;
       // Resources may have been evicted while the save-slot menu was open.
       if (!await prepareResources() || destroyed) return;
       await startCareer(slot);
@@ -93,6 +119,10 @@ export function createMahjongLobbyMenu({
     } finally {
       pending = false;
       refresh();
+      if (!destroyed && view.getSnapshot().careerOpening) {
+        view.commit({ careerOpening: null });
+        if (!setup.hidden && !setup.inert && !view.getSnapshot().leaving) slotButton?.focus({ preventScroll: true });
+      }
     }
   }
   async function remove(slot) {
@@ -115,6 +145,7 @@ export function createMahjongLobbyMenu({
   view.commit({
     onNavigate: navigate,
     onStart: start,
+    onContinueCareerOpening: continueOpening,
     onDelete: remove,
     onCancelResourceDownload: cancelResourceDownload,
     onKeyDown(event) {
@@ -137,11 +168,15 @@ export function createMahjongLobbyMenu({
     showCareer: () => navigate("career", { animate: false, focus: false }),
     destroy() {
       destroyed = true;
+      window.clearTimeout(openingReadTimer);
+      finishOpening?.();
       cancelResourceDownload?.();
       observer.disconnect();
       view.commit({
         onNavigate: undefined,
         onStart: undefined,
+        careerOpening: null,
+        onContinueCareerOpening: undefined,
         onDelete: undefined,
         onKeyDown: undefined,
         onCancelResourceDownload: undefined,

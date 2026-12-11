@@ -144,9 +144,8 @@ try {
     releaseDownload = resolve;
   });
   const approved = page.waitForEvent("dialog");
-  const secondClick = page
-    .locator('[data-career-slot="1"]')
-    .click({ noWaitAfter: true });
+  await page.locator('[data-career-slot="1"]').click({ noWaitAfter: true });
+  const secondClick = page.locator("#career-opening button").click({ noWaitAfter: true });
   await (await approved).accept();
   await secondClick;
   const progress = page.locator("dialog.career-resource-download");

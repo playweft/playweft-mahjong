@@ -4,10 +4,12 @@ import { Icon } from "../shared/Icon.jsx";
 
 export function TableControls() {
   const [state] = useUiModel("navigation");
+  const [{ careerOpening }] = useUiModel("lobby");
   const connection = state.connection ?? {};
   return (
     <nav
       class="table-controls"
+      hidden={Boolean(careerOpening)}
       aria-label="牌桌导航"
       id="table-controls"
     >

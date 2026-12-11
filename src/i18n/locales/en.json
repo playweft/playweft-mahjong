@@ -178,6 +178,7 @@
     "tier": "Tier {{tier}}",
     "notStarted": "Not started",
     "intro": "3 hanchan matches to place",
+    "openingStory": "You watched the Four Winds Mahjong Club's Jakuou Finals live from start to finish. In the last hand, a player who'd fallen far behind won with a double yakuman and took the title. Your heart was still pounding when the stream ended.\n\nAs soon as registration opened for the next season, you put your name down. Someday, you wanted to sit at that final table too.\n\nOn the day of your first placement match, you took your seat. As the tiles began to shuffle, you realized your palms were already sweating.",
     "startPlacement": "Start placement",
     "startMatch": "Start match {{number}}",
     "nextMatch": "Start next match",
