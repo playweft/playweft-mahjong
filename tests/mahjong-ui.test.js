@@ -2082,7 +2082,7 @@ test("mahjong highlights matching visible tile types without adding count text",
   factory.destroy();
 });
 
-test("river and meld highlights share a blue opacity transition from 20% to 32%", () => {
+test("river and meld highlights share a blue opacity transition from 0% to 32%", () => {
   const factory = new ThreeTileFactory(new Texture());
   const meld = factory.create({ type: 5, highlight: "match" });
   const river = factory.create({ type: 5, highlight: "match", tsumogiri: true });
@@ -2091,7 +2091,7 @@ test("river and meld highlights share a blue opacity transition from 20% to 32%"
   assert.equal(uniforms(meld).matchOpacity.value, 0.32);
   assert.equal(uniforms(meld).matchOpacity, uniforms(river).matchOpacity);
 
-  for (const [progress, opacity] of [[0, 0.2], [0.25, 0.2525], [0.5, 0.29], [0.75, 0.3125], [1, 0.32]]) {
+  for (const [progress, opacity] of [[0, 0], [0.25, 0.05], [0.5, 0.16], [0.75, 0.27], [1, 0.32]]) {
     factory.setMatchHighlightProgress(progress);
     assert.ok(Math.abs(uniforms(meld).matchOpacity.value - opacity) < 1e-10);
     assert.equal(uniforms(river).matchOpacity.value, uniforms(meld).matchOpacity.value);

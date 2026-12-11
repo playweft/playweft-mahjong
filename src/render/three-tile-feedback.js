@@ -1,4 +1,4 @@
-import { Color, Mesh, NormalBlending, ShaderMaterial } from "three";
+import { Color, MathUtils, Mesh, NormalBlending, ShaderMaterial } from "three";
 
 const FEEDBACK_RENDER_ORDER = 5;
 export const TILE_FEEDBACK_LAYER = 1;
@@ -75,7 +75,7 @@ export class ThreeTileFeedback {
       id: feedback,
       duration: MATCH_HIGHLIGHT_FADE_DURATION_MS,
       update: (progress) => {
-        const remaining = (1 - progress) ** 2;
+        const remaining = MathUtils.smoothstep(1 - progress, 0, 1);
         uniforms.matchOpacity.value = initialOpacity * remaining;
         uniforms.tsumogiriOpacity.value = grayOpacity * (1 - remaining);
       },
@@ -95,8 +95,8 @@ export class ThreeTileFeedback {
   }
 
   setMatchHighlightProgress(progress) {
-    const easing = 1 - (1 - clamp01(progress)) ** 2;
-    this.matchOpacity.value = 0.2 + (FEEDBACK_STYLE.match.opacity - 0.2) * easing;
+    this.matchOpacity.value = FEEDBACK_STYLE.match.opacity *
+      MathUtils.smoothstep(progress, 0, 1);
   }
 
   apply(tile) {

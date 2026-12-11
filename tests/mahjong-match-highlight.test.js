@@ -31,23 +31,25 @@ test("an outgoing match fades independently and restores the underlying feedback
     assert.equal(grayMesh.material.uniforms.tsumogiriOpacity.value, 0);
     assert.equal(
       incoming.userData.feedback.mesh.material.uniforms.matchOpacity.value,
-      0.2,
+      0,
     );
 
+    animations.tick(35);
+    assert.equal(oldMesh.material.uniforms.matchOpacity.value, initialOpacity * 0.84375);
     animations.tick(70);
     assert.equal(oldMesh.visible, true);
     assert.equal(
       oldMesh.material.uniforms.matchOpacity.value,
-      initialOpacity / 4,
+      initialOpacity / 2,
     );
-    assert.equal(grayMesh.material.uniforms.tsumogiriOpacity.value, 0.12);
+    assert.equal(grayMesh.material.uniforms.tsumogiriOpacity.value, 0.08);
     factory.setMatchHighlight(grayRiverTile, true);
 
     animations.tick(140);
     assert.equal(oldMesh.visible, false);
     assert.equal(oldMesh.material.uniforms.matchOpacity.value, 0);
     assert.equal(grayMesh.visible, true);
-    assert.equal(grayMesh.material.uniforms.matchOpacity.value, 0.2);
+    assert.equal(grayMesh.material.uniforms.matchOpacity.value, 0);
   } finally {
     factory.destroy();
     animations.destroy();
