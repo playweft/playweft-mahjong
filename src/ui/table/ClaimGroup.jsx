@@ -2,10 +2,10 @@ import { Button } from "../shared/FocusSurface.jsx";
 import { useRef, useState } from "preact/hooks";
 import { flushSync } from "preact/compat";
 import { CLAIM_LABELS } from "../../game/rules/constants.js";
-import { claimPreviewTiles, tileFace } from "../../game/rules/game-format.js";
+import { tileFace } from "../../game/rules/game-format.js";
 import { Tile } from "./Tile.jsx";
 
-export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
+export function ClaimGroup({ options, kind, onAction, showHints, dora }) {
   const [open, updateOpen] = useState(false);
   const button = useRef(null),
     choices = useRef(null);
@@ -15,15 +15,13 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
     if (value) choices.current?.querySelector("button")?.focus();
     else button.current?.focus();
   };
-  if (claims.length === 1)
+  if (options.length === 1)
     return (
       <div class="claim-action-group">
         <Button
           type="button"
           class={`claim-action claim-${kind}`}
-          onClick={() =>
-            onAction?.({ type: "claim", option: claims[0].option })
-          }
+          onClick={() => onAction?.(options[0].action)}
         >
           {label}
         </Button>
@@ -64,34 +62,33 @@ export function ClaimGroup({ claims, kind, onAction, showHints, dora }) {
             ref={choices}
             class="claim-choice-list"
             style={{
-              "--claim-choice-columns": String(Math.min(3, claims.length)),
+              "--claim-choice-columns": String(Math.min(kind === "kan" ? 2 : 3, options.length)),
             }}
           >
-            {claims.map((claim) => {
-              const preview = claimPreviewTiles(claim);
-              return (
-                <Button
-                  key={claim.option}
-                  type="button"
-                  class="claim-choice"
-                  aria-label={`${label}：${preview.map((tile) => `${tile.red ? "赤" : ""}${tileFace(tile.type).label}`).join("、")}`}
-                  onClick={() =>
-                    onAction?.({ type: "claim", option: claim.option })
-                  }
-                >
-                  {preview.map((tile, index) => (
-                    <Tile
-                      key={index}
-                      type={tile.type}
-                      red={tile.red}
-                      size="claim-choice"
-                      dora={showHints && dora?.has(tile.type)}
-                      aria-hidden="true"
-                    />
-                  ))}
-                </Button>
-              );
-            })}
+            {options.map(({ key, tiles, action }) => (
+              <Button
+                key={key}
+                type="button"
+                class="claim-choice"
+                aria-label={`${label}：${tiles.map((tile) => `${tile.red ? "赤" : ""}${tileFace(tile.type).label}`).join("、")}`}
+                onClick={() => {
+                  if (!open) return;
+                  setOpen(false);
+                  onAction?.(action);
+                }}
+              >
+                {tiles.map((tile, index) => (
+                  <Tile
+                    key={index}
+                    type={tile.type}
+                    red={tile.red}
+                    size="claim-choice"
+                    dora={showHints && dora?.has(tile.type)}
+                    aria-hidden="true"
+                  />
+                ))}
+              </Button>
+            ))}
           </div>
         </div>
       </div>

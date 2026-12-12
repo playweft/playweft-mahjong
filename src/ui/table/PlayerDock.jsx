@@ -8,6 +8,7 @@ import { CLAIM_LABELS } from "../../game/rules/constants.js";
 import {
   asArray,
   canDiscardHandTile,
+  claimPreviewTiles,
   confirmedTenpaiSummary,
   doraTypeCounts,
   isRedFive,
@@ -17,6 +18,22 @@ import {
   tileFace,
   tileType,
 } from "../../game/rules/game-format.js";
+
+function selfKanChoices(kans, hand, melds) {
+  return kans.map(({ kind, tileType: type, meldIndex }) => {
+    const handTiles = hand.filter((id) => tileType(id) === type)
+      .map((id) => ({ type, red: isRedFive(id) }));
+    const added = kind === "kakan";
+    const pon = melds[meldIndex - 1];
+    return {
+      key: `${kind}-${type}`,
+      action: { type: "kan", kind, tileType: type },
+      tiles: added
+        ? [...claimPreviewTiles({ tileTypes: pon?.tiles, red: pon?.red }), ...handTiles.slice(0, 1)]
+        : handTiles,
+    };
+  });
+}
 
 export function ActionCountdown() {
   const [state] = useUiModel("countdown");
@@ -90,6 +107,13 @@ export function PlayerDock() {
   const normal = available && !riichiMode;
   const claims = asArray(legal.claims);
   const grouped = partitionClaimActions(claims);
+  const hand = orderedHand(game?.ownHand, game?.drawnTile);
+  const ownMelds = asArray(game?.melds?.[context?.viewerPlayerId]);
+  const kans = selfKanChoices(asArray(legal.selfKans), hand, ownMelds);
+  const actionTurn = [
+    context?.viewerPlayerId, game?.phase, game?.roundWind, game?.handNumber,
+    game?.honba, game?.moveCount, game?.turnIndex, game?.drawnTile,
+  ];
   const showTenpai = showHints && tenpai?.waits.length > 0;
   const furiten = showTenpai ? tenpai.furiten : game?.furiten;
   const hint = !game
@@ -183,20 +207,23 @@ export function PlayerDock() {
           流局
         </Button>
         <div id="claim-actions" class="claim-actions" hidden={!available}>
-          {normal &&
-            ["chi", "pon"].map(
-              (kind) =>
-                grouped[kind].length > 0 && (
-                  <ClaimGroup
-                    key={kind}
-                    kind={kind}
-                    claims={grouped[kind]}
-                    onAction={onAction}
-                    showHints={showHints}
-                    dora={dora}
-                  />
-                ),
-            )}
+          {normal && ["chi", "pon"].map((kind) => {
+            const options = grouped[kind].map((claim) => ({
+              key: claim.option,
+              action: { type: "claim", option: claim.option },
+              tiles: claimPreviewTiles(claim),
+            }));
+            return options.length > 0 && (
+              <ClaimGroup
+                key={JSON.stringify([actionTurn, kind, options])}
+                kind={kind}
+                options={options}
+                onAction={onAction}
+                showHints={showHints}
+                dora={dora}
+              />
+            );
+          })}
           {normal &&
             grouped.immediate.map((claim) => (
               <Button
@@ -210,23 +237,16 @@ export function PlayerDock() {
                 {CLAIM_LABELS[claim.kind] ?? claim.kind}
               </Button>
             ))}
-          {normal &&
-            asArray(legal.selfKans).map((kan, index) => (
-              <Button
-                key={`kan-${index}`}
-                type="button"
-                class="claim-action claim-kan"
-                onClick={() =>
-                  onAction?.({
-                    type: "kan",
-                    kind: kan.kind,
-                    tileType: kan.tileType,
-                  })
-                }
-              >
-                {CLAIM_LABELS[kan.kind] ?? "杠"}
-              </Button>
-            ))}
+          {normal && kans.length > 0 && (
+            <ClaimGroup
+              key={JSON.stringify([actionTurn, "kan", kans])}
+              kind="kan"
+              options={kans}
+              onAction={onAction}
+              showHints={showHints}
+              dora={dora}
+            />
+          )}
         </div>
         <Button
           id="riichi-button"
@@ -304,7 +324,7 @@ export function PlayerDock() {
               },
               (_, index) => <TileBack key={index} />,
             )
-          : orderedHand(game?.ownHand, game?.drawnTile).map((tileId) => {
+          : hand.map((tileId) => {
               const discardable =
                 canDiscardHandTile({
                   canDiscard: legal.canDiscard,

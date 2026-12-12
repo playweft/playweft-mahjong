@@ -106,6 +106,76 @@ test("a grouped claim opens a keyboard-dismissible picker and submits the select
   dom.stopCountdown();
 });
 
+test("multiple self-kans share one picker and only the selected set is submitted", (t) => {
+  const { document, window } = fixture(t);
+  const actions = [];
+  const dom = new MahjongDomView({ onAction: (action) => actions.push(action) });
+  const ankan = { kind: "ankan", tileType: 5 };
+  const kakan = { kind: "kakan", tileType: 14, meldIndex: 1 };
+  const state = game({
+    moveCount: 10,
+    ownHand: [1, 2, 3, 4, 17, 18, 19, 21, 33, 54],
+    drawnTile: 20,
+    melds: { a: [{ kind: "pon", tiles: [14, 14, 14], red: [true, false, false] }] },
+    legalActions: { canDiscard: true, selfKans: [ankan, kakan] },
+  });
+  const renderDock = (snapshot) => dom.render(snapshot, [], 0, "你");
+  renderDock(state);
+  assert.equal(document.querySelectorAll(".claim-kan").length, 1);
+  const kanButton = () => document.querySelector(".claim-kan");
+  kanButton().click();
+  assert.deepEqual(actions, []);
+  const layer = document.querySelector(".claim-choice-layer");
+  assert.equal(layer.hidden, false);
+  const options = [...layer.querySelectorAll(".claim-choice")];
+  assert.equal(options.length, 2);
+  assert.equal(document.activeElement, options[0]);
+  for (const [index, type] of [[0, "5"], [1, "14"]]) {
+    assert.match(options[index].getAttribute("aria-label"), /^杠：/);
+    assert.doesNotMatch(options[index].textContent, /暗杠|加杠/);
+    const tiles = [...options[index].querySelectorAll(".tile-claim-choice")];
+    assert.deepEqual(tiles.map((tile) => tile.dataset.type), Array(4).fill(type));
+    assert.equal(tiles.filter((tile) => tile.classList.contains("is-red-five")).length, 1);
+  }
+  layer.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(layer.hidden, true);
+  assert.equal(document.activeElement, kanButton());
+  kanButton().click();
+  layer.click();
+  assert.equal(layer.hidden, true);
+  assert.deepEqual(actions, []);
+
+  kanButton().click();
+  renderDock({ ...state, drawnTile: 8, legalActions: {
+    ...state.legalActions, selfKans: [{ kind: "ankan", tileType: 1 }, kakan],
+  } });
+  assert.equal(kanButton().getAttribute("aria-expanded"), "false");
+  kanButton().click();
+  const choice = document.querySelectorAll(".claim-choice")[1];
+  choice.click();
+  choice.click();
+  assert.equal(kanButton().getAttribute("aria-expanded"), "false");
+  assert.deepEqual(actions, [{ type: "kan", kind: "kakan", tileType: 14 }]);
+  dom.stopCountdown();
+});
+
+test("single self-kan and open kan submit through their respective action paths", (t) => {
+  const { document } = fixture(t);
+  const actions = [];
+  const dom = new MahjongDomView({ onAction: (action) => actions.push(action) });
+  dom.render(game({
+    ownHand: [1, 2, 3],
+    drawnTile: 4,
+    legalActions: { selfKans: [{ kind: "ankan", tileType: 1 }] },
+  }), [], 0, "你");
+  document.querySelector(".claim-kan").click();
+  assert.equal(document.querySelector(".claim-choice-layer"), null);
+  dom.render(game({ phase: "claiming", legalActions: { claims: [{ kind: "kan", option: 2 }] } }), [], 0, "你");
+  document.querySelector(".claim-kan").click();
+  assert.deepEqual(actions, [{ type: "kan", kind: "ankan", tileType: 1 }, { type: "claim", option: 2 }]);
+  dom.stopCountdown();
+});
+
 test("spectator and in-flight snapshots cannot offer player actions", (t) => {
   const { document } = fixture(t);
   const dom = new MahjongDomView({ onAction: assert.fail });
