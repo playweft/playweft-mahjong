@@ -46,12 +46,12 @@ export function Lobby() {
       onKeyDown={onKeyDown}
       aria-label={t("lobby.label")}
     >
-      <div class="setup-scene" inert={Boolean(careerOpening)}>
+      <div
+        class={`setup-scene${fading ? " is-menu-fading" : ""}`}
+        inert={transitioning || Boolean(careerOpening)}
+      >
         <div id="setup-menu" class="setup-menu">
-          <div
-            class={`setup-menu-paper${fading ? " is-menu-fading" : ""}`}
-            inert={transitioning}
-          >
+          <div class="setup-menu-paper">
             <div
               class="setup-lobby-page"
               data-lobby-page="home"
@@ -176,19 +176,6 @@ export function Lobby() {
                 onStart={onStartIntermission}
               />
             )}
-            <div class="setup-menu-divider" aria-hidden="true">
-              <span></span>
-            </div>
-            <div class="setup-secondary-actions">
-              <Button
-                class="setup-secondary-entry setup-paipu-entry"
-                type="button"
-                aria-label={t("lobby.replays")}
-              >
-                <Icon name="book-open" />
-                <span>{t("lobby.replays")}</span>
-              </Button>
-            </div>
             <details class="rule-options" hidden={page !== "training"}>
               <FocusSurface as="summary">
                 {t("lobby.advanced")}
@@ -264,6 +251,28 @@ export function Lobby() {
             aria-hidden="true"
           />
         </h1>
+        <div class="setup-secondary-actions" hidden={room || (page !== "home" && page !== "training")}>
+          <Button
+            class="setup-secondary-entry setup-paipu-entry"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="paipu-panel"
+            onClick={() => state.onOpenDialog?.("paipu-panel")}
+          >
+            <Icon name="book-open" />
+            <span>{t("lobby.replays")}</span>
+          </Button>
+          <Button
+            class="setup-secondary-entry setup-customize-entry"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="customize-dialog"
+            onClick={() => state.onOpenDialog?.("customize-dialog")}
+          >
+            <Icon name="gem" />
+            <span>{t("lobby.customize")}</span>
+          </Button>
+        </div>
       </div>
       {careerOpening && careerOpening !== "starting" && (
         <CareerOpening phase={careerOpening} onContinue={state.onContinueCareerOpening} />

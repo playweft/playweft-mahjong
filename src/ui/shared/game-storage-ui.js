@@ -13,30 +13,18 @@ export async function initializeGameStorage(
     migrationKey: `playweft:${gameId}:storage-migrated:v1`,
   });
   let overlay;
-  let previousFocus;
-  let blockedElements = [];
   function close() {
     if (!overlay) return;
     render(null, overlay);
     overlay.remove();
     overlay = undefined;
-    for (const node of blockedElements) node.inert = false;
-    blockedElements = [];
-    if (previousFocus?.isConnected) previousFocus.focus();
   }
   function show(error, retry, saving) {
     if (!overlay) {
-      previousFocus = document.activeElement;
-      blockedElements = [...document.body.children].filter(
-        (node) => !node.inert && node.tagName !== "SCRIPT",
-      );
-      for (const node of blockedElements) node.inert = true;
       overlay = document.createElement("div");
-      overlay.className = "game-storage-overlay";
       document.body.append(overlay);
     }
     render(h(StorageFailure, { error, retry, saving }), overlay);
-    overlay.querySelector("button").focus();
   }
   while (true) {
     try {

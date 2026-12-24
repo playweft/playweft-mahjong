@@ -17,7 +17,7 @@ function fixture(t, initialSave = null) {
   const controller = createMahjongSetupScreenController({
     elements: { setup, loading },
     window: { setTimeout(callback) { fallback = callback; return 1; }, clearTimeout() {} },
-    closePaipuPanel() {}, transientNotice: { show() {} }, getSoloSave: () => save,
+    transientNotice: { show() {} }, getSoloSave: () => save,
   });
   return { controller, window, setup, loading, buttons, menu, fallback: () => fallback(),
     clearSave: () => { save = null; } };

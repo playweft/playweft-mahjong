@@ -1,4 +1,4 @@
-.setup-panel[data-lobby-view="intermission"] :is(.setup-secondary-actions, .setup-menu-divider, .setup-title) {
+.setup-panel[data-lobby-view="intermission"] .setup-title {
   display: none;
 }
 

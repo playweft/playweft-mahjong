@@ -33,7 +33,6 @@ export async function createMahjongApplication({
     loadingMessage: document.querySelector("#loading-message"),
   };
   const settingsButton = document.querySelector("#settings-button");
-  const paipuButton = document.querySelector(".setup-paipu-entry");
   deferMahjongDecorativeAssets({ document, window, urls: {
     "--mahjong-default-portrait-image": defaultPortraitsUrl,
     "--mahjong-default-table-background-image": defaultTableBackgroundUrl,
@@ -115,7 +114,6 @@ export async function createMahjongApplication({
   );
   const setup = createMahjongSetupScreenController({
     window, elements, transientNotice,
-    closePaipuPanel() {},
     getSoloSave: readMahjongSoloSave,
   });
 
@@ -172,6 +170,11 @@ export async function createMahjongApplication({
     },
   });
   let warmed = false;
+  ui.lobby.commit({
+    onOpenDialog: (id) => warmed
+      ? runtime.openLobbyDialog(id)
+      : enter((readyRuntime) => readyRuntime.openLobbyDialog(id)),
+  });
   void preloader.ready.then(() => { warmed = true; }, (error) => {
     if (destroyed) return;
     console.error("Mahjong runtime warm-up failed", error);
@@ -199,12 +202,12 @@ export async function createMahjongApplication({
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     const type = button.dataset.matchType;
-    if (!type && button !== settingsButton && button !== paipuButton) return;
+    if (!type && button !== settingsButton) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     void enter((readyRuntime) => type
       ? readyRuntime.initialize(type)
-      : button === settingsButton ? readyRuntime.openSettings() : readyRuntime.openPaipuPanel());
+      : readyRuntime.openSettings());
   }
   // Capture prevents the runtime's listeners from also handling an early click
   // while renderer initialization is still pending.
@@ -221,6 +224,7 @@ export async function createMahjongApplication({
     document.removeEventListener("click", onEarlyClick, true);
     window.removeEventListener("pagehide", onPageHide);
     preloader.destroy();
+    ui.lobby.commit({ dialog: null, onOpenDialog: undefined });
     lobbyMenu.destroy();
     aiResourceController.destroy();
     if (!runtime) {

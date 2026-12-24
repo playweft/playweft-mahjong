@@ -4,7 +4,6 @@ export function initialUiState() {
       visible: false,
       open: false,
       tab: "operation",
-      copyright: "",
       soloActive: false,
       roomActive: false,
       roomIsOwner: false,
@@ -21,6 +20,14 @@ export function initialUiState() {
         avatar: "auto",
         offline: "network-first"
       }
+    },
+    customize: {
+      choosing: false,
+      packs: [],
+      remote: [],
+      cards: [],
+      music: [],
+      copyright: ""
     },
     aiResources: {
       complete: false,
@@ -74,6 +81,7 @@ export function initialUiState() {
       matchTypeBusy: false,
       savedMatchType: null,
       page: "home",
+      dialog: null,
       fading: false,
       transitioning: false,
       pending: false,
@@ -150,8 +158,6 @@ export function initialUiState() {
       actionInFlight: false
     },
     replayPanel: {
-      visible: false,
-      open: false,
       loading: false,
       summaries: [],
       error: "",

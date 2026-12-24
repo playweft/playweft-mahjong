@@ -1,17 +1,12 @@
 import { Button } from "../shared/FocusSurface.jsx";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useModalDialog } from "../shared/use-modal-dialog.js";
 import { useTranslation } from "../../i18n/preact.jsx";
 
 export function CareerResourceDownload({ progress, onCancel }) {
   const { t } = useTranslation();
-  const dialog = useRef(null);
+  const dialog = useModalDialog();
   const fraction = progress.total > 0 ? Math.min(1, Math.max(0, progress.loaded / progress.total)) : 0;
   const percent = Math.floor(fraction * 100);
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element.showModal();
-    return () => element.close();
-  }, []);
 
   return (
     <dialog

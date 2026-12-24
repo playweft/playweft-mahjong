@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Window } from "happy-dom";
 import { mountUi } from "./helpers/ui.jsx";
+import { uiStateFor } from "../src/ui/shared/state.jsx";
+import { createMahjongPaipuPanel } from "../src/ui/replay/paipu-panel.js";
 import { MahjongDomView } from "../src/ui/table/dom-view.js";
 import { createMahjongSettingsDialog } from "../src/ui/settings/settings-dialog.js";
 import { loadGameStorageCache } from "../src/storage/game-storage-cache.js";
@@ -194,6 +196,77 @@ test("spectator and in-flight snapshots cannot offer player actions", (t) => {
     assert.equal(document.querySelector("#riichi-button").hidden, true);
   }
   dom.stopCountdown();
+});
+
+test("customization opens the theme picker as a second page and returns to the active theme", (t) => {
+  const { document, window } = fixture(t);
+  const { lobby, customize } = uiStateFor(document);
+  const settings = document.querySelector("#settings-dialog");
+  assert.deepEqual([...settings.querySelectorAll("[data-settings-tab]")]
+    .map((button) => button.dataset.settingsTab), ["operation", "offline", "sound", "help"]);
+  assert.equal(settings.querySelector("#avatar-source-preference-setting"), null);
+
+  const packs = [
+    { id: "first", name: "暮色", active: true, itemCount: 0 },
+    { id: "second", name: "月夜", active: false, itemCount: 0 },
+  ];
+  customize.commit({
+    packs,
+    onPackAction(action, id) {
+      assert.equal(action, "activate");
+      customize.commit({ packs: packs.map((pack) => ({ ...pack, active: pack.id === id })), choosing: false });
+    },
+  });
+  lobby.commit({ onOpenDialog: (dialog) => lobby.commit({ dialog }) });
+  document.querySelector(".setup-customize-entry").click();
+  const dialog = document.querySelector("#customize-dialog");
+  const current = () => dialog.querySelector(".current-theme .settings-theme-title").textContent;
+  assert.ok(dialog.open);
+  assert.equal(current(), "暮色");
+  assert.equal(dialog.querySelector("#settings-theme-list"), null);
+  dialog.querySelector(".change-theme").click();
+  assert.ok(dialog.querySelector("#settings-theme-upload"));
+  assert.equal(dialog.querySelector("#avatar-source-preference-setting"), null);
+  dialog.dispatchEvent(new window.Event("cancel", { cancelable: true }));
+  assert.ok(dialog.open);
+  assert.equal(current(), "暮色");
+  dialog.querySelector(".change-theme").click();
+  dialog.querySelector('button[data-pack-id="second"]').click();
+  assert.equal(current(), "月夜");
+  assert.ok(dialog.querySelector("#avatar-source-preference-setting"));
+  dialog.querySelector(".settings-dialog-close").click();
+  assert.equal(dialog.open, false);
+  assert.equal(settings.hidden, true);
+});
+
+test("a late replay list cannot replace the next dialog's records", async (t) => {
+  const { document } = fixture(t);
+  const { lobby } = uiStateFor(document);
+  const pending = [];
+  const panel = createMahjongPaipuPanel({
+    document,
+    listMahjongPaipuSummaries: () => new Promise((resolve) => pending.push(resolve)),
+  });
+  let loading;
+  lobby.commit({ onOpenDialog(dialog) {
+    lobby.commit({ dialog });
+    loading = panel.renderList();
+  } });
+  const entry = document.querySelector(".setup-paipu-entry");
+  const dialog = document.querySelector("#paipu-panel");
+  entry.click();
+  assert.ok(dialog.open);
+  const firstLoad = loading;
+  dialog.querySelector(".settings-dialog-close").click();
+  assert.equal(panel.isOpen(), false);
+  entry.click();
+  pending[1]([{ id: "new", contentScore: 87.2 }]);
+  await loading;
+  pending[0]([]);
+  await firstLoad;
+  assert.match(dialog.textContent, /87\.2/);
+  assert.equal(dialog.querySelectorAll(".paipu-entry").length, 1);
+  assert.equal(dialog.querySelector("#paipu-empty").hidden, true);
 });
 
 test("settings tabs, persisted toggles, sliders and focus are driven by the component", async (t) => {

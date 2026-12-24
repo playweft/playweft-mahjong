@@ -1,5 +1,6 @@
 import { useUiModel } from "../shared/state.jsx";
 import { Button } from "../shared/FocusSurface.jsx";
+import { LobbyDialog } from "../lobby/LobbyDialog.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { useTranslation } from "../../i18n/preact.jsx";
 
@@ -20,11 +21,9 @@ function summaryPlayers(summary) {
     : [];
 }
 export function ReplayPanel() {
-  const [state] = useUiModel("replayPanel");
-  const { t } = useTranslation();
+  const [state, panel] = useUiModel("replayPanel");
+  const { t, i18n } = useTranslation();
   const {
-    visible,
-    open,
     loading,
     summaries,
     error,
@@ -33,109 +32,93 @@ export function ReplayPanel() {
     onPin,
   } = state;
   return (
-    <section
+    <LobbyDialog
       id="paipu-panel"
-      class={`paipu-panel${open ? " is-open" : ""}`}
-      aria-label="牌谱"
-      hidden={!visible}
+      title={t("lobby.replays")}
+      onAfterClose={() => panel.patch({ summaries: [], loading: false, error: "" })}
     >
-      <div class="paipu-card" tabIndex={-1}>
-        <header class="paipu-header">
-          <Button
-            id="paipu-close-button"
-            class="paipu-close"
-            type="button"
-            aria-label="关闭牌谱"
-          >
-            <Icon name="x" />
-          </Button>
-          <div>
-            <h2>牌谱</h2>
-          </div>
-        </header>
-        <div
-          id="paipu-empty"
-          class="paipu-empty"
-          hidden={loading || (!error && summaries.length > 0)}
-        >
-          {error || "还没有完成的对局"}
-        </div>
-        <ul id="paipu-list" class="paipu-list" aria-label="牌谱列表">
-          {summaries.map((summary) => {
-            const date = new Date(Number(summary.endedAtMs));
-            const validDate = Number.isFinite(date.getTime());
-            return (
-              <li key={summary.id} class="paipu-entry">
-                <div class="paipu-entry-info">
-                  <div class="paipu-entry-players">
-                    {summaryPlayers(summary).map((player) => {
-                      const Tag = player.isLocal ? "strong" : "span";
-                      const name =
-                        player.name ||
-                        (player.isLocal ? "你" : `玩家${player.seat}`);
-                      return (
-                        <div
-                          key={player.seat}
-                          class={`paipu-entry-player${player.isLocal ? " is-local" : ""}`}
-                        >
-                          <Tag class="paipu-entry-player-name" title={name}>
-                            {name}
-                          </Tag>
-                          <Tag class="paipu-entry-player-score">
-                            {player.score}
-                          </Tag>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div class="paipu-entry-meta">
-                    <span class="paipu-entry-match-type">
-                      {summary.matchType === "hanchan" ? "南风场" : "东风场"}
-                    </span>
-                    {Number.isFinite(summary.contentScore) && <span>
-                      {t("career.contentScore")} {summary.contentScore.toFixed(1)}
-                    </span>}
-                    <time
-                      dateTime={validDate ? date.toISOString() : undefined}
-                    >
-                      {validDate
-                        ? date.toLocaleString("zh-CN", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })
-                        : "未知时间"}
-                    </time>
-                  </div>
-                </div>
-                <div class="paipu-entry-actions">
-                  <Button
-                    type="button"
-                    class="paipu-entry-action"
-                    aria-label="回放"
-                    title="回放"
-                    onClick={() => onReplay?.(summary.id)}
-                  >
-                    <Icon name="play" />
-                  </Button>
-                  <Button
-                    type="button"
-                    class="paipu-entry-action"
-                    aria-label={summary.pinned ? "取消收藏" : "收藏"}
-                    title={summary.pinned ? "取消收藏" : "收藏"}
-                    aria-pressed={String(summary.pinned)}
-                    disabled={busyId === summary.id}
-                    onClick={() => onPin?.(summary)}
-                  >
-                    <Icon
-                      name={summary.pinned ? "bookmark-check" : "bookmark"}
-                    />
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+      <div
+        id="paipu-empty"
+        class="paipu-empty"
+        hidden={loading || (!error && summaries.length > 0)}
+      >
+        {t(error || "replay.empty")}
       </div>
-    </section>
+      <ul id="paipu-list" class="paipu-list" aria-label={t("lobby.replays")} hidden={!summaries.length || Boolean(error)}>
+        {summaries.map((summary) => {
+          const date = new Date(Number(summary.endedAtMs));
+          const validDate = Number.isFinite(date.getTime());
+          return (
+            <li key={summary.id} class="paipu-entry">
+              <div class="paipu-entry-info">
+                <div class="paipu-entry-players">
+                  {summaryPlayers(summary).map((player) => {
+                    const Tag = player.isLocal ? "strong" : "span";
+                    const name =
+                      player.name ||
+                      (player.isLocal ? t("common.you") : t("common.player", { seat: player.seat }));
+                    return (
+                      <div
+                        key={player.seat}
+                        class={`paipu-entry-player${player.isLocal ? " is-local" : ""}`}
+                      >
+                        <Tag class="paipu-entry-player-name" title={name}>
+                          {name}
+                        </Tag>
+                        <Tag class="paipu-entry-player-score">
+                          {player.score}
+                        </Tag>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div class="paipu-entry-meta">
+                  <span class="paipu-entry-match-type">
+                    {t(summary.matchType === "hanchan" ? "lobby.south" : "lobby.east")}
+                  </span>
+                  {Number.isFinite(summary.contentScore) && <span>
+                    {t("career.contentScore")} {summary.contentScore.toFixed(1)}
+                  </span>}
+                  <time
+                    dateTime={validDate ? date.toISOString() : undefined}
+                  >
+                    {validDate
+                      ? date.toLocaleString(i18n.resolvedLanguage, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })
+                      : t("replay.unknownTime")}
+                  </time>
+                </div>
+              </div>
+              <div class="paipu-entry-actions">
+                <Button
+                  type="button"
+                  class="paipu-entry-action"
+                  aria-label={t("replay.play")}
+                  title={t("replay.play")}
+                  onClick={() => onReplay?.(summary.id)}
+                >
+                  <Icon name="play" />
+                </Button>
+                <Button
+                  type="button"
+                  class="paipu-entry-action"
+                  aria-label={t(summary.pinned ? "replay.unpin" : "replay.pin")}
+                  title={t(summary.pinned ? "replay.unpin" : "replay.pin")}
+                  aria-pressed={String(summary.pinned)}
+                  disabled={busyId === summary.id}
+                  onClick={() => onPin?.(summary)}
+                >
+                  <Icon
+                    name={summary.pinned ? "bookmark-check" : "bookmark"}
+                  />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </LobbyDialog>
   );
 }

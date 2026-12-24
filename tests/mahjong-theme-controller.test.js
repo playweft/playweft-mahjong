@@ -15,15 +15,6 @@ test("Mahjong theme initialization does not overwrite room player identities", a
   const controller = createMahjongThemeController({
     document: { createElement() {} },
     window: eventTarget,
-    themeElements: {
-      upload: eventTarget,
-      uploadZone: eventTarget,
-      list: eventTarget,
-    },
-    appearanceElements: {
-      feedback: { textContent: "" },
-      controls: eventTarget,
-    },
     isRoomActive: () => true,
     setPlayerIdentityState: () => {
       identityUpdates += 1;
@@ -42,15 +33,6 @@ test("Mahjong score-sheet presentations follow player IDs after canonical seat r
   const controller = createMahjongThemeController({
     document: { createElement() {} },
     window: eventTarget,
-    themeElements: {
-      upload: eventTarget,
-      uploadZone: eventTarget,
-      list: eventTarget,
-    },
-    appearanceElements: {
-      feedback: { textContent: "" },
-      controls: eventTarget,
-    },
     isRoomActive: () => false,
   });
 
@@ -74,8 +56,6 @@ test("Mahjong score-sheet binding accepts the runtime canonical player ID array"
   const controller = createMahjongThemeController({
     document: { createElement() {} },
     window: eventTarget,
-    themeElements: { upload: eventTarget, uploadZone: eventTarget, list: eventTarget },
-    appearanceElements: { feedback: { textContent: "" }, controls: eventTarget },
     isRoomActive: () => false,
   });
 
@@ -99,8 +79,6 @@ test("Mahjong fallback portraits are unique and follow the fixed visual slots", 
   const controller = createMahjongThemeController({
     document: { createElement() {} },
     window: eventTarget,
-    themeElements: { upload: eventTarget, uploadZone: eventTarget, list: eventTarget },
-    appearanceElements: { feedback: { textContent: "" }, controls: eventTarget },
     isRoomActive: () => false,
   });
 

@@ -90,7 +90,6 @@ test("mahjong UI bindings detach their listeners during app teardown", () => {
   const unused = eventTarget();
   let lifecycleBindings = 0;
   const dispose = bindMahjongUi({
-    paipuElements: { entry: unused, close: unused, panel: unused },
     replayElements: {
       previousHand: unused,
       nextHand: unused,
@@ -135,8 +134,6 @@ test("mahjong UI bindings detach their listeners during app teardown", () => {
     getReplayState: () => null,
     getRoomController: () => null,
     getReplayController: () => null,
-    openPaipuPanel() {},
-    closePaipuPanel() {},
     initializeSoloMatch() {},
     pageLifecycle: { bind: () => lifecycleBindings++ },
   });

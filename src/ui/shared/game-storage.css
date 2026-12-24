@@ -1,17 +1,11 @@
-.game-storage-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483647;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  pointer-events: auto;
+.game-storage-error::backdrop {
+  background: transparent;
 }
 
 .game-storage-error,
 .game-message-card {
   box-sizing: border-box;
-  width: min(100%, 380px);
+  width: min(calc(100% - 48px), 380px);
   max-height: calc(100svh - 48px);
   overflow: auto;
   padding: 24px;

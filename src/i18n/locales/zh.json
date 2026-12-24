@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "关闭",
     "cancel": "取消",
     "delete": "删除",
     "download": "下载",
@@ -22,8 +23,6 @@
     "tabs": {
       "operation": "操作",
       "general": "通用",
-      "theme": "主题",
-      "appearance": "装扮",
       "sound": "声音",
       "help": "帮助"
     },
@@ -45,6 +44,11 @@
       "muted": "静音"
     },
     "theme": {
+      "current": "当前主题",
+      "default": "默认主题",
+      "change": "更换",
+      "choose": "更换主题",
+      "confirmDelete": "删除这个麻将主题包？此操作无法恢复。",
       "import": "导入主题包",
       "list": "主题包列表",
       "builtin": "内置主题包",
@@ -132,6 +136,7 @@
     "leagueRules": "联赛：每期 {{matches}} 场。C3 升级线 +{{promotion}} pt，降级线 −{{relegation}} pt；每升一级，两条分线均提高 {{tierStep}} pt。累计成绩达到对应分线升降级，其余保级。E1 不降级，A1 不升级。",
     "evaluationNote": "决策参考用于练习评估，不对应现实职业等级。",
     "replays": "牌谱",
+    "customize": "装扮",
     "advanced": "高级规则",
     "rules": {
       "multipleRon": "一炮多响",
@@ -146,6 +151,12 @@
     "finalsRules": "决赛：A1 每期达到 +{{points}} pt，进入 {{matches}} 场雀王决赛。四人从零累计成绩，第一名获得雀王。"
   },
   "replay": {
+    "empty": "还没有完成的对局",
+    "readError": "牌谱暂时无法读取",
+    "unknownTime": "未知时间",
+    "play": "回放",
+    "pin": "收藏",
+    "unpin": "取消收藏",
     "aiAnalysis": "AI 分析",
     "analysisFailed": "AI 分析失败，请重试。"
   },

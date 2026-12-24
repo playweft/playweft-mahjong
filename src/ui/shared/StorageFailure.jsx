@@ -1,12 +1,16 @@
 import { Button } from "./FocusSurface.jsx";
 import { useRef, useState } from "preact/hooks";
+import { useModalDialog } from "./use-modal-dialog.js";
 
 export function StorageFailure({ error, retry, saving }) {
   const [busy, setBusy] = useState(false);
+  const dialog = useModalDialog();
   const button = useRef(null);
   return (
-    <div
+    <dialog
+      ref={dialog}
       class="game-storage-error"
+      onCancel={(event) => event.preventDefault()}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="game-storage-title"
@@ -39,6 +43,6 @@ export function StorageFailure({ error, retry, saving }) {
       >
         {saving ? "重试保存" : "重试读取"}
       </Button>
-    </div>
+    </dialog>
   );
 }

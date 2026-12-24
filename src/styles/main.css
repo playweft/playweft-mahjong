@@ -32,26 +32,3 @@ textarea,
 .settings-dialog-card {
   width: 900px;
 }
-
-.paipu-card {
-  width: min(900px, 100%);
-}
-
-.paipu-entry {
-  align-items: center;
-}
-
-.paipu-entry-player {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.paipu-entry-player-name {
-  width: auto;
-  min-width: 0;
-}
-
-.paipu-entry-player-score {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}

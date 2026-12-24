@@ -1,16 +1,14 @@
 import { Button, FocusSurface } from "../../shared/FocusSurface.jsx";
-import { render } from "preact";
 import { Icon } from "../../shared/Icon.jsx";
-import { I18nProvider, useTranslation } from "../../../i18n/preact.jsx";
+import { useTranslation } from "../../../i18n/preact.jsx";
 
-function PackAction({ label, action, id = "", url, icon }) {
+function PackAction({ label, action, onClick, icon }) {
   return (
     <Button
       type="button"
       class="settings-theme-icon-button"
       data-pack-action={action}
-      data-pack-id={id}
-      data-pack-url={url}
+      onClick={onClick}
       aria-label={label}
       title={label}
     >
@@ -18,7 +16,7 @@ function PackAction({ label, action, id = "", url, icon }) {
     </Button>
   );
 }
-function ThemePacks({ packs, remote }) {
+export function ThemePacks({ packs, remote, onPackAction }) {
   const { t } = useTranslation();
   return (
     <>
@@ -34,13 +32,14 @@ function ThemePacks({ packs, remote }) {
             data-pack-action="activate"
             data-pack-id={pack.id}
             disabled={pack.active}
+            onClick={() => onPackAction("activate", pack.id)}
           >
             <span class="settings-theme-row-details">
-              <span class="settings-theme-title">{pack.name}</span>
+              <span class="settings-theme-title">{pack.isDefault ? t("settings.theme.default") : pack.name}</span>
               <small>
                 {pack.isDefault
                   ? t("settings.theme.builtin")
-                  : t("settings.theme.items", { count: pack.assetNames.length })}
+                  : t("settings.theme.items", { count: pack.itemCount })}
               </small>
             </span>
           </Button>
@@ -58,7 +57,7 @@ function ThemePacks({ packs, remote }) {
               <PackAction
                 label={t("common.delete")}
                 action="delete"
-                id={pack.id}
+                onClick={() => onPackAction("delete", pack.id)}
                 icon="trash-2"
               />
             )}
@@ -75,7 +74,7 @@ function ThemePacks({ packs, remote }) {
             <PackAction
               label={t("common.download")}
               action="download"
-              url={pack.url}
+              onClick={() => onPackAction("download", pack.url)}
               icon="download"
             />
           </span>
@@ -84,7 +83,7 @@ function ThemePacks({ packs, remote }) {
     </>
   );
 }
-function AppearanceList({ rows }) {
+export function AppearanceList({ rows, onChange }) {
   const { t } = useTranslation();
   return (
     <ul class="settings-list-card settings-appearance-list">
@@ -99,6 +98,7 @@ function AppearanceList({ rows }) {
                 data-appearance-key={row.key}
                 disabled={row.disabled}
                 value={row.selected}
+                onChange={(event) => onChange(row.key, event.currentTarget.value)}
               >
                 {row.emptyLabel && <option value="">{t(row.emptyLabel)}</option>}
                 {row.options.map((option) => (
@@ -115,30 +115,12 @@ function AppearanceList({ rows }) {
     </ul>
   );
 }
-export function renderThemePacks(element, packs, remote) {
-  if (element?.nodeType === 1)
-    render(<I18nProvider><ThemePacks packs={packs} remote={remote} /></I18nProvider>, element);
-}
-function AppearanceCards({ cards }) {
+export function AppearanceCards({ cards, onChange }) {
   const { t } = useTranslation();
   return cards.map((card) => (
     <section key={card.title} class="settings-appearance-card">
       <h2 class="settings-appearance-card-title">{t(card.title)}</h2>
-      <AppearanceList rows={card.rows} />
+      <AppearanceList rows={card.rows} onChange={onChange} />
     </section>
   ));
-}
-export function renderAppearanceCards(element, cards) {
-  if (element?.nodeType === 1)
-    render(
-      <I18nProvider><AppearanceCards cards={cards} /></I18nProvider>,
-      element,
-    );
-}
-export function renderSoundOptions(element, rows) {
-  if (element?.nodeType === 1) render(<I18nProvider><AppearanceList rows={rows} /></I18nProvider>, element);
-}
-export function unmountThemeControls(...elements) {
-  for (const element of elements)
-    if (element?.nodeType === 1) render(null, element);
 }

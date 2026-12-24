@@ -6,15 +6,14 @@ export function createMahjongSetupScreenController({
   window,
   elements,
   ui = uiStateFor(elements.setup.ownerDocument),
-  closePaipuPanel,
   transientNotice,
   getSoloSave,
   exitDuration = DEFAULT_EXIT_DURATION_MS,
 }) {
 
   function show({ room = false } = {}) {
-    closePaipuPanel({ animate: false, restoreFocus: false });
     ui.lobby.commit({
+      dialog: null,
       inert: false, room, leaving: false, preparedForResultExit: false,
       savedMatchType: room ? null : getSoloSave()?.matchType,
       matchTypeBusy: false, visible: true,

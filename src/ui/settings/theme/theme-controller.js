@@ -1,3 +1,4 @@
+import { t } from "../../../i18n/index.js";
 import { uiStateFor } from "../../shared/state.jsx";
 import {
   activateMahjongAssetPack,
@@ -26,12 +27,6 @@ import {
   resolveMahjongOnlineCharacterVoice,
   resolveMahjongOnlinePortrait,
 } from "../../../storage/asset-packs.js";
-import {
-  renderThemePacks as renderPackOptions,
-  renderAppearanceCards,
-  renderSoundOptions,
-  unmountThemeControls,
-} from "./ThemeControls.jsx";
 import { getOrCreateMahjongDefaultCharacter } from "./default-character.js";
 import {
   getMahjongBuiltinCharacterForKey,
@@ -44,7 +39,7 @@ import { mahjongPlayerPortraitSlots } from "../../../game/rules/seat-order.js";
 const DEFAULT_VISUAL_PACK_ID = "__default__";
 
 /**
- * Owns asset-pack persistence, settings UI, and applying visual assets to the
+ * Owns asset-pack persistence, customization UI, and applying visual assets to the
  * renderers. It deliberately does not own a Mahjong game or its projection.
  */
 export function createMahjongThemeController({
@@ -52,16 +47,6 @@ export function createMahjongThemeController({
   window: browserWindow = window,
   isStandalone,
   confirm,
-  themeElements,
-  appearanceElements,
-  soundElements = {
-    controls: {
-      addEventListener() {},
-      removeEventListener() {},
-      replaceChildren() {},
-    },
-  },
-  copyrightElement,
   waitForRenderers,
   setRendererAppearance,
   setPlayerIdentityState,
@@ -70,6 +55,7 @@ export function createMahjongThemeController({
   onAssetsChanged,
   isRoomActive,
 } = {}) {
+  const view = uiStateFor(document).customize;
   let visualPacks = [];
   let platformAvatarSource = "";
   let roomPlayerIdentity = "anonymous";
@@ -85,47 +71,16 @@ export function createMahjongThemeController({
     if (!archive) return;
     try {
       visualPacks = await createMahjongAssetPack(archive);
-      renderThemePacks();
+      syncThemePacks({ selected: true });
     } catch (error) {
       console.error("Mahjong theme import failed", error);
     }
   };
 
-  const onUploadChange = () => {
-    const archive = themeElements.upload.files?.[0];
-    themeElements.upload.value = "";
-    void importThemeArchive(archive);
-  };
-
-  const onUploadDragOver = (event) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
-    themeElements.uploadZone?.classList.add("is-drag-over");
-  };
-
-  const onUploadDragLeave = (event) => {
-    if (!themeElements.uploadZone?.contains(event.relatedTarget)) {
-      themeElements.uploadZone?.classList.remove("is-drag-over");
-    }
-  };
-
-  const onUploadDrop = (event) => {
-    event.preventDefault();
-    themeElements.uploadZone?.classList.remove("is-drag-over");
-    void importThemeArchive(event.dataTransfer.files?.[0]);
-  };
-
-  const onThemeListClick = async (event) => {
-    const button = event.target.closest("button");
-    const item = event.target.closest("li[data-pack-id]");
-    const id = button?.dataset.packId || item?.dataset.packId;
-    const action = button?.dataset.packAction || (item ? "activate" : "");
-    const packUrl = button?.dataset.packUrl;
-    if (!action) return;
+  const onPackAction = async (action, target) => {
     if (action === "download") {
-      if (!packUrl) return;
       const configuredPack = getMahjongConfiguredAssetPacks().find(
-        (pack) => pack.url === packUrl,
+        (pack) => pack.url === target,
       );
       if (!configuredPack) return;
       try {
@@ -140,15 +95,16 @@ export function createMahjongThemeController({
         visualPacks = await createMahjongAssetPack(archive, {
           sourceUrl: configuredPack.url,
         });
-        renderThemePacks();
+        syncThemePacks({ selected: true });
       } catch (error) {
         console.error("Mahjong theme download failed", error);
       }
       return;
     }
+    const id = target;
     if (!id) return;
     if (action === "delete") {
-      const message = "删除这个麻将主题包？此操作无法恢复。";
+      const message = t("settings.theme.confirmDelete");
       const confirmed = isStandalone
         ? browserWindow.confirm(message)
         : await confirm?.(message);
@@ -161,32 +117,22 @@ export function createMahjongThemeController({
           : id === DEFAULT_VISUAL_PACK_ID
             ? await deactivateMahjongAssetPacks()
             : await activateMahjongAssetPack(id);
-      renderThemePacks();
+      syncThemePacks({ selected: action === "activate" });
     } catch (error) {
       console.error("Mahjong theme action failed", error);
     }
   };
 
-  const onThemeListKeydown = (event) => {
-    if (event.target.closest("button")) return;
-    const item = event.target.closest("li[data-pack-id]");
-    if (!item || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    void onThemeListClick({ target: item });
-  };
-
-  const onAppearanceChange = async (event) => {
-    const select = event.target.closest("select[data-appearance-key]");
+  const onAppearanceChange = async (key, value) => {
     const activePack = getActiveVisualPack();
-    if (!select || !activePack) return;
+    if (!activePack) return;
     const appearance = structuredClone(activePack.appearance);
-    const key = select.dataset.appearanceKey;
     if (key === "portrait:self") {
-      appearance.portraits.self = select.value;
+      appearance.portraits.self = value;
     } else if (key === "voice") {
-      appearance.voice = select.value === "on";
+      appearance.voice = value === "on";
     } else {
-      appearance[key] = select.value;
+      appearance[key] = value;
     }
     try {
       if (activePack.isDefault) {
@@ -197,7 +143,7 @@ export function createMahjongThemeController({
           appearance,
         );
       }
-      renderThemePacks();
+      syncThemePacks();
     } catch (error) {
       console.error("Mahjong appearance configuration failed", error);
     }
@@ -213,14 +159,7 @@ export function createMahjongThemeController({
     })();
   };
 
-  themeElements.upload.addEventListener("change", onUploadChange);
-  themeElements.uploadZone?.addEventListener("dragover", onUploadDragOver);
-  themeElements.uploadZone?.addEventListener("dragleave", onUploadDragLeave);
-  themeElements.uploadZone?.addEventListener("drop", onUploadDrop);
-  themeElements.list.addEventListener("click", onThemeListClick);
-  themeElements.list.addEventListener("keydown", onThemeListKeydown);
-  appearanceElements.controls.addEventListener("change", onAppearanceChange);
-  soundElements.controls.addEventListener("change", onAppearanceChange);
+  view.commit({ onImport: importThemeArchive, onPackAction, onAppearanceChange });
   browserWindow.addEventListener(
     "mahjong:asset-pack-changed",
     onAssetPackChanged,
@@ -238,7 +177,7 @@ export function createMahjongThemeController({
     } catch {
       visualPacks = [];
     }
-    renderThemePacks();
+    syncThemePacks();
   }
 
   async function applyVisualPack() {
@@ -483,12 +422,10 @@ export function createMahjongThemeController({
   }
 
   function syncDefaultMusicCopyright() {
-    if (!copyrightElement) return;
-    const copyright = getMahjongMatchMusicCopyright();
-    uiStateFor(copyrightElement.ownerDocument).settings.commit({ copyright });
+    view.commit({ copyright: getMahjongMatchMusicCopyright() });
   }
 
-  function renderThemePacks() {
+  function syncThemePacks({ selected = false } = {}) {
     const defaultPack = getMahjongDefaultPack();
     defaultPack.active = !visualPacks.some((pack) => pack.active);
     const packs = [defaultPack, ...visualPacks];
@@ -498,19 +435,21 @@ export function createMahjongThemeController({
     const remote = getMahjongConfiguredAssetPacks().filter(
       (pack) => !downloadedUrls.has(pack.url),
     );
-    renderPackOptions(themeElements.list, packs, remote);
-    renderAppearanceSettings();
-    renderSoundSettings();
+    const activePack = packs.find((pack) => pack.active);
+    view.commit({
+      packs: packs.map(({ id, name, isDefault, active, assetNames }) => ({
+        id, name, isDefault, active, itemCount: assetNames?.length ?? 0,
+      })),
+      remote,
+      cards: appearanceCards(activePack),
+      music: musicOptions(activePack),
+      ...(selected && { choosing: false }),
+    });
   }
 
-  function renderAppearanceSettings() {
-    const pack = getActiveVisualPack();
+  function appearanceCards(pack) {
     const catalog = pack?.catalog;
-    if (!pack || !catalog) {
-      renderAppearanceCards(appearanceElements.controls, []);
-      appearanceElements.controls.hidden = true;
-      return;
-    }
+    if (!catalog) return [];
     const portraitLabels = {
       self: "自己",
     };
@@ -557,16 +496,13 @@ export function createMahjongThemeController({
         ]),
       );
     }
-    const hasControls = controls.length > 0;
-    renderAppearanceCards(appearanceElements.controls, controls);
-    appearanceElements.controls.hidden = !hasControls;
+    return controls;
   }
 
-  function renderSoundSettings() {
-    const pack = getActiveVisualPack();
+  function musicOptions(pack) {
     const catalog = pack?.catalog ?? {};
     const appearance = pack?.appearance ?? {};
-    const rows = [
+    return [
       createAppearanceSelect(
         "对局音乐",
         "matchBgm",
@@ -584,8 +520,6 @@ export function createMahjongThemeController({
         !catalog.riichiBgm?.length,
       ),
     ];
-    renderSoundOptions(soundElements.controls, rows);
-    soundElements.controls.hidden = false;
   }
 
   function getActiveVisualPack() {
@@ -637,28 +571,7 @@ export function createMahjongThemeController({
     getMatchMusicUrl: getMahjongMatchMusicUrl,
     getRiichiMusicUrl: getMahjongRiichiMusicUrl,
     destroy() {
-      unmountThemeControls(
-        themeElements.list,
-        appearanceElements.controls,
-        soundElements.controls,
-      );
-      themeElements.upload.removeEventListener("change", onUploadChange);
-      themeElements.uploadZone?.removeEventListener(
-        "dragover",
-        onUploadDragOver,
-      );
-      themeElements.uploadZone?.removeEventListener(
-        "dragleave",
-        onUploadDragLeave,
-      );
-      themeElements.uploadZone?.removeEventListener("drop", onUploadDrop);
-      themeElements.list.removeEventListener("click", onThemeListClick);
-      themeElements.list.removeEventListener("keydown", onThemeListKeydown);
-      appearanceElements.controls.removeEventListener(
-        "change",
-        onAppearanceChange,
-      );
-      soundElements.controls.removeEventListener("change", onAppearanceChange);
+      view.commit({ onImport: undefined, onPackAction: undefined, onAppearanceChange: undefined });
       browserWindow.removeEventListener(
         "mahjong:asset-pack-changed",
         onAssetPackChanged,

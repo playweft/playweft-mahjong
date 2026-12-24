@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "Close",
     "cancel": "Cancel",
     "delete": "Delete",
     "download": "Download",
@@ -22,8 +23,6 @@
     "tabs": {
       "operation": "Controls",
       "general": "General",
-      "theme": "Themes",
-      "appearance": "Customize",
       "sound": "Sound",
       "help": "Help"
     },
@@ -45,6 +44,11 @@
       "muted": "Muted"
     },
     "theme": {
+      "current": "Current theme",
+      "default": "Default theme",
+      "change": "Change",
+      "choose": "Change theme",
+      "confirmDelete": "Delete this theme? This cannot be undone.",
       "import": "Import theme",
       "list": "Themes",
       "builtin": "Built-in theme",
@@ -132,6 +136,7 @@
     "leagueRules": "League: {{matches}} matches per season. C3 promotes at +{{promotion}} pt and relegates at −{{relegation}} pt. Both thresholds rise by {{tierStep}} pt per tier. Otherwise you retain your tier. E1 cannot relegate; A1 cannot promote.",
     "evaluationNote": "Decision assessments are for practice and do not correspond to professional ranks.",
     "replays": "Replays",
+    "customize": "Customize",
     "advanced": "Advanced rules",
     "rules": {
       "multipleRon": "Multiple ron",
@@ -146,6 +151,12 @@
     "finalsRules": "Finals: an A1 season total of at least +{{points}} pt qualifies for the {{matches}}-hanchan Jakuou Finals. Everyone starts at zero; the highest total wins the title."
   },
   "replay": {
+    "empty": "No completed games yet",
+    "readError": "Unable to load replays",
+    "unknownTime": "Unknown time",
+    "play": "Play",
+    "pin": "Add to favorites",
+    "unpin": "Remove from favorites",
     "aiAnalysis": "AI analysis",
     "analysisFailed": "AI analysis failed. Please try again."
   },

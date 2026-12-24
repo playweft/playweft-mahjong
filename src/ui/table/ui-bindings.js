@@ -3,7 +3,6 @@
  * match state and returns a disposer for an explicit application teardown.
  */
 export function bindMahjongUi({
-  paipuElements,
   replayElements,
   elements,
   tableController,
@@ -13,8 +12,6 @@ export function bindMahjongUi({
   getReplayState,
   getRoomController,
   getReplayController,
-  openPaipuPanel,
-  closePaipuPanel,
   initializeSoloMatch,
   pageLifecycle,
 }) {
@@ -25,11 +22,6 @@ export function bindMahjongUi({
     removeListeners.push(() => element.removeEventListener(type, listener));
   };
 
-  listen(paipuElements.entry, "click", () => void openPaipuPanel());
-  listen(paipuElements.close, "click", closePaipuPanel);
-  listen(paipuElements.panel, "click", (event) => {
-    if (event.target === paipuElements.panel) closePaipuPanel();
-  });
   listen(replayElements.previousHand, "click", () => {
     void getReplayController()?.previousHand(getReplayState());
   });

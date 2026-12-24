@@ -2,6 +2,7 @@ import { useMemo } from "preact/hooks";
 import { createUiState, UiStateProvider } from "../ui/shared/state.jsx";
 import { TableControls } from "../ui/table/TableControls.jsx";
 import { AutoActions } from "../ui/table/AutoActions.jsx";
+import { CustomizeDialog } from "../ui/settings/CustomizeDialog.jsx";
 import { SettingsDialog } from "../ui/settings/SettingsDialog.jsx";
 import { TableStatus } from "../ui/table/TableStatus.jsx";
 import { TableScene } from "../ui/table/TableScene.jsx";
@@ -36,6 +37,7 @@ export function App({ ui }) {
             <CareerResult />
             <Lobby />
             <ReplayPanel />
+            <CustomizeDialog />
             <PlaybackControls />
             <div id="ai-resource-download-host" />
             <LoadingPanel />

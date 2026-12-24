@@ -124,15 +124,6 @@ export function createMahjongMatchRuntime({
     },
   });
 
-  const paipuElements = {
-    entry: document.querySelector(".setup-paipu-entry"),
-    panel: document.querySelector("#paipu-panel"),
-    card: document.querySelector(".paipu-card"),
-    close: document.querySelector("#paipu-close-button"),
-    list: document.querySelector("#paipu-list"),
-    empty: document.querySelector("#paipu-empty"),
-  };
-
   const replayElements = {
     controls: document.querySelector("#paipu-playback-controls"),
     previousHand: document.querySelector("#paipu-replay-previous-hand"),
@@ -152,10 +143,6 @@ export function createMahjongMatchRuntime({
 
   const paipuPanel = createMahjongPaipuPanel({
     document,
-    window,
-    elements: paipuElements,
-    getGame: matchCoordinator.getGame,
-    getPlayMode: matchCoordinator.getMode,
     listMahjongPaipuSummaries: listPaipuWithCareerScores,
     setMahjongPaipuPinned,
     onReplay: (id) => replayMahjongPaipu(id),
@@ -240,10 +227,6 @@ export function createMahjongMatchRuntime({
   matchMusic.volume = DEFAULT_MATCH_MUSIC_VOLUME;
   const riverTileSound = new Audio(discardSoundSource);
   riverTileSound.preload = "auto";
-  const defaultMusicCopyright = document.querySelector(
-    "#default-bgm-copyright",
-  );
-
   const domView = new MahjongDomView({
     document,
     onAction: (action) =>
@@ -270,7 +253,6 @@ export function createMahjongMatchRuntime({
   const setupScreen = createMahjongSetupScreenController({
     window,
     elements,
-    closePaipuPanel,
     transientNotice,
     getSoloSave: soloSaveController.get,
   });
@@ -431,26 +413,11 @@ export function createMahjongMatchRuntime({
     throw error;
   });
 
-  const themePackElements = {
-    upload: document.querySelector("#settings-theme-upload"),
-    uploadZone: document.querySelector(".settings-theme-upload"),
-    list: document.querySelector("#settings-theme-list"),
-  };
-  const appearanceElements = {
-    controls: document.querySelector("#settings-appearance-controls"),
-  };
-  const soundElements = {
-    controls: document.querySelector("#settings-sound-controls"),
-  };
   const themeController = createMahjongThemeController({
     document,
     window,
     isStandalone,
     confirm: (message) => playweftClient?.confirm(message),
-    themeElements: themePackElements,
-    appearanceElements,
-    soundElements,
-    copyrightElement: defaultMusicCopyright,
     waitForRenderers: () =>
       Promise.all([visualRendererReady, resultHandRendererReady]),
     setRendererAppearance: ({ tablecloth, tileBack }) =>
@@ -663,7 +630,6 @@ export function createMahjongMatchRuntime({
   void themeController.refreshThemePacks();
 
   releaseUiBindings = bindMahjongUi({
-    paipuElements,
     replayElements,
     elements,
     tableController,
@@ -673,8 +639,6 @@ export function createMahjongMatchRuntime({
     getReplayState: matchCoordinator.getReplayState,
     getRoomController: () => roomController,
     getReplayController: () => replayController,
-    openPaipuPanel,
-    closePaipuPanel,
     initializeSoloMatch: initialize,
     pageLifecycle,
   });
@@ -800,7 +764,6 @@ export function createMahjongMatchRuntime({
     setPlayMode: matchCoordinator.setMode,
     getReplayState: matchCoordinator.getReplayState,
     setReplayState: matchCoordinator.setReplayState,
-    closePaipuPanel,
     loadMahjongPaipu,
     tableController,
     presentation,
@@ -867,14 +830,6 @@ export function createMahjongMatchRuntime({
   }
   if (initialState) roomController.handleState(initialState);
   if (isStandalone) startMahjongEntry();
-
-  function openPaipuPanel() {
-    return paipuPanel.show();
-  }
-
-  function closePaipuPanel(options) {
-    return paipuPanel.hide(options);
-  }
 
   async function replayMahjongPaipu(id) {
     return replayController?.replay(id);
@@ -1068,7 +1023,11 @@ export function createMahjongMatchRuntime({
     setViewportScale: (scale) => visualRenderer.setViewportScale(scale),
     prepareCareerContentScores,
     openSettings: () => settingsDialog.setOpen(true),
-    openPaipuPanel,
+    openLobbyDialog(id) {
+      if (matchCoordinator.getGame() || matchCoordinator.getMode() !== "solo") return;
+      ui.lobby.commit({ dialog: id });
+      if (id === "paipu-panel") void paipuPanel.renderList();
+    },
     destroy,
   };
 }

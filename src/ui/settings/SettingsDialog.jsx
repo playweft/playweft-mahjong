@@ -76,32 +76,6 @@ export function SettingsDialog() {
               {t("settings.tabs.general")}
             </Button>
             <Button
-              id="settings-theme-tab"
-              type="button"
-              role="tab"
-              aria-selected={String(tab === "theme")}
-              aria-controls="settings-theme-panel"
-              data-settings-tab="theme"
-              tabIndex={tab === "theme" ? 0 : -1}
-              onClick={() => onTab?.("theme")}
-              onKeyDown={onTabKeyDown}
-            >
-              {t("settings.tabs.theme")}
-            </Button>
-            <Button
-              id="settings-appearance-tab"
-              type="button"
-              role="tab"
-              aria-selected={String(tab === "appearance")}
-              aria-controls="settings-appearance-panel"
-              data-settings-tab="appearance"
-              tabIndex={tab === "appearance" ? 0 : -1}
-              onClick={() => onTab?.("appearance")}
-              onKeyDown={onTabKeyDown}
-            >
-              {t("settings.tabs.appearance")}
-            </Button>
-            <Button
               id="settings-sound-tab"
               type="button"
               role="tab"
@@ -300,21 +274,6 @@ export function SettingsDialog() {
                 </FocusSurface>
               </ul>
             </section>
-            <section class="settings-sound-card">
-              <h2 class="settings-sound-card-title">{t("settings.audio.music")}</h2>
-              <div
-                id="settings-sound-controls"
-                class="settings-sound-controls"
-                hidden
-              ></div>
-              <p
-                id="default-bgm-copyright"
-                class="settings-bgm-copyright"
-                hidden={!state.copyright}
-              >
-                {state.copyright}
-              </p>
-            </section>
           </div>
           <div
             id="settings-offline-panel"
@@ -332,71 +291,6 @@ export function SettingsDialog() {
               }
               onAction={onOfflineAction}
             />
-          </div>
-          <div
-            id="settings-theme-panel"
-            class="settings-tab-panel settings-theme-panel"
-            role="tabpanel"
-            aria-labelledby="settings-theme-tab"
-            data-settings-panel="theme"
-            hidden={tab !== "theme"}
-          >
-            <FocusSurface as="label" within
-              class="settings-theme-upload"
-              htmlFor="settings-theme-upload"
-            >
-              <span>{t("settings.theme.import")}</span>
-              <input
-                id="settings-theme-upload"
-                type="file"
-                accept=".zip,application/zip,application/x-zip-compressed"
-              />
-            </FocusSurface>
-            <ul
-              id="settings-theme-list"
-              class="settings-list-card settings-theme-list"
-              aria-label={t("settings.theme.list")}
-            ></ul>
-          </div>
-          <div
-            id="settings-appearance-panel"
-            class="settings-tab-panel settings-appearance-panel"
-            role="tabpanel"
-            aria-labelledby="settings-appearance-tab"
-            data-settings-panel="appearance"
-            hidden={tab !== "appearance"}
-          >
-            <section class="settings-appearance-card">
-              <h2 class="settings-appearance-card-title">{t("settings.avatar.title")}</h2>
-              <ul class="settings-list-card settings-appearance-list">
-                <FocusSurface as="li" within>
-                  <label
-                    class="settings-appearance-list-item"
-                    htmlFor="avatar-source-preference-setting"
-                  >
-                    <span>{t("settings.avatar.source")}</span>
-                    <span class="settings-appearance-select">
-                      <select
-                        id="avatar-source-preference-setting"
-                        value={values.avatar}
-                        onChange={(event) =>
-                          onValue?.("avatar", event.currentTarget.value)
-                        }
-                      >
-                        <option value="auto">{t("settings.avatar.auto")}</option>
-                        <option value="theme">{t("settings.tabs.theme")}</option>
-                      </select>
-                      <Icon name="chevrons-up-down" />
-                    </span>
-                  </label>
-                </FocusSurface>
-              </ul>
-            </section>
-            <div
-              id="settings-appearance-controls"
-              class="settings-appearance-controls"
-              hidden
-            ></div>
           </div>
           <div
             id="settings-help-panel"

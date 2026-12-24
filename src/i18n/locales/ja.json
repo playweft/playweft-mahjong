@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "閉じる",
     "cancel": "キャンセル",
     "delete": "削除",
     "download": "ダウンロード",
@@ -22,8 +23,6 @@
     "tabs": {
       "operation": "操作",
       "general": "一般",
-      "theme": "テーマ",
-      "appearance": "カスタマイズ",
       "sound": "サウンド",
       "help": "ヘルプ"
     },
@@ -45,6 +44,11 @@
       "muted": "ミュート"
     },
     "theme": {
+      "current": "現在のテーマ",
+      "default": "標準テーマ",
+      "change": "変更",
+      "choose": "テーマ変更",
+      "confirmDelete": "このテーマを削除しますか？この操作は元に戻せません。",
       "import": "テーマをインポート",
       "list": "テーマ一覧",
       "builtin": "標準テーマ",
@@ -132,6 +136,7 @@
     "leagueRules": "リーグ：1期{{matches}}戦。C3の昇級ラインは+{{promotion}} pt、降級ラインは−{{relegation}} pt。1クラス上がるごとに両ラインが{{tierStep}} pt上がります。合計成績で昇降級し、それ以外は残留。E1は降級なし、A1は昇級なし。",
     "evaluationNote": "打牌評価は練習用であり、実際のプロ段位とは異なります。",
     "replays": "牌譜",
+    "customize": "カスタマイズ",
     "advanced": "詳細ルール",
     "rules": {
       "multipleRon": "ダブロンあり",
@@ -146,6 +151,12 @@
     "finalsRules": "決勝：A1で1期の合計が+{{points}} pt以上なら、{{matches}}半荘の雀王決定戦へ進出。全員0 ptから開始し、合計1位が雀王になります。"
   },
   "replay": {
+    "empty": "対局記録はまだありません",
+    "readError": "牌譜を読み込めませんでした",
+    "unknownTime": "日時不明",
+    "play": "再生",
+    "pin": "お気に入りに追加",
+    "unpin": "お気に入りから削除",
     "aiAnalysis": "AI解析",
     "analysisFailed": "AI解析に失敗しました。もう一度お試しください。"
   },

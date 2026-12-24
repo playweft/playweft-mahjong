@@ -36,7 +36,6 @@ export function createMahjongReplayController({
   setGameInitializing,
   getReplayState,
   setReplayState,
-  closePaipuPanel,
   loadMahjongPaipu,
   tableController,
   presentation,
@@ -112,10 +111,9 @@ export function createMahjongReplayController({
       showMessage("牌谱格式无效");
       return;
     }
-    closePaipuPanel({ animate: false, restoreFocus: false });
     setGameInitializing(true);
     setPlayMode("replay");
-    ui.lobby.commit({ visible: false });
+    ui.lobby.commit({ visible: false, dialog: null });
     ui.result.commit({ suppressed: true });
     ui.loading.commit({ visible: true });
     ui.loading.commit({ active: true });
