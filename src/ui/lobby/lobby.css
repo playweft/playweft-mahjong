@@ -422,37 +422,44 @@ html:lang(ko) .setup-route-name {
 
 .setup-secondary-actions {
   position: absolute;
-  right: 76px;
-  bottom: 36px;
+  right: 14px;
+  bottom: 12px;
   display: flex;
-  gap: 12px;
+}
+
+.setup-secondary-actions::before {
+  content: "";
+  position: absolute;
+  inset: -22px -46px -44px;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #180e0745, transparent 70%);
 }
 
 .setup-secondary-entry {
+  position: relative;
   display: flex;
   min-width: 104px;
   min-height: 92px;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
-  border: 1px solid #f4ddb099;
-  border-radius: 10px;
-  background: rgb(31 23 17 / 62%);
-  color: #ffe9bc;
-  box-shadow: 0 2px 8px #0003;
-  font-size: 0.75em;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: #fff1cf;
+  text-shadow: 0 1px 3px #210f05, 0 2px 8px #170b03d9;
+  font-size: 1em;
   font-weight: 500;
   line-height: 1.2;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: color 150ms ease;
 }
 
 .setup-secondary-entry svg {
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
-  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 2px #281707db) drop-shadow(0 2px 5px #190f07a6);
 }
 
 .setup-secondary-entry:disabled {
@@ -461,8 +468,7 @@ html:lang(ko) .setup-route-name {
 
 @media (hover: hover) {
   .setup-secondary-entry:enabled:hover {
-    background-color: rgb(77 56 33 / 80%);
-    border-color: currentColor;
+    color: #fff;
   }
 
   .setup-menu button:hover:not(:disabled),
@@ -472,7 +478,7 @@ html:lang(ko) .setup-route-name {
 }
 
 .setup-secondary-entry:enabled:active {
-  background-color: rgb(22 16 11 / 85%);
+  color: #eac369;
 }
 
 .setup-menu button:active:not(:disabled) {
@@ -975,10 +981,9 @@ html:lang(ko) .setup-route-name {
   }
 }
 
-.setup-secondary-entry[data-focus-visible-added] {
-  background-color: #604425;
-  border-color: currentColor;
-  box-shadow: inset 0 0 0 2px currentColor;
+.setup-secondary-entry[data-focus-visible-added] span {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .setup-route-sign[data-focus-visible-added] {

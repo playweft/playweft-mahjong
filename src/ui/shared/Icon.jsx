@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   CpuAi,
   Bookmark,
   BookmarkCheck,
@@ -14,7 +13,6 @@ import {
   Download,
   Eye,
   EyeOff,
-  Gem,
   LoaderCircle,
   Pause,
   Play,
@@ -30,7 +28,6 @@ import {
 import { h } from "preact";
 
 const icons = {
-  BookOpen,
   CpuAi,
   Bookmark,
   BookmarkCheck,
@@ -45,7 +42,6 @@ const icons = {
   Download,
   Eye,
   EyeOff,
-  Gem,
   LoaderCircle,
   Pause,
   Play,

@@ -259,7 +259,7 @@ export function Lobby() {
             aria-controls="paipu-panel"
             onClick={() => state.onOpenDialog?.("paipu-panel")}
           >
-            <Icon name="book-open" />
+            <BoundBookIcon />
             <span>{t("lobby.replays")}</span>
           </Button>
           <Button
@@ -269,7 +269,7 @@ export function Lobby() {
             aria-controls="customize-dialog"
             onClick={() => state.onOpenDialog?.("customize-dialog")}
           >
-            <Icon name="gem" />
+            <FoldingFanIcon />
             <span>{t("lobby.customize")}</span>
           </Button>
         </div>
@@ -285,5 +285,25 @@ export function Lobby() {
         root.current.ownerDocument.querySelector("#ai-resource-download-host"),
       )}
     </section>
+  );
+}
+
+function BoundBookIcon() {
+  return (
+    <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+      <g transform="skewX(-9)">
+        <path fill-rule="evenodd" d="M13 5H38V37H13ZM17 9V23H25V9ZM40 5H44V37H40ZM13 39H44V42H13Z" />
+        <path stroke="#4f3824" d="M35 9H45V12H35ZM35 19H45V22H35ZM35 29H45V32H35Z" />
+      </g>
+    </svg>
+  );
+}
+
+function FoldingFanIcon() {
+  return (
+    <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+      <path d="M1 17Q4 13 10 11L17 23L12 10L18 8L22 22L20 8Q24 7 28 8L26 22L30 8L36 10L31 23L38 11Q44 13 47 17L37 27Q24 18 11 27Z" />
+      <path fill="none" stroke="currentColor" stroke-width="2.2" d="M3 17L28 43M45 17L20 43M16 21L24 39L32 21M24 20V39" />
+    </svg>
   );
 }
