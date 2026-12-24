@@ -104,6 +104,7 @@
     "confirmDelete": "删除离线资源？删除后需要重新下载才能离线使用。"
   },
   "aiResources": {
+    "required": "AI 模块不可用，请检查设备是否支持 WebGPU 后重试。",
     "package": "AI 模块",
     "complete": "已下载",
     "repair": "补齐",

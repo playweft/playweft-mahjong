@@ -1,3 +1,5 @@
+import { validSkillAnalysis } from "../career/content-score.js";
+
 export const MAHJONG_SOLO_SAVE_VERSION = 4;
 export const MAHJONG_SOLO_SEAT_MODEL = "opening-winds";
 export const MAHJONG_SOLO_CHECKPOINT_VERSION = 1;
@@ -106,6 +108,7 @@ export function normalizeMahjongSoloSave(value) {
     opponentNames: normalizeOpponentNames(value.opponentNames),
     playerPresentations: normalizePlayerPresentations(value.playerPresentations),
     ...(value.prismPlayerIds !== undefined ? { prismPlayerIds: [...value.prismPlayerIds] } : {}),
+    ...(value.trainingSkill && validSkillAnalysis(value.trainingSkill) ? { trainingSkill: value.trainingSkill } : {}),
     checkpoint: normalizeCheckpoint(value.checkpoint, value.actions.length),
   };
 }

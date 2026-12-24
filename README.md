@@ -8,7 +8,8 @@ progression, and replay playback. Play on your own or join friends through
 
 ## Features
 
-- **Practice — 修練戦:** play East or South matches against three AI opponents.
+- **Practice — 修練戦:** play East or South matches against three Prism opponents
+  and see your decision score in the replay list. Requires WebGPU.
 - **Career — 雀生涯 / キャリア:** three placement matches followed by eight-match league
   seasons, with promotion and relegation across E1–A1. Keep up to three
   independent saves. Qualify from A1 for a four-match final and compete for
@@ -100,13 +101,13 @@ versioned CDN URL.
 ## Development
 
 The client uses Preact with JSX for the interface, CSS for styling, and Three.js
-for the table. Local rules run in a Web Worker using Lua and Wasmoon. On devices
-with WebGPU, single-player opponents can use Prism v760, with ranked career
-games mixing Prism and Lua according to tier. Other devices and online rooms
-use the Lua AI. Room rules run on the Playweft server.
-Placement decision quality uses Prism's candidate-value differences when available.
-Career entry asks before downloading missing AI resources (about 7.9 MB), then
-reuses their verified browser cache. Model weights retain FP32 precision.
+for the table. Local rules run in a Web Worker using Lua and Wasmoon. Practice and
+career finals require three Prism v760 opponents on WebGPU. Ranked career
+games mix Prism and Lua according to tier. Online rooms use Lua AI with rules
+running on the Playweft server.
+Practice and career score manual decisions using Prism's candidate values.
+Both modes ask before downloading missing AI resources (about 7.9 MB for the
+full package) and reuse their verified browser cache. Model weights retain FP32 precision.
 See the [Prism integration notes](build/prism/README.md) for model provenance,
 validation, build tools and runtime scope.
 

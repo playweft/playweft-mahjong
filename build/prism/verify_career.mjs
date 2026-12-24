@@ -96,7 +96,7 @@ try {
   const warnings = [],
     errors = [];
   page.on("console", (message) => {
-    if (message.text().includes("using Lua AI")) warnings.push(message.text());
+    if (message.text().includes("Prism WebGPU unavailable")) warnings.push(message.text());
     if (message.text().includes("Prism career review failed"))
       console.error(message.text());
   });

@@ -30,7 +30,7 @@ try {
   browser = await chromium.launch({ headless: true, executablePath, args });
   const page = await browser.newPage();
   const fallbacks = [];
-  page.on("console", (message) => { if (message.text().includes("using Lua AI")) fallbacks.push(message.text()); });
+  page.on("console", (message) => { if (message.text().includes("Prism WebGPU unavailable")) fallbacks.push(message.text()); });
   await page.goto(`http://127.0.0.1:${port}/__prism_verify__.html`);
   const fixtures = JSON.parse(gunzipSync(await readFile(new URL("../../tests/fixtures/prism-v760/reference.json.gz", import.meta.url))));
   const references = fixtures.map(({ name, raw }) => ({ name, raw: Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "CODES")) }));

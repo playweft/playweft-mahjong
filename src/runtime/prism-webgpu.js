@@ -20,7 +20,7 @@ export function createPrismPolicy({
   loadEncoder = () => importPrismModule(baseUrl + "encoder.js", fetchResource),
   fetchResource = (url) => fetchCachedPrismResource(url,
     (url) => fetchGameResource(url, { gameId: "mahjong", mode: resourceMode, policy: resourcePolicy, buildVersion })),
-  onUnavailable = (error) => console.warn("Prism WebGPU unavailable; using Lua AI", error),
+  onUnavailable = (error) => console.warn("Prism WebGPU unavailable", error),
 } = {}) {
   let runtime;
   let failed = false;
@@ -109,6 +109,7 @@ export function createPrismPolicy({
   }
 
   return {
+    async prepare() { return Boolean(await initialize()); },
     get available() { return enabled && Boolean(gpu) && !failed; },
     choose(request, version) {
       const ownGeneration = generation;

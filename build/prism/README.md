@@ -76,26 +76,25 @@ FP32 exported from DJL.
 
 ## Runtime
 
-The single-player rules worker selects Prism when WebGPU is available. GPU/model
-startup or inference failures switch that worker to the existing Lua AI. Assets
-and inference are lazy, and all URLs honor `BASE_PATH`. Prism's model and code
+Practice and career finals require three Prism opponents. Their rules worker
+initializes the model before play and stops on inference failure. Other career
+matches support Lua fallback. All URLs honor `BASE_PATH`. Prism's model and code
 are served by the game itself. The existing claim recognition delay still applies.
 Inference uses a dedicated FP32 WebGPU implementation of the published network:
 tiled matrix multiplication, RMS normalization, relational/candidate attention,
 and value/gate composition. No generic ONNX library, graph parser, optimizer or
 unrelated operator kernels are deployed. Model weights are preserved without
 quantization. The worker imports the encoder and GPU code only when needed.
-Forced moves return the sole legal action without loading or running the model.
+Forced moves return the sole legal action without running inference.
 
 Current scope is authoritative single-player games started with this version.
 Ranked career games select opponents from the E1→A1 linear 0→3 count schedule
 in `src/game/career/opponents.js`; each saved match retains its selected player
-identities. Practice and placement keep the default three Prism opponents.
-Old checkpoints without public event history use Lua through that hand, then
-Prism from the next hand. Online rooms still use Lua because their AI projection
-does not provide the chronological observation history required by Prism. Career
-decision evaluation uses the same FP32 candidate values in an independent review
-worker, with Lua fallback on unavailable devices/history. It reconstructs each
+identities. Placement uses the default opponent policy. Matches requiring
+Prism rebuild missing public history from the action log when resuming. Online rooms still use Lua because their AI projection
+does not provide the chronological observation history required by Prism.
+Practice and career evaluation use the same FP32 candidate values in an independent
+review worker. Missing evaluations are skipped. The worker reconstructs each
 pre-action public observation and own private furiten independently, so the
 recommended action never enters subsequent observations. Tests and
 experiments can force `aiPolicy: "lua"` in local worker creation options.

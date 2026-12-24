@@ -1,3 +1,5 @@
+import { createTrainingContentScores } from "../src/app/training-content-scores.js";
+import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS } from "../src/game/career/prism-skill.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IDBFactory } from "fake-indexeddb";
@@ -63,6 +65,37 @@ test("only embedded Safari selects OPFS, including iPad desktop mode", () => {
 });
 
 for (const backend of ["OPFS", "IndexedDB"]) {
+  test(`${backend} can finish a pending training score after reload and releases the evidence`, async () => {
+    const options = backend === "OPFS" ? { opfs: await filesystem().open() } : { indexedDB: new IDBFactory() };
+    const practice = record("practice:2");
+    const observations = [{ losses: [0, .005], selected: 0 }];
+    await saveMahjongPaipu({ ...practice, pendingSkill: { version: PRISM_SKILL_VERSION, observations } }, options);
+    await setMahjongPaipuPinned(practice.id, true, options);
+    const [before] = await listMahjongPaipuSummaries(options);
+    assert.equal(before.contentScorePending, true);
+    assert.equal(before.pendingSkill, undefined);
+    let attempts = 0;
+    const scores = createTrainingContentScores({
+      load: (id) => loadMahjongPaipu(id, options),
+      setScore: (id, score) => setMahjongPaipuContentScore(id, score, options),
+      estimate: async (rows) => {
+        attempts++;
+        assert.deepEqual(rows, observations);
+        return { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
+          diagnostics: { converged: attempts > 1 }, observations: rows.length, score: { mean: 78.25 } };
+      },
+    });
+    await Promise.all([scores.prepare(before.id), scores.prepare(before.id)]);
+    assert.equal(attempts, 1);
+    assert.equal((await listMahjongPaipuSummaries(options))[0].contentScorePending, true);
+    await scores.prepare(before.id);
+    const [after] = await listMahjongPaipuSummaries(options);
+    assert.equal(after.contentScore, 78.25);
+    assert.equal(after.contentScorePending, undefined);
+    assert.equal(after.pinned, true);
+    assert.deepEqual(await loadMahjongPaipu(practice.id, options), { ...practice, contentScore: 78.25 });
+  });
+
   test(`${backend} attaches a late content score to the replay and its list entry`, async () => {
     const options = backend === "OPFS" ? { opfs: await filesystem().open() } : { indexedDB: new IDBFactory() };
     const placement = record("placement:1", 2);

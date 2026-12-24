@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { uiStateFor } from "../ui/shared/state.jsx";
 import { createLocalLuaGame } from "../runtime/workers/local-game-worker-client.js";
 import { HUMAN_ID, PLAYERS } from "../game/rules/constants.js";
@@ -38,6 +39,7 @@ export function createMahjongSoloMatchController({
   createGame = createLocalLuaGame,
   persistSave = writeMahjongSoloSave,
   getMatchRules,
+  isTraining = () => false,
   getCareerTier,
   getCareerFinals,
   onMatchReady,
@@ -51,6 +53,16 @@ export function createMahjongSoloMatchController({
       viewerOrder,
       mahjongOpeningDealerSeat(randomSeed),
     );
+  }
+
+  function opponents(players, seed, finals, save) {
+    const playerIds = players.map(({ id }) => id);
+    if (isTraining() || finals) {
+      return { prismPlayerIds: playerIds.filter((id) => id !== HUMAN_ID), requirePrism: true };
+    }
+    return {
+      prismPlayerIds: save?.prismPlayerIds ?? careerPrismPlayers({ tier: getCareerTier?.(), seed, playerIds }),
+    };
   }
 
   function soloGameOptions({
@@ -121,7 +133,7 @@ export function createMahjongSoloMatchController({
         opponentNames.left,
       ];
       const canonicalPlayers = canonicalSoloPlayers(randomSeed, playerNames);
-      const prismPlayerIds = careerPrismPlayers({ tier: finals ? "A1" : getCareerTier?.(), seed: randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
+      const roster = opponents(canonicalPlayers, randomSeed, finals);
       const playerPresentations =
         themeController.getPaipuPlayerPresentations?.(
           canonicalPlayers,
@@ -135,8 +147,7 @@ export function createMahjongSoloMatchController({
           rules,
           playerNames,
           players: canonicalPlayers,
-          prismPlayerIds,
-          requirePrism: Boolean(finals),
+          ...roster,
         }),
       );
       const [createdGame] = await Promise.all([
@@ -156,7 +167,7 @@ export function createMahjongSoloMatchController({
         opponentPortraits: themeController.getPortraits(),
         opponentNames,
         playerPresentations,
-        prismPlayerIds,
+        prismPlayerIds: roster.prismPlayerIds,
       });
       setSoloSave(save);
       await persistSave(save);
@@ -173,7 +184,11 @@ export function createMahjongSoloMatchController({
     } catch (error) {
       console.error(error);
       await setupExit;
-      showLoadingError("牌桌准备失败，请刷新页面重试");
+      if (error.name === "PrismUnavailableError") {
+        showSetup();
+        ui.loading.commit({ visible: false });
+        showSetupRecoveryError(t("aiResources.required"));
+      } else showLoadingError("牌桌准备失败，请刷新页面重试");
     } finally {
       setGameInitializing(false);
     }
@@ -199,8 +214,8 @@ export function createMahjongSoloMatchController({
       );
       const canonicalPlayers = canonicalSoloPlayers(save.randomSeed, playerNames);
       const finals = getCareerFinals?.();
-      const prismPlayerIds = finals ? canonicalPlayers.filter(({ id }) => id !== HUMAN_ID).map(({ id }) => id) :
-        save.prismPlayerIds ?? careerPrismPlayers({ tier: getCareerTier?.(), seed: save.randomSeed, playerIds: canonicalPlayers.map((player) => player.id) });
+      const roster = opponents(canonicalPlayers, save.randomSeed, finals, save);
+      const { prismPlayerIds } = roster;
       restored = await createGame(
         soloGameOptions({
           randomSeed: save.randomSeed,
@@ -209,13 +224,13 @@ export function createMahjongSoloMatchController({
           rules: save.rules,
           playerNames,
           players: canonicalPlayers,
-          prismPlayerIds,
-          requirePrism: Boolean(finals),
+          ...roster,
         }),
       );
       const projection = await replayMahjongSoloSave({
         game: restored,
         save,
+        requirePrism: roster.requirePrism,
         playerId: HUMAN_ID,
       });
       await Promise.all([visualRendererReady, setupExit]);
@@ -259,7 +274,7 @@ export function createMahjongSoloMatchController({
       settingsDialog.setSoloMatchActive(false);
       showSetup();
       ui.loading.commit({ visible: false });
-      showSetupRecoveryError(
+      showSetupRecoveryError(error.name === "PrismUnavailableError" ? t("aiResources.required") :
         error instanceof Error && error.message
           ? error.message
           : "Failed to restore saved game.",

@@ -50,16 +50,21 @@ export function meanContentScore(matches) {
   return scores.some((score) => score === null) ? null : scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
 
+export function skillEstimateMean(evidence, result) {
+  if (!evidence?.observations.length ||
+      result?.version !== PRISM_SKILL_VERSION || !result.config || prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
+      result.observations !== evidence.observations.length || !Number.isFinite(result.score?.mean) ||
+      result.score.mean < 0 || result.score.mean > 100) return null;
+  return result.score.mean;
+}
+
 export function withSkillEstimate(career, matchId, result) {
   const pending = career.pendingPaipuScores?.find((match) => match.matchId === matchId);
   const analysis = career.analysis.matchId === matchId ? career.analysis : career.placement.find((match) => match.matchId === matchId)?.analysis;
   const evidence = pending ? pending.skill : analysis?.skill;
-  if (!evidence?.observations.length ||
-      result?.version !== PRISM_SKILL_VERSION || !result.config || prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
-      result.observations !== evidence.observations.length || !Number.isFinite(result.score?.mean) ||
-      result.score.mean < 0 || result.score.mean > 100) return career;
+  const mean = skillEstimateMean(evidence, result);
+  if (mean === null) return career;
   if (pending) {
-    const mean = result.score.mean;
     return {
       ...career,
       pendingPaipuScores: career.pendingPaipuScores.map((match) => match === pending ? { matchId, score: mean } : match),
@@ -68,7 +73,7 @@ export function withSkillEstimate(career, matchId, result) {
     };
   }
   const skill = { ...evidence, estimate: {
-    mean: result.score.mean, decisions: result.observations, converged: true, configKey: prismSkillConfigKey(result.config),
+    mean, decisions: result.observations, converged: true, configKey: prismSkillConfigKey(result.config),
   } };
   const nextAnalysis = { ...analysis, skill };
   const update = (match) => match?.matchId === matchId ? { ...match, analysis: nextAnalysis } : match;

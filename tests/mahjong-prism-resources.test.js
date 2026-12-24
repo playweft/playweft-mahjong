@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import { Window } from "happy-dom";
+import { uiStateFor } from "../src/ui/shared/state.jsx";
 import { mountUi } from "./helpers/ui.jsx";
 import { installOfflineCache } from "./helpers/offline-cache.js";
 import { createPrismResourceCache, fetchCachedPrismResource, PRISM_CACHE_NAME } from "../src/offline/prism-resource-cache.js";
@@ -138,6 +139,36 @@ test("career entry asks the requested module question, respects cancellation and
   assert.equal(messages.length, 2);
   const fallback = createCareerResourcePreparation({ window: { navigator: {} }, confirm: assert.fail, createCache: assert.fail });
   assert.equal(await fallback.prepare(), true);
+  await assert.rejects(fallback.prepare({ requirePrism: true }));
+});
+
+test("training checks Prism before navigation and before play, while the room menu bypasses it", async () => {
+  const window = new Window();
+  const { document } = window;
+  mountUi(document);
+  window.matchMedia = () => ({ matches: true });
+  const checks = [];
+  const menu = createMahjongLobbyMenu({ document, window, careerStore: { read: () => null },
+    showError: assert.fail, prepareAiResources: async (options) => {
+      checks.push(options.requirePrism);
+      return checks.length !== 1;
+    } });
+  const setup = document.querySelector("#setup-panel");
+  const openTraining = async () => {
+    document.querySelector('[data-lobby-target="training"]').click();
+    await window.happyDOM.whenAsyncComplete();
+    return setup.dataset.lobbyView;
+  };
+  assert.equal(await openTraining(), "home");
+  assert.equal(await openTraining(), "training");
+  assert.equal(await menu.prepareTraining(), true);
+  document.querySelector('[data-lobby-page="training"] [data-lobby-target="home"]').click();
+  await window.happyDOM.whenAsyncComplete();
+  uiStateFor(document).lobby.commit({ room: true });
+  assert.equal(await openTraining(), "training");
+  assert.deepEqual(checks, [true, true, true]);
+  menu.destroy();
+  await window.happyDOM.close();
 });
 
 test("career navigation and return stay responsive while preparation runs, and starting waits for it", async (t) => {
@@ -151,7 +182,7 @@ test("career navigation and return stay responsive while preparation runs, and s
   const store = createCareerStore({ getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) });
   let finishPreparation, preparations = 0, starts = 0;
   const menu = createMahjongLobbyMenu({ document: window.document, window, careerStore: store, startCareer: async (slot) => { starts++; store.activate(slot); },
-    showError: assert.fail, prepareCareerResources: () => {
+    showError: assert.fail, prepareAiResources: () => {
       preparations++;
       return new Promise((resolve) => { finishPreparation = resolve; });
     } });

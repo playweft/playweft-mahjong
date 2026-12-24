@@ -104,6 +104,7 @@
     "confirmDelete": "오프라인 리소스를 삭제할까요? 오프라인으로 이용하려면 다시 다운로드해야 합니다."
   },
   "aiResources": {
+    "required": "AI 모듈을 사용할 수 없습니다. 기기에서 WebGPU를 지원하는지 확인한 후 다시 시도하세요.",
     "package": "AI 모듈",
     "complete": "다운로드됨",
     "repair": "다운로드 완료하기",

@@ -1,9 +1,11 @@
+import { appendSkillObservation } from "../game/career/content-score.js";
 import { appendMahjongSoloAction, MAHJONG_SOLO_CHECKPOINT_VERSION, MAHJONG_SOLO_ENGINE_CHECKPOINT_VERSION, setMahjongSoloCheckpoint } from "../game/replay/solo-save.js";
 import { clearMahjongSoloSave, writeMahjongSoloSave } from "../storage/solo-save.js";
 
 /** Keeps local-match persistence separate from the action and UI lifecycles. */
 export function createMahjongSoloSaveController({
   initialSave,
+  isTraining = () => false,
   writeSave = writeMahjongSoloSave,
   clearSave = clearMahjongSoloSave,
   humanId,
@@ -24,6 +26,12 @@ export function createMahjongSoloSaveController({
   }
 
   function write(next = save, state, evaluation) {
+    if (next && isTraining() && evaluation?.skillObservation) {
+      const skill = next.trainingSkill;
+      const analysis = { skill: skill && { ...skill, observations: [...skill.observations] } };
+      appendSkillObservation(analysis, evaluation.skillObservation);
+      next = { ...next, trainingSkill: analysis.skill };
+    }
     set(next);
     if (next) return writeSave(next, state, evaluation);
   }
@@ -40,7 +48,8 @@ export function createMahjongSoloSaveController({
       .then((result) => {
         if (!result || saveGeneration !== generation || save?.matchId !== matchId) return;
         // Use the latest journal, never the older snapshot whose move was reviewed.
-        return writeSave(save, undefined, result);
+        if (isTraining() && !result.skillObservation) return;
+        return write(save, undefined, result);
       })
       .catch((error) => console.warn("Mahjong decision evaluation could not be saved", error))
       .finally(() => pendingEvaluations.delete(task));
@@ -89,18 +98,30 @@ export function createMahjongSoloSaveController({
       if (deferredEvaluation) evaluation = await deferredEvaluation.catch(() => ({ unavailable: true }));
     }
     if (generation !== saveGeneration || save?.matchId !== next.matchId) return;
+    if (isTraining()) {
+      // Rematches reuse the Lua game and matchId but start a new replay and posterior.
+      if (action.type === "new_match") {
+        saveGeneration += 1;
+        delete next.trainingSkill;
+      } else if (save.trainingSkill) {
+        // A deferred review may have completed during checkpointing.
+        next.trainingSkill = save.trainingSkill;
+      }
+    }
     await write(next, checkpointState, evaluation);
     if (deferredEvaluation && !projection?.state?.matchEnded)
       deferEvaluation(deferredEvaluation, next.matchId, generation);
-    if (!projection?.state?.matchEnded || !game?.exportPaipu) return;
+    if (!projection?.state?.matchEnded || !game?.exportPaipu || generation !== saveGeneration) return;
+    const trainingSkill = isTraining() ? save.trainingSkill : null;
     try {
       const paipu = {
         ...(await game.exportPaipu()),
         viewerPlayerId: game.playerId || humanId,
+        ...(trainingSkill?.observations.length ? { pendingSkill: trainingSkill } : {}),
       };
       const themeController = getThemeController?.();
       paipu.playerPresentations =
-        save?.playerPresentations ||
+        next.playerPresentations ||
         themeController?.getPaipuPlayerPresentations?.(
           paipu.players,
           paipu.viewerPlayerId,

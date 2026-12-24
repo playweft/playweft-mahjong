@@ -148,8 +148,8 @@ standalone matches run `src/game/rules/game.lua` through a local Worker.
 entries directly at the package root.
 
 Solo claim windows evaluate all AI responses against the same discard snapshot.
-The rules worker uses Prism v760 through WebGPU when supported, with Lua fallback
-on unavailable devices or inference failure. `prism-lua-bridge.js` records public
+Practice and career finals initialize Prism v760 via WebGPU before play.
+All three opponents require Prism. Other career matches allow Lua fallback. `prism-lua-bridge.js` records public
 events and constructs the legal menu; it masks opponent hands and draws before
 the neural encoder receives them. `neural-game-ai.js` preserves the existing
 turn and simultaneous-claim contracts. In the Lua path, `ai_claim_decisions`
@@ -158,11 +158,10 @@ evaluation and room AI share that per-actor policy and rule priorities.
 The local bridge attaches a state version, and responses
 are checked against that version before being applied as ordinary claim/pass
 commands. The action journal remains replayable without a new save format.
-Prism history is retained in new checkpoints. Older checkpoints use Lua until
-the next hand supplies a complete public history. Online room projections do
-not carry this history, so room AI remains Lua. Placement decision evaluation
-uses Prism in its independent review worker, with the previous Lua evaluator
-as fallback when WebGPU or complete public history is unavailable.
+Prism history is retained in new checkpoints. Matches that require Prism
+replay the action log when an older checkpoint lacks public history. Online
+room projections omit this history, so room AI remains Lua. Decision evaluation
+runs in an independent Prism worker. Unavailable reviews are skipped.
 The [Prism notes](../build/prism/README.md) describe the pinned model, reference
 comparison, source licenses and rebuild commands.
 
@@ -343,8 +342,9 @@ opponent. Identities are randomly selected once per match using an independent
 seeded stream and saved as `prismPlayerIds`. Restores keep those identities even
 if the reported tier changes. Mixed claim windows evaluate the selected Prism
 and Lua players against the same state and retain normal ron/call priorities.
-Practice and initial placement retain their existing default policy. Devices
-without WebGPU fall back to Lua.
+Initial placement uses the default opponent policy with Lua fallback.
+Practice checks the shared AI package before opening its match menu and again
+before starting or resuming. Room hosts bypass these local checks.
 
 Initial placement grants C2 when three-match points total at least +120,
 regardless of decision metrics, or when the total is at least +90 and at least
@@ -365,11 +365,14 @@ Saved, completed placements are not recalculated. Placement is bounded to
 E1–C2. These are provisional game-balance thresholds, not calibrated human-rank
 estimates.
 
-Evaluation runs only during the three placement matches; ranked league matches
-and training games do not request review or create a review Worker. The career
-store tracks the active phase without reparsing the slot on every input.
+Practice and all career phases score manual decisions. Only placement uses the
+score for progression. Practice keeps observations in the active save until
+settlement. A rematch starts fresh observations even when it shares the same
+worker and action log. The completed replay stores its own evidence until the
+score worker finishes, so reopening the replay list can retry an interrupted
+estimate. Saving the score removes the temporary evidence.
 
-For a manual placement decision, the match worker captures a compact pre-action snapshot,
+For a manual decision, the match worker captures a compact pre-action snapshot,
 applies the action and returns its projection without running policy evaluation.
 The snapshot contains the player's hand, public melds/discards, score and round
 context, exposed dora indicators and only the live wall's length (zero-filled).

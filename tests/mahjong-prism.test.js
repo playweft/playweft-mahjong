@@ -89,8 +89,8 @@ test("finals never substitute Lua when Prism is unavailable or cannot choose an 
   };
   for (const available of [false, true]) {
     const ai = createNeuralGameAi(game, { available, choose: async () => null }, { requirePrism: true, prismPlayerIds: ["p1", "p2", "p3"] });
-    await assert.rejects(ai.aiDecision("human"), /决赛 AI 不可用/);
-    await assert.rejects(ai.aiClaimDecisions("human"), /决赛 AI 不可用/);
+    await assert.rejects(ai.aiDecision("human"), { name: "PrismUnavailableError" });
+    await assert.rejects(ai.aiClaimDecisions("human"), { name: "PrismUnavailableError" });
   }
 });
 

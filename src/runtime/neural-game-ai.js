@@ -1,9 +1,13 @@
 const values = (table) => Array.isArray(table) ? table : Object.values(table ?? {});
 
+export function prismUnavailableError(cause) {
+  return Object.assign(new Error("Prism AI unavailable", { cause }), { name: "PrismUnavailableError" });
+}
+
 /** Keeps the existing turn/claim contract while the policy runs asynchronously. */
 export function createNeuralGameAi(game, policy, { prismPlayerIds, requirePrism = false } = {}) {
   function fallback(method, viewerId) {
-    if (requirePrism) throw new Error("决赛 AI 不可用，请重新进入对局后重试");
+    if (requirePrism) throw prismUnavailableError();
     return game[method](viewerId);
   }
   return {

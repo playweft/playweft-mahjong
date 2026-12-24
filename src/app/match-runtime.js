@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.js";
+import { createTrainingContentScores } from "./training-content-scores.js";
 import { createCareerProgressController } from "./career-progress-controller.js";
 import { uiStateFor } from "../ui/shared/state.jsx";
 // Loaded and initialized in the background after the lobby is visible.
@@ -147,6 +149,11 @@ export function createMahjongMatchRuntime({
     setMahjongPaipuPinned,
     onReplay: (id) => replayMahjongPaipu(id),
   });
+  const trainingScores = createTrainingContentScores({
+    onSaved: () => {
+      if (paipuPanel.isOpen()) return paipuPanel.renderList({ keepEntries: true });
+    },
+  });
   const saveCompletedPaipu = createMahjongCompletedPaipuSaver({
     save: saveMahjongPaipu,
   });
@@ -164,6 +171,9 @@ export function createMahjongMatchRuntime({
 
   async function listPaipuWithCareerScores() {
     const summaries = await listMahjongPaipuSummaries();
+    for (const summary of summaries) {
+      if (summary.contentScorePending) void trainingScores.prepare(summary.id);
+    }
     const byId = new Map(summaries.map((summary) => [summary.id, summary]));
     const careers = [];
     for (const slot of [1, 2, 3]) {
@@ -189,7 +199,9 @@ export function createMahjongMatchRuntime({
     return summaries;
   }
 
+  const isTraining = () => matchCoordinator.getMode() === "solo" && !careerStore?.activeSlot;
   const soloSaveController = createMahjongSoloSaveController({
+    isTraining,
     initialSave: readMahjongSoloSave(),
     async writeSave(save, state, evaluation) {
       if (careerStore?.activeSlot) await persistCareerMatch(save, state, evaluation);
@@ -204,7 +216,12 @@ export function createMahjongMatchRuntime({
     async saveCompletedPaipu(record, matchId) {
       const slot = careerStore?.activeSlot;
       const saved = await saveCompletedPaipu(record);
-      if (!slot || saved?.saved === false || record.id !== careerPaipuId(matchId)) return;
+      if (saved?.saved === false) return;
+      if (!slot) {
+        if (record.pendingSkill) void trainingScores.prepare(record.id, record.pendingSkill);
+        return;
+      }
+      if (record.id !== careerPaipuId(matchId)) return;
       // An estimate can finish while the replay write is still in flight.
       const score = careerMatchContentScore(careerStore.read(slot), matchId);
       if (score !== null) await syncCareerPaipuScore(slot, matchId, score);
@@ -658,7 +675,7 @@ export function createMahjongMatchRuntime({
       tableController.clearActionInFlight();
       showMessage("尚未连接到房间");
     },
-    getSoloActionOptions: ({ source }) => ({ evaluateCareer: Boolean(careerStore?.activeSlot) && source === "manual" }),
+    getSoloActionOptions: ({ source }) => ({ evaluateCareer: matchCoordinator.getMode() === "solo" && source === "manual" }),
     persistAcceptedAction: (...args) =>
       soloSaveController.persistAcceptedAction(...args),
     refreshProjection: tableController.refresh,
@@ -705,6 +722,11 @@ export function createMahjongMatchRuntime({
     },
     onAiError(error) {
       console.error("Mahjong AI worker failed", error);
+      if (isTraining() && error.name === "PrismUnavailableError") {
+        void teardownCompletedSoloMatch({ preserveMatch: true })
+          .then(() => transientNotice.show(t("aiResources.required")));
+        return;
+      }
       showMessage("AI 思考失败，请刷新页面重试");
     },
     delays: {
@@ -778,6 +800,7 @@ export function createMahjongMatchRuntime({
   });
 
   soloController = createMahjongSoloMatchController({
+    isTraining,
     elements,
     getGame: matchCoordinator.getGame,
     setGame: matchCoordinator.setGame,
@@ -844,7 +867,7 @@ export function createMahjongMatchRuntime({
   }
 
   async function initialize(matchType = "east") {
-    if (matchCoordinator.getMode() !== "solo") return;
+    if (!isTraining() || !await lobbyMenu.prepareTraining()) return;
     return soloController?.initialize(matchType);
   }
 
@@ -917,7 +940,7 @@ export function createMahjongMatchRuntime({
         await soloSaveController.flushEvaluations();
         await storage.flush();
         settingsDialog.setOpen(false, { restoreFocus: false, animate: false });
-        await teardownCompletedSoloMatch({ preserveCareerMatch: true });
+        await teardownCompletedSoloMatch({ preserveMatch: true });
         return;
       }
       const message = "结束本局并返回标题？本局进度不会保留。";
@@ -934,7 +957,7 @@ export function createMahjongMatchRuntime({
     }
   }
 
-  async function teardownCompletedSoloMatch({ preserveCareerMatch = false, returnToIntermission = false } = {}) {
+  async function teardownCompletedSoloMatch({ preserveMatch = false, returnToIntermission = false } = {}) {
     const careerSlot = careerStore?.activeSlot;
     session?.cancelScheduledActions();
     tableController.syncMatchMusic({ enabled: false });
@@ -944,7 +967,7 @@ export function createMahjongMatchRuntime({
     tableController.reset();
     ui.result.commit({ suppressed: true });
     ui.loading.commit({ visible: false });
-    if (!preserveCareerMatch || !careerSlot) soloSaveController.clear();
+    if (!preserveMatch) soloSaveController.clear();
     if (careerSlot) {
       careerStore.deactivate();
       soloSaveController.set(readMahjongSoloSave());

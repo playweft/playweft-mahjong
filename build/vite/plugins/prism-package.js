@@ -13,6 +13,20 @@ const entry = (url, bytes) => ({ url, bytes: Buffer.byteLength(bytes), sha256: d
 export function prismPackage() {
   let root, base;
   let modules;
+  // Vite serves .gz with Content-Encoding, but the manifest hashes the gzip
+  // file itself. Send those exact bytes for both local servers.
+  function serveCompressedTable(server, directory) {
+    const file = DIRECTORY + "hand-shape-v4.bin.gz";
+    server.middlewares.use(async (request, response, next) => {
+      if (request.url?.split("?")[0] !== base + file) return next();
+      try {
+        const bytes = await readFile(resolve(root, directory, file));
+        response.setHeader("Content-Type", "application/octet-stream");
+        response.setHeader("Cache-Control", "no-cache");
+        response.end(bytes);
+      } catch (error) { next(error); }
+    });
+  }
   // Self-contained ESM can be imported from a cached Blob without a service
   // worker, a runtime import rewriter, or fetching relative dependencies.
   function buildModules() {
@@ -29,7 +43,9 @@ export function prismPackage() {
   return {
     name: "prism-package",
     configResolved(config) { root = config.root; base = config.base; },
+    configurePreviewServer(server) { serveCompressedTable(server, server.config.build.outDir); },
     configureServer(server) {
+      serveCompressedTable(server, server.config.publicDir);
       server.watcher.on("change", (file) => {
         if (file.startsWith(resolve(root, "src/runtime/prism"))) modules = undefined;
       });

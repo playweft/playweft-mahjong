@@ -2,7 +2,7 @@ import { createLocalLuaGame } from "../local-lua-game.js";
 
 import { evaluatePrismCareerDecision } from "../../game/career/prism-review.js";
 import { createPrismPolicy } from "../prism-webgpu.js";
-import { createNeuralGameAi } from "../neural-game-ai.js";
+import { createNeuralGameAi, prismUnavailableError } from "../neural-game-ai.js";
 import { replayAnalysisRequest } from "../../game/replay/ai-analysis.js";
 
 let game;
@@ -37,7 +37,13 @@ async function handle(type, payload) {
     const prismPlayerIds = payload.options?.prismPlayerIds;
     policy = createPrismPolicy({ enabled: payload.options?.aiPolicy !== "lua" && prismPlayerIds?.length !== 0,
       resourceMode: payload.options?.resourceMode, resourcePolicy: payload.options?.resourcePolicy, buildVersion: payload.options?.buildVersion });
-    neuralAi = createNeuralGameAi(game, policy, { prismPlayerIds, requirePrism: payload.options?.requirePrism === true });
+    const requirePrism = payload.options?.requirePrism === true;
+    if (requirePrism) {
+      // Fail before the deal if a worker cannot create the required GPU session.
+      const ready = await policy.prepare().catch((error) => { throw prismUnavailableError(error); });
+      if (!ready) throw prismUnavailableError();
+    }
+    neuralAi = createNeuralGameAi(game, policy, { prismPlayerIds, requirePrism });
     return {
       matchId: game.matchId,
       projection: game.view(payload.viewerId),

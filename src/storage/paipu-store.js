@@ -64,6 +64,7 @@ async function saveCompletedRecord(
   if (normalized.contentScore === undefined && isContentScore(previous?.contentScore)) {
     normalized = { ...normalized, contentScore: previous.contentScore };
   }
+  if (normalized.contentScore !== undefined) delete normalized.pendingSkill;
   const byteSize = encodedByteSize(normalized);
   if (byteSize > maxRecordBytes) return { saved: false, reason: "record_too_large" };
 
@@ -147,7 +148,10 @@ function withPaipuContentScore(record, summary, contentScore) {
   if (record?.status !== "completed" || !summary ||
       (record.contentScore === contentScore && summary.contentScore === contentScore)) return null;
   const updated = { ...record, contentScore };
-  return { record: updated, summary: { ...summary, contentScore, byteSize: encodedByteSize(updated) } };
+  delete updated.pendingSkill;
+  const nextSummary = { ...summary, contentScore, byteSize: encodedByteSize(updated) };
+  delete nextSummary.contentScorePending;
+  return { record: updated, summary: nextSummary };
 }
 
 async function setMahjongPaipuContentScoreImpl(id, contentScore, options) {
@@ -206,6 +210,7 @@ export function summarizeMahjongPaipu(record, byteSize = encodedByteSize(record)
     rank: Number(record.final.ranks[localSeatIndex]) || 0,
     handCount: record.hands.length,
     ...(isContentScore(record.contentScore) ? { contentScore: record.contentScore } : {}),
+    ...(record.pendingSkill?.observations?.length ? { contentScorePending: true } : {}),
     byteSize,
     pinned: Boolean(record.pinned),
   };

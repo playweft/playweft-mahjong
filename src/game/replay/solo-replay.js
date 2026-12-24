@@ -7,16 +7,19 @@ export async function replayMahjongSoloSave({
   game,
   save,
   playerId,
+  requirePrism = false,
   onCheckpointError = (error) =>
     console.warn(
       "Mahjong save checkpoint was unusable; replaying full log",
       error,
     ),
 }) {
+  // Replaying older logs reconstructs the public history required by Prism.
+  const checkpoint = requirePrism && !save.checkpoint?.state?.prismHistory ? undefined : save.checkpoint;
   const replayed = await game.replayActions(save.actions, {
-    checkpoint: save.checkpoint,
-    checkpointActionIndex: save.checkpoint?.actionIndex,
-    restart: !save.checkpoint,
+    checkpoint,
+    checkpointActionIndex: checkpoint?.actionIndex,
+    restart: !checkpoint,
     viewerId: playerId,
   });
   if (replayed?.checkpointError) {

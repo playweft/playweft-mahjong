@@ -104,6 +104,7 @@
     "confirmDelete": "Delete offline resources? You will need to download them again for offline use."
   },
   "aiResources": {
+    "required": "The AI module is unavailable. Check WebGPU support on your device and try again.",
     "package": "AI modules",
     "complete": "Downloaded",
     "repair": "Complete download",

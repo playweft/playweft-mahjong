@@ -13,7 +13,7 @@ export function createMahjongLobbyMenu({
   confirm,
   startCareer,
   showError,
-  prepareCareerResources = async () => true,
+  prepareAiResources = async () => true,
   cancelResourceDownload,
   prepareContentScores,
 }) {
@@ -24,24 +24,38 @@ export function createMahjongLobbyMenu({
     transitioning = false,
     pending = false,
     destroyed = false;
-  let careerPreparation;
+  let resourcePreparation;
   let openingDone, finishOpening, openingReadTimer;
   function prepareResources(options) {
-    if (careerPreparation) return careerPreparation;
-    const task = Promise.resolve().then(() => destroyed ? false : prepareCareerResources(options)).catch((error) => {
+    if (resourcePreparation) return resourcePreparation;
+    const task = Promise.resolve().then(() => destroyed ? false : prepareAiResources(options)).catch((error) => {
       if (!destroyed) showError(error.message || "模块下载失败，请重试");
       return false;
     }).finally(() => {
-      if (careerPreparation === task) careerPreparation = undefined;
+      if (resourcePreparation === task) resourcePreparation = undefined;
     });
-    careerPreparation = task;
+    resourcePreparation = task;
     return task;
+  }
+  async function prepareTraining() {
+    if (transitioning || pending || destroyed || setup.hidden || setup.dataset.room === "true") return false;
+    pending = true;
+    refresh();
+    try {
+      return await prepareResources({ requirePrism: true }) &&
+        !destroyed && !setup.hidden && setup.dataset.room !== "true";
+    } finally {
+      pending = false;
+      refresh();
+    }
   }
   const motionDuration = (duration) =>
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0 : duration;
   const pause = (duration) => new Promise((resolve) => window.setTimeout(resolve, motionDuration(duration)));
   async function navigate(next, { animate = true, focus = true, slot = null } = {}) {
     if (transitioning || pending || destroyed) return;
+    // The room host shares the match-length menu but never runs local opponents.
+    if (next === "training" && setup.dataset.room !== "true" && !await prepareTraining()) return;
     transitioning = true;
     view.commit({ transitioning: true, fading: true });
     let finishNavigation;
@@ -50,7 +64,7 @@ export function createMahjongLobbyMenu({
       await navigationDone;
       await openingDone;
     } });
-    else cancelResourceDownload?.();
+    else if (next !== "training") cancelResourceDownload?.();
     try {
       if (animate) await pause(160);
       if (destroyed) return;
@@ -178,6 +192,7 @@ export function createMahjongLobbyMenu({
   refresh();
   return {
     refresh,
+    prepareTraining,
     showCareer: () => navigate("career", { animate: false, focus: false }),
     showIntermission(slot) {
       if (page === "intermission" && intermissionSlot === slot) refresh();

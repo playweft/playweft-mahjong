@@ -51,8 +51,8 @@ test("saved Prism identities survive normalization, action journals and reloads"
   assert.deepEqual(createMahjongSoloSave({ ...save, prismPlayerIds: [] }).prismPlayerIds, []);
 });
 
-for (const [tier, count] of [["E1", 0], ["A1", 3], ["C2", null]]) {
-  test(`new ${tier} career games pass the selected roster to the worker and save`, async () => {
+for (const [tier, count] of [["E1", 0], ["A1", 3], ["C2", null], [undefined, 3]]) {
+  test(`new ${tier ?? "training"} games pass the selected roster to the worker and save`, async () => {
     let game;
     let save;
     let options;
@@ -60,7 +60,7 @@ for (const [tier, count] of [["E1", 0], ["A1", 3], ["C2", null]]) {
     const controller = createMahjongSoloMatchController({ elements, ui: createUiState(),
       getGame: () => game, setGame: (value) => game = value, getGameInitializing: () => false, setGameInitializing() {},
       getSoloSave: () => save, setSoloSave: (value) => save = value, getPlayerName: () => "玩家", getAutoActions: () => ({}),
-      getCareerTier: () => tier, getMatchRules: () => ({}), persistSave: async () => {},
+      isTraining: () => tier === undefined, getCareerTier: () => tier, getMatchRules: () => ({}), persistSave: async () => {},
       tableController: { syncMatchMusic() {}, async refresh() {} },
       themeController: { ready: Promise.resolve(), async rerollPortraits() {}, getPortraits: () => ({}) },
       settingsDialog: { setSoloMatchActive() {}, setEndMatchLabel() {} }, visualRendererReady: Promise.resolve(), beginSetupExit: () => Promise.resolve(),
@@ -68,6 +68,7 @@ for (const [tier, count] of [["E1", 0], ["A1", 3], ["C2", null]]) {
       createGame: async (value) => { options = value; return { initialProjection: { state: {} } }; },
     });
     await controller.initialize("hanchan");
+    assert.equal(Boolean(options.requirePrism), tier === undefined);
     assert.deepEqual(options.prismPlayerIds, save.prismPlayerIds);
     if (count === null) assert.ok(save.prismPlayerIds.length === 1 || save.prismPlayerIds.length === 2);
     else assert.equal(save.prismPlayerIds.length, count);

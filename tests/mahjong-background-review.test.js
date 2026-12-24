@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { createMahjongSoloSaveController } from "../src/app/solo-save-controller.js";
 import { createCareerStore } from "../src/storage/career-store.js";
-import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
+import { createMahjongSoloSave, normalizeMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import { evaluateCareerDecision } from "./fixtures/legacy-career/evaluate-decision.js";
 import { PRISM_SKILL_VERSION, PRISM_SKILL_DEFAULTS, prismSkillConfigKey } from "../src/game/career/prism-skill.js";
@@ -40,6 +40,45 @@ test("pending reviews do not hold the action journal and late results keep newer
   assert.equal(store.read(1).currentMatch.actions.length, 2);
   await controller.flushEvaluations();
   assert.equal(store.read(1).analysis.reviewed, 1, "flushing twice cannot count a decision twice");
+});
+
+test("training carries delayed reviews across hands and reloads but starts each rematch with fresh evidence", async () => {
+  const records = [];
+  let persisted;
+  const controller = createMahjongSoloSaveController({
+    isTraining: () => true, initialSave: save("practice"), humanId: human,
+    writeSave: (value) => { persisted = JSON.stringify(value); },
+    saveCompletedPaipu: (record) => { records.push(record); },
+  });
+  const turn = { state: { phase: "playing" } };
+  const review = deferred();
+  const checkpoint = deferred();
+  const first = { losses: [0, .005], selected: 0 };
+  const last = { losses: [.01, 0], selected: 0 };
+  await controller.persistAcceptedAction({ type: "discard", tileId: 1 }, human, turn, null, review.promise);
+  const hand = { state: { phase: "hand_ended" } };
+  const completingHand = controller.persistAcceptedAction({ type: "tsumo" }, "a", hand, {
+    checkpoint: () => checkpoint.promise,
+  });
+  review.resolve({ skillObservation: first });
+  await controller.flushEvaluations();
+  checkpoint.resolve({ ...hand, events: [], version: 2 });
+  await completingHand;
+  controller.set(normalizeMahjongSoloSave(JSON.parse(persisted)));
+  assert.equal(controller.get().actions.length, 2);
+  await controller.persistAcceptedAction({ type: "next_hand" }, human, turn);
+  const game = { exportPaipu: () => ({ id: `practice:${records.length + 1}`, status: "completed" }) };
+  const finish = (evaluation) => controller.persistAcceptedAction({ type: "tsumo" }, human,
+    { state: { matchEnded: true } }, game, Promise.resolve(evaluation));
+  await finish({ skillObservation: last });
+  assert.deepEqual(records[0].pendingSkill.observations, [first, last]);
+  await controller.persistAcceptedAction({ type: "new_match" }, human, turn);
+  assert.equal(controller.get().trainingSkill, undefined);
+  await finish({ skillObservation: last });
+  assert.deepEqual(records[1].pendingSkill.observations, [last]);
+  await controller.persistAcceptedAction({ type: "new_match" }, human, turn);
+  await finish({ unavailable: true });
+  assert.equal(records[2].pendingSkill, undefined);
 });
 
 test("final placement waits for earlier reviews before choosing the grade", async () => {

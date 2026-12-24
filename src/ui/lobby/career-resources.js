@@ -32,7 +32,10 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
   const resources = {
     prepare(options) {
       if (clearing) return clearing.then(() => resources.prepare(options));
-      if (!window.navigator.gpu) return Promise.resolve(true);
+      if (!window.navigator.gpu) {
+        if (options?.requirePrism) return Promise.reject(new Error(t("aiResources.required")));
+        return Promise.resolve(true);
+      }
       if (preparation) return preparation;
       const operation = new AbortController();
       controller = operation;

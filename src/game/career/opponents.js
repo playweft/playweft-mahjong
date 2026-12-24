@@ -37,7 +37,7 @@ function rosterRandom(seed) {
 }
 
 export function careerPrismPlayers({ tier, seed, playerIds, humanId = HUMAN_ID }) {
-  // Placement and practice retain their existing default policy.
+  // Placement has no league tier and uses the default policy.
   if (tier == null) return undefined;
   return selectPrismPlayers(careerPrismTarget(tier), playerIds.filter((id) => id !== humanId), rosterRandom(seed));
 }

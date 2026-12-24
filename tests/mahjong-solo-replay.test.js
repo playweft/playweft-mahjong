@@ -64,3 +64,19 @@ test("mahjong replay keeps the saved action log intact when replay is rejected",
   );
   assert.deepEqual(save, originalSave);
 });
+
+test("strict Prism matches rebuild missing public history and keep compatible checkpoints", async () => {
+  const save = { checkpoint: { actionIndex: 1, state: {} }, actions: [{ actorId: "human", action: { type: "pass" } }] };
+  const game = { async replayActions(actions, options) {
+    assert.equal(actions, save.actions);
+    return { projection: options };
+  } };
+  const replay = () => replayMahjongSoloSave({ game, save, playerId: "human", requirePrism: true });
+  const rebuilt = await replay();
+  assert.equal(rebuilt.restart, true);
+  assert.equal(rebuilt.checkpoint, undefined);
+  save.checkpoint.state.prismHistory = [{ type: "start_kyoku" }];
+  const resumed = await replay();
+  assert.equal(resumed.restart, false);
+  assert.equal(resumed.checkpointActionIndex, 1);
+});

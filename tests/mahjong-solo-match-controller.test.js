@@ -6,7 +6,7 @@ import { createMahjongSoloSave } from "../src/game/replay/solo-save.js";
 import { HUMAN_ID, PLAYERS } from "../src/game/rules/constants.js";
 import { mahjongOpeningDealerSeat } from "../src/game/rules/seat-order.js";
 
-function fixture(matchType, { failReplay = false, prismPlayerIds, tier, finals } = {}) {
+function fixture(matchType, { failReplay = false, prismPlayerIds, tier, finals, training = false } = {}) {
   const save = createMahjongSoloSave({
     randomSeed: "0123456789abcdef0123456789abcdef",
     matchId: "saved-match",
@@ -41,10 +41,11 @@ function fixture(matchType, { failReplay = false, prismPlayerIds, tier, finals }
     getGameInitializing: () => initializing,
     setGameInitializing: (next) => { initializing = next; },
     getSoloSave: () => save,
+    isTraining: () => training,
     getCareerTier: () => tier,
     getCareerFinals: () => finals,
-    setSoloSave: (save) => finals ? calls.push(["save", save]) : assert.fail("must not replace saved match"),
-    persistSave: async (save) => finals ? calls.push(["persist", save]) : assert.fail("must not rewrite saved match"),
+    setSoloSave: (save) => finals || training ? calls.push(["save", save]) : assert.fail("must not replace saved match"),
+    persistSave: async (save) => finals || training ? calls.push(["persist", save]) : assert.fail("must not rewrite saved match"),
     getPlayerName: () => "新玩家",
     setPlayerName: (name) => calls.push(["name", name]),
     setAutoActions() {}, syncAutoActionControls() {},
@@ -67,6 +68,18 @@ function fixture(matchType, { failReplay = false, prismPlayerIds, tier, finals }
 }
 
 for (const matchType of ["east", "hanchan"]) {
+  test(`resuming ${matchType} training enforces three Prism opponents on existing saves`, async () => {
+    const f = fixture(matchType, { training: true, prismPlayerIds: matchType === "east" ? [] : ["mahjong-ai-1"] });
+    await f.controller.initialize(matchType);
+    const options = f.calls.find(([name]) => name === "create")[1];
+    const saved = f.calls.find(([name]) => name === "persist")[1];
+    assert.equal(options.requirePrism, true);
+    assert.deepEqual(new Set(options.prismPlayerIds), new Set(PLAYERS.filter(({ id }) => id !== HUMAN_ID).map(({ id }) => id)));
+    assert.deepEqual(saved.prismPlayerIds, options.prismPlayerIds);
+    assert.equal(saved.matchId, f.save.matchId);
+    assert.deepEqual(saved.actions, f.save.actions);
+  });
+
   test(`Mahjong waits for the ${matchType} lobby button before resuming its save`, async () => {
     const f = fixture(matchType);
     assert.equal(f.save.matchType, matchType);
