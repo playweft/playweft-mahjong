@@ -16,6 +16,7 @@ export function buildCompletedRoomPaipuRecord({
   return {
     ...paipu,
     roomFragment: true,
+    lobbyMode: "friends",
     id: `${matchId}:room`,
     viewerPlayerId: typeof viewerPlayerId === "string" ? viewerPlayerId : "",
     ...(completed ? { completedAtMs } : {}),

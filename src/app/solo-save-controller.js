@@ -112,10 +112,12 @@ export function createMahjongSoloSaveController({
     if (deferredEvaluation && !projection?.state?.matchEnded)
       deferEvaluation(deferredEvaluation, next.matchId, generation);
     if (!projection?.state?.matchEnded || !game?.exportPaipu || generation !== saveGeneration) return;
-    const trainingSkill = isTraining() ? save.trainingSkill : null;
+    const training = isTraining();
+    const trainingSkill = training ? save.trainingSkill : null;
     try {
       const paipu = {
         ...(await game.exportPaipu()),
+        lobbyMode: training ? "training" : "career",
         viewerPlayerId: game.playerId || humanId,
         ...(trainingSkill?.observations.length ? { pendingSkill: trainingSkill } : {}),
       };

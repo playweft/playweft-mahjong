@@ -7,7 +7,8 @@ import {
   summarizeMahjongPaipu,
   validateMahjongPaipu,
 } from "../src/storage/paipu-store.js";
-import { createMahjongCompletedPaipuSaver } from "../src/game/replay/completed-paipu.js";
+import { createMahjongCompletedPaipuSaver, fillLegacyPaipuModes } from "../src/game/replay/completed-paipu.js";
+import { createCareer } from "../src/game/career/career.js";
 
 const HUMAN_ID = "human";
 const PLAYERS = [
@@ -18,6 +19,20 @@ const PLAYERS = [
 ];
 
 const seedFor = (value) => value.toString(16).padStart(32, "0");
+
+test("legacy replay modes use known career matches and leave ambiguous solo hanchans unlabeled", () => {
+  const career = createCareer();
+  career.placement.push({ matchId: "solo-first" });
+  career.recentMatches = [{ matchId: "solo-ranked", phase: "ranked", season: 1, number: 1 }];
+  const summaries = [
+    { id: "solo-first:1" }, { id: "solo-ranked:1" }, { id: "a:room" },
+    { id: "solo-b:1", matchType: "east" }, { id: "solo-c:2", matchType: "hanchan" },
+    { id: "solo-d:1", matchType: "hanchan" }, { id: "solo-e:1", lobbyMode: "training" },
+  ];
+  fillLegacyPaipuModes(summaries, [null, career]);
+  assert.deepEqual(summaries.map((summary) => summary.lobbyMode),
+    ["career", "career", "friends", "training", "training", undefined, "training"]);
+});
 
 test("completed Mahjong paipu writes are deduplicated by match id", async () => {
   const writes = [];

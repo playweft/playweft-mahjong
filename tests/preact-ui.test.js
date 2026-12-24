@@ -239,6 +239,57 @@ test("customization opens the theme picker as a second page and returns to the a
   assert.equal(settings.hidden, true);
 });
 
+function replaySummary(id, contentScore) {
+  return {
+    id, contentScore, viewerPlayerId: "me",
+    players: ["a", "b", "me", "c"].map((id, index) => ({
+      id, name: id, seat: index + 1, score: [16000, 41000, 28000, 15000][index],
+    })),
+  };
+}
+
+test("replay metadata shows the lobby mode before the localized player count and match length", (t) => {
+  const { document } = fixture(t);
+  const { lobby, replayPanel } = uiStateFor(document);
+  lobby.commit({ dialog: "paipu-panel" });
+  const three = replaySummary("three").players.slice(0, 3);
+  replayPanel.commit({ summaries: [
+    { ...replaySummary("1"), lobbyMode: "career", matchType: "hanchan" },
+    { ...replaySummary("2"), lobbyMode: "training", matchType: "east" },
+    { ...replaySummary("3"), lobbyMode: "friends", matchType: "hanchan", players: three },
+    { ...replaySummary("4"), matchType: "east", players: three },
+    { ...replaySummary("5"), matchType: "hanchan" },
+  ] });
+  const rows = [...document.querySelectorAll(".paipu-entry-meta")];
+  assert.deepEqual(rows.map((row) => [...row.querySelectorAll("span")].map((label) => label.textContent)), [
+    ["雀生涯", "四人南"], ["修練戦", "四人东"], ["友人戦", "三人南"], ["三人东"], ["四人南"],
+  ]);
+});
+
+test("replay badges follow the viewer after sorting and use the content score thresholds", (t) => {
+  const { document } = fixture(t);
+  const { lobby, replayPanel } = uiStateFor(document);
+  lobby.commit({ dialog: "paipu-panel" });
+  const cases = [
+    [100, "gold"], [90, "gold"], [89.9, "purple"], [85, "purple"],
+    [84.9, "blue"], [80, "blue"], [79.9, "green"], [75, "green"],
+    [74.9, "white"], [0, "white"], [undefined, null],
+  ];
+  replayPanel.commit({ summaries: cases.map(([score], i) => replaySummary(String(i), score)) });
+  const entries = document.querySelectorAll(".paipu-entry");
+  assert.equal(entries.length, cases.length);
+  cases.forEach(([score, color], index) => {
+    const entry = entries[index];
+    const players = entry.querySelectorAll(".paipu-entry-player");
+    assert.equal(players[1].classList.contains("is-local"), true);
+    assert.equal(entry.querySelectorAll(".paipu-entry-content-score").length, color ? 1 : 0);
+    if (!color) return;
+    const badge = players[1].querySelector(".paipu-entry-player-score + .paipu-entry-content-score");
+    assert.equal(badge.dataset.color, color);
+    assert.equal(badge.textContent, score.toFixed(1));
+  });
+});
+
 test("a late replay list cannot replace the next dialog's records", async (t) => {
   const { document } = fixture(t);
   const { lobby } = uiStateFor(document);
@@ -260,7 +311,7 @@ test("a late replay list cannot replace the next dialog's records", async (t) =>
   dialog.querySelector(".settings-dialog-close").click();
   assert.equal(panel.isOpen(), false);
   entry.click();
-  pending[1]([{ id: "new", contentScore: 87.2 }]);
+  pending[1]([replaySummary("new", 87.2)]);
   await loading;
   pending[0]([]);
   await firstLoad;

@@ -17,12 +17,14 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 function fixture() {
+  const records = [];
   const entries = new Map();
   const store = createCareerStore({ getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) });
   store.activate(1);
   const controller = createMahjongSoloSaveController({ initialSave: save("first"),
+    saveCompletedPaipu: (record) => { records.push(record); },
     writeSave: (...args) => store.persistMatch(...args), clearSave: () => store.clearMatch() });
-  return { store, controller };
+  return { store, controller, records };
 }
 
 test("pending reviews do not hold the action journal and late results keep newer AI actions", async () => {
@@ -79,10 +81,11 @@ test("training carries delayed reviews across hands and reloads but starts each 
   await controller.persistAcceptedAction({ type: "new_match" }, human, turn);
   await finish({ unavailable: true });
   assert.equal(records[2].pendingSkill, undefined);
+  assert.deepEqual(records.map((record) => record.lobbyMode), ["training", "training", "training"]);
 });
 
 test("final placement waits for earlier reviews before choosing the grade", async () => {
-  const { store, controller } = fixture();
+  const { store, controller, records } = fixture();
   const state = { phase: "hand_ended", matchEnded: true, players: [human, "a", "b", "c"], scores: [30000, 25000, 24000, 21000] };
   for (const id of ["first", "second"]) {
     const current = save(id);
@@ -103,12 +106,14 @@ test("final placement waits for earlier reviews before choosing the grade", asyn
   let finished = false;
   const settlement = controller.persistAcceptedAction({ type: "pass" }, "a", { state }, {
     checkpoint: async () => ({ state, events: [], version: 2 }),
+    exportPaipu: () => ({ id: "third:1", status: "completed" }),
   }).then(() => { finished = true; });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(finished, false);
   assert.equal(store.read(1).placement.length, 2);
   review.resolve({ ...evaluation, skillObservation: { losses: [0, .005], selected: 0 } });
   await settlement;
+  assert.equal(records[0].lobbyMode, "career");
   assert.equal(store.read(1).tier, null, "the raw reviews must still wait for the match posterior");
   store.recordSkillEstimate(1, "third", { version: PRISM_SKILL_VERSION, config: PRISM_SKILL_DEFAULTS,
     observations: 1, score: { mean: 86 }, diagnostics: { converged: true } });

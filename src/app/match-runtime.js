@@ -60,7 +60,7 @@ import {
   setMahjongPaipuContentScore,
   setMahjongPaipuPinned,
 } from "../storage/paipu-store.js";
-import { createMahjongCompletedPaipuSaver } from "../game/replay/completed-paipu.js";
+import { createMahjongCompletedPaipuSaver, fillLegacyPaipuModes } from "../game/replay/completed-paipu.js";
 import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
@@ -195,6 +195,7 @@ export function createMahjongMatchRuntime({
         else if (await syncCareerPaipuScore(slot, matchId, score)) summary.contentScore = score;
       }
     }
+    fillLegacyPaipuModes(summaries, careers);
     prepareCareerContentScores(careers);
     return summaries;
   }

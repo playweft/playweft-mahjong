@@ -5,7 +5,7 @@ import { Icon } from "../shared/Icon.jsx";
 import { useTranslation } from "../../i18n/preact.jsx";
 
 function summaryPlayers(summary) {
-  return Array.isArray(summary?.players) && summary.players.length === 4
+  return Array.isArray(summary?.players) && [3, 4].includes(summary.players.length)
     ? summary.players
         .map((player, index) => ({
           seat: Number(player?.seat) || index + 1,
@@ -20,6 +20,15 @@ function summaryPlayers(summary) {
         )
     : [];
 }
+
+function contentScoreColor(score) {
+  if (score >= 90) return "gold";
+  if (score >= 85) return "purple";
+  if (score >= 80) return "blue";
+  if (score >= 75) return "green";
+  return "white";
+}
+
 export function ReplayPanel() {
   const [state, panel] = useUiModel("replayPanel");
   const { t, i18n } = useTranslation();
@@ -48,11 +57,15 @@ export function ReplayPanel() {
         {summaries.map((summary) => {
           const date = new Date(Number(summary.endedAtMs));
           const validDate = Number.isFinite(date.getTime());
+          const players = summaryPlayers(summary);
+          const mode = ["career", "training", "friends"].includes(summary.lobbyMode)
+            ? t(`lobby.${summary.lobbyMode}`) : null;
+          const matchType = summary.matchType === "hanchan" ? "hanchan" : "east";
           return (
             <li key={summary.id} class="paipu-entry">
               <div class="paipu-entry-info">
                 <div class="paipu-entry-players">
-                  {summaryPlayers(summary).map((player) => {
+                  {players.map((player) => {
                     const Tag = player.isLocal ? "strong" : "span";
                     const name =
                       player.name ||
@@ -68,17 +81,24 @@ export function ReplayPanel() {
                         <Tag class="paipu-entry-player-score">
                           {player.score}
                         </Tag>
+                        {player.isLocal && Number.isFinite(summary.contentScore) && (
+                          <span
+                            class="paipu-entry-content-score"
+                            data-color={contentScoreColor(summary.contentScore)}
+                            title={t("career.contentScore")}
+                          >
+                            {summary.contentScore.toFixed(1)}
+                          </span>
+                        )}
                       </div>
                     );
                   })}
                 </div>
                 <div class="paipu-entry-meta">
+                  {mode && <span>{mode}</span>}
                   <span class="paipu-entry-match-type">
-                    {t(summary.matchType === "hanchan" ? "lobby.south" : "lobby.east")}
+                    {t(`replay.matchType.${players.length || 4}.${matchType}`)}
                   </span>
-                  {Number.isFinite(summary.contentScore) && <span>
-                    {t("career.contentScore")} {summary.contentScore.toFixed(1)}
-                  </span>}
                   <time
                     dateTime={validDate ? date.toISOString() : undefined}
                   >

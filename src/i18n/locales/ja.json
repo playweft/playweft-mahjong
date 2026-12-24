@@ -152,6 +152,10 @@
     "finalsRules": "決勝：A1で1期の合計が+{{points}} pt以上なら、{{matches}}半荘の雀王決定戦へ進出。全員0 ptから開始し、合計1位が雀王になります。"
   },
   "replay": {
+    "matchType": {
+      "4": {"east": "四人東", "hanchan": "四人南"},
+      "3": {"east": "三人東", "hanchan": "三人南"}
+    },
     "empty": "対局記録はまだありません",
     "readError": "牌譜を読み込めませんでした",
     "unknownTime": "日時不明",

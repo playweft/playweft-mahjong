@@ -157,14 +157,14 @@
 
 .paipu-entry-players {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 36px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 36px;
   min-width: 0;
 }
 
 .paipu-entry-player {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto 72px;
   min-width: 0;
   gap: 10px;
   align-items: baseline;
@@ -194,6 +194,39 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.paipu-entry-content-score {
+  align-self: center;
+  justify-self: end;
+  width: 62px;
+  border-radius: 6px;
+  color: #13201f;
+  font-size: 0.75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.paipu-entry-content-score[data-color="gold"] {
+  background: #f6cc68;
+}
+
+.paipu-entry-content-score[data-color="purple"] {
+  background: #c9a9ff;
+}
+
+.paipu-entry-content-score[data-color="blue"] {
+  background: #8ecaff;
+}
+
+.paipu-entry-content-score[data-color="green"] {
+  background: #8edcb0;
+}
+
+.paipu-entry-content-score[data-color="white"] {
+  background: #fff;
 }
 
 .paipu-entry-meta {

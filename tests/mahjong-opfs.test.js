@@ -67,11 +67,12 @@ test("only embedded Safari selects OPFS, including iPad desktop mode", () => {
 for (const backend of ["OPFS", "IndexedDB"]) {
   test(`${backend} can finish a pending training score after reload and releases the evidence`, async () => {
     const options = backend === "OPFS" ? { opfs: await filesystem().open() } : { indexedDB: new IDBFactory() };
-    const practice = record("practice:2");
+    const practice = { ...record("practice:2"), lobbyMode: "training" };
     const observations = [{ losses: [0, .005], selected: 0 }];
     await saveMahjongPaipu({ ...practice, pendingSkill: { version: PRISM_SKILL_VERSION, observations } }, options);
     await setMahjongPaipuPinned(practice.id, true, options);
     const [before] = await listMahjongPaipuSummaries(options);
+    assert.equal(before.lobbyMode, "training");
     assert.equal(before.contentScorePending, true);
     assert.equal(before.pendingSkill, undefined);
     let attempts = 0;
@@ -90,6 +91,7 @@ for (const backend of ["OPFS", "IndexedDB"]) {
     assert.equal((await listMahjongPaipuSummaries(options))[0].contentScorePending, true);
     await scores.prepare(before.id);
     const [after] = await listMahjongPaipuSummaries(options);
+    assert.equal(after.lobbyMode, "training");
     assert.equal(after.contentScore, 78.25);
     assert.equal(after.contentScorePending, undefined);
     assert.equal(after.pinned, true);
@@ -98,7 +100,7 @@ for (const backend of ["OPFS", "IndexedDB"]) {
 
   test(`${backend} attaches a late content score to the replay and its list entry`, async () => {
     const options = backend === "OPFS" ? { opfs: await filesystem().open() } : { indexedDB: new IDBFactory() };
-    const placement = record("placement:1", 2);
+    const placement = { ...record("placement:1", 2), lobbyMode: "career" };
     assert.equal(await setMahjongPaipuContentScore(placement.id, 82.46, options), false);
     await saveMahjongPaipu(placement, options);
     await saveMahjongPaipu(record("practice:1"), options);
@@ -106,9 +108,10 @@ for (const backend of ["OPFS", "IndexedDB"]) {
       setMahjongPaipuPinned(placement.id, true, options),
       setMahjongPaipuContentScore(placement.id, 82.46, options),
     ]);
-    await saveMahjongPaipu(placement, options);
+    await saveMahjongPaipu(record("placement:1", 2), options);
     assert.deepEqual(await loadMahjongPaipu(placement.id, options), { ...placement, contentScore: 82.46 });
     const [placementSummary, practiceSummary] = await listMahjongPaipuSummaries(options);
+    assert.equal(placementSummary.lobbyMode, "career");
     assert.equal(placementSummary.contentScore, 82.46);
     assert.equal(placementSummary.pinned, true);
     assert.equal(practiceSummary.contentScore, undefined);

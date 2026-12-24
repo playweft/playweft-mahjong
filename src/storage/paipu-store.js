@@ -61,6 +61,7 @@ async function saveCompletedRecord(
 ) {
   const summaries = await readAll(db, "matches");
   const previous = summaries.find((entry) => entry.id === normalized.id);
+  if (!normalized.lobbyMode && previous?.lobbyMode) normalized.lobbyMode = previous.lobbyMode;
   if (normalized.contentScore === undefined && isContentScore(previous?.contentScore)) {
     normalized = { ...normalized, contentScore: previous.contentScore };
   }
@@ -202,6 +203,7 @@ export function summarizeMahjongPaipu(record, byteSize = encodedByteSize(record)
   return {
     id: record.id,
     endedAtMs: record.completedAtMs,
+    ...(record.lobbyMode ? { lobbyMode: record.lobbyMode } : {}),
     matchType: record.game.matchType,
     viewerPlayerId: record.viewerPlayerId,
     playerName: localPlayer?.name || "",

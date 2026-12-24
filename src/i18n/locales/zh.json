@@ -152,6 +152,10 @@
     "finalsRules": "决赛：A1 每期达到 +{{points}} pt，进入 {{matches}} 场雀王决赛。四人从零累计成绩，第一名获得雀王。"
   },
   "replay": {
+    "matchType": {
+      "4": {"east": "四人东", "hanchan": "四人南"},
+      "3": {"east": "三人东", "hanchan": "三人南"}
+    },
     "empty": "还没有完成的对局",
     "readError": "牌谱暂时无法读取",
     "unknownTime": "未知时间",

@@ -152,6 +152,10 @@
     "finalsRules": "Finals: an A1 season total of at least +{{points}} pt qualifies for the {{matches}}-hanchan Jakuou Finals. Everyone starts at zero; the highest total wins the title."
   },
   "replay": {
+    "matchType": {
+      "4": {"east": "4-Player East", "hanchan": "4-Player South"},
+      "3": {"east": "3-Player East", "hanchan": "3-Player South"}
+    },
     "empty": "No completed games yet",
     "readError": "Unable to load replays",
     "unknownTime": "Unknown time",

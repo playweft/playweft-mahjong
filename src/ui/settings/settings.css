@@ -588,16 +588,15 @@
   white-space: pre-line;
 }
 
-.settings-theme-panel,
-.settings-appearance-panel {
-  width: min(100%, 1024px);
-  margin-inline: auto;
+.customize-dialog-body {
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
 }
 
-.settings-appearance-panel > * {
-  flex-shrink: 0;
+.customize-dialog-body > section {
+  max-width: 1024px;
+  margin-inline: auto;
 }
 
 .current-theme {

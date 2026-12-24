@@ -1,3 +1,27 @@
+import { careerPaipuId, careerRecentMatches } from "../career/match-history.js";
+
+// Older solo hanchans can belong to either mode. Missing career history
+// alone cannot identify a training match, so leave ambiguous entries unlabeled.
+export function fillLegacyPaipuModes(summaries, careers) {
+  const missing = summaries.filter((summary) => !summary.lobbyMode);
+  if (!missing.length) return;
+  const careerIds = new Set();
+  for (const career of careers) {
+    if (!career) continue;
+    const matches = [...careerRecentMatches(career), ...career.placement, ...(career.pendingPaipuScores ?? [])];
+    for (const { matchId } of matches) careerIds.add(careerPaipuId(matchId));
+  }
+  for (const summary of missing) {
+    const { id, matchType } = summary;
+    if (careerIds.has(id)) summary.lobbyMode = "career";
+    else if (id.endsWith(":room")) summary.lobbyMode = "friends";
+    // Career always starts a fresh hanchan. Only practice can have a rematch index.
+    else if (id.startsWith("solo-") && (matchType === "east" || Number(id.split(":").at(-1)) > 1)) {
+      summary.lobbyMode = "training";
+    }
+  }
+}
+
 /**
  * Serializes paipu writes while a room can deliver the same result projection
  * more than once. Completed records are deduplicated permanently; intermediate

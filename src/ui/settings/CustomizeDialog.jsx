@@ -117,9 +117,11 @@ export function CustomizeDialog() {
       title={t(state.choosing ? "settings.theme.choose" : "lobby.customize")}
       onBack={state.choosing ? () => view.commit({ choosing: false }) : undefined}
     >
-      {state.choosing
-        ? <ThemePicker {...state} />
-        : <ThemeOptions {...state} onChoose={() => view.commit({ choosing: true })} />}
+      <div class="customize-dialog-body" key={state.choosing ? "picker" : "options"}>
+        {state.choosing
+          ? <ThemePicker {...state} />
+          : <ThemeOptions {...state} onChoose={() => view.commit({ choosing: true })} />}
+      </div>
     </LobbyDialog>
   );
 }

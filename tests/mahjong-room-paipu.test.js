@@ -47,6 +47,7 @@ test("buildCompletedRoomPaipuRecord carries room presentation data explicitly", 
   });
 
   assert.equal(record.id, "match-123:room");
+  assert.equal(record.lobbyMode, "friends");
   assert.equal(record.viewerPlayerId, "p1");
   assert.equal(record.completedAtMs, 123456);
   assert.deepEqual(record.playerPresentations, playerPresentations);
@@ -95,6 +96,7 @@ test("room paipu fragments merge by global hand index", () => {
   const completed = mergeRoomPaipuFragmentRecord(progress, finalFragment);
 
   assert.equal(completed.status, "completed");
+  assert.equal(completed.lobbyMode, "friends");
   assert.equal(completed.completedAtMs, 987654);
   assert.deepEqual(completed.hands.map((entry) => entry.index), [0, 1]);
   assert.deepEqual(completed.playerPresentations, {
