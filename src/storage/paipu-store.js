@@ -1,3 +1,4 @@
+import { PRISM_SKILL_VERSION } from "../game/career/prism-skill.js";
 import { usesMahjongOpfs } from "./environment.js";
 import { openMahjongPaipuOpfs } from "./paipu-opfs.js";
 import {
@@ -62,8 +63,10 @@ async function saveCompletedRecord(
   const summaries = await readAll(db, "matches");
   const previous = summaries.find((entry) => entry.id === normalized.id);
   if (!normalized.lobbyMode && previous?.lobbyMode) normalized.lobbyMode = previous.lobbyMode;
-  if (normalized.contentScore === undefined && isContentScore(previous?.contentScore)) {
-    normalized = { ...normalized, contentScore: previous.contentScore };
+  if (isContentScore(previous?.contentScore) && (normalized.contentScore === undefined ||
+      previous.contentScoreVersion === PRISM_SKILL_VERSION && normalized.contentScoreVersion !== PRISM_SKILL_VERSION)) {
+    normalized.contentScore = previous.contentScore;
+    if (previous.contentScoreVersion) normalized.contentScoreVersion = previous.contentScoreVersion;
   }
   if (normalized.contentScore !== undefined) delete normalized.pendingSkill;
   const byteSize = encodedByteSize(normalized);
@@ -145,12 +148,15 @@ function isContentScore(score) {
   return Number.isFinite(score) && score >= 0 && score <= 100;
 }
 
-function withPaipuContentScore(record, summary, contentScore) {
-  if (record?.status !== "completed" || !summary ||
-      (record.contentScore === contentScore && summary.contentScore === contentScore)) return null;
-  const updated = { ...record, contentScore };
+function withPaipuContentScore(record, summary, contentScore, contentScoreVersion = PRISM_SKILL_VERSION) {
+  if (record?.status !== "completed" || !summary) return null;
+  // An old deferred career write must never replace an already upgraded replay.
+  if (record.contentScoreVersion === PRISM_SKILL_VERSION && contentScoreVersion !== PRISM_SKILL_VERSION) return null;
+  if (record.contentScore === contentScore && summary.contentScore === contentScore &&
+      record.contentScoreVersion === contentScoreVersion && summary.contentScoreVersion === contentScoreVersion) return null;
+  const updated = { ...record, contentScore, contentScoreVersion };
   delete updated.pendingSkill;
-  const nextSummary = { ...summary, contentScore, byteSize: encodedByteSize(updated) };
+  const nextSummary = { ...summary, contentScore, contentScoreVersion, byteSize: encodedByteSize(updated) };
   delete nextSummary.contentScorePending;
   return { record: updated, summary: nextSummary };
 }
@@ -162,7 +168,7 @@ async function setMahjongPaipuContentScoreImpl(id, contentScore, options) {
     if (db.opfs) {
       const record = await readOne(db, "records", id);
       const summary = await readOne(db, "matches", id);
-      const updated = withPaipuContentScore(record, summary, contentScore);
+      const updated = withPaipuContentScore(record, summary, contentScore, options.scoreVersion);
       if (!updated) return false;
       await writeRecords(db, updated.record, updated.summary, []);
       return true;
@@ -177,7 +183,7 @@ async function setMahjongPaipuContentScoreImpl(id, contentScore, options) {
       const recordRequest = records.get(id);
       const summaryRequest = matches.get(id);
       summaryRequest.onsuccess = () => {
-        const updated = withPaipuContentScore(recordRequest.result, summaryRequest.result, contentScore);
+        const updated = withPaipuContentScore(recordRequest.result, summaryRequest.result, contentScore, options.scoreVersion);
         if (!updated) return;
         records.put(updated.record);
         matches.put(updated.summary);
@@ -212,6 +218,7 @@ export function summarizeMahjongPaipu(record, byteSize = encodedByteSize(record)
     rank: Number(record.final.ranks[localSeatIndex]) || 0,
     handCount: record.hands.length,
     ...(isContentScore(record.contentScore) ? { contentScore: record.contentScore } : {}),
+    ...(record.contentScoreVersion ? { contentScoreVersion: record.contentScoreVersion } : {}),
     ...(record.pendingSkill?.observations?.length ? { contentScorePending: true } : {}),
     byteSize,
     pinned: Boolean(record.pinned),

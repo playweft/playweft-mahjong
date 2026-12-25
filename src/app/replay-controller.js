@@ -11,6 +11,8 @@ import {
   paipuNextDrawPosition,
 } from "../game/replay/paipu-playback.js";
 import {
+  handSetup,
+  replayGameOptions,
   replayActionNeedsState,
   resolveReplayAction,
   waitForReplayDelay,
@@ -37,6 +39,7 @@ export function createMahjongReplayController({
   getReplayState,
   setReplayState,
   loadMahjongPaipu,
+  rescoreReplay,
   tableController,
   presentation,
   settingsDialog,
@@ -118,7 +121,7 @@ export function createMahjongReplayController({
     ui.loading.commit({ visible: true });
     ui.loading.commit({ active: true });
     try {
-      const replayGame = await createReplayGame(record, 0);
+      const replayGame = await createLocalLuaGame(replayGameOptions(record));
       setGame(replayGame);
       setReplayState({
         record,
@@ -143,6 +146,7 @@ export function createMahjongReplayController({
       settingsDialog.setEndMatchLabel("common.lobby");
       ui.playback.commit({ visible: true });
       renderControls();
+      void rescoreReplay?.(record);
     } catch (error) {
       console.error("Mahjong paipu replay failed", error);
       await exit({ returnToSetup: true });
@@ -151,36 +155,6 @@ export function createMahjongReplayController({
       setGameInitializing(false);
       ui.loading.commit({ visible: false });
     }
-  }
-
-  async function createReplayGame(record, handIndex = 0) {
-    const hand = record.hands[handIndex];
-    if (!hand) throw new Error("Paipu hand is missing");
-    return createLocalLuaGame({
-      sourceUrl: "./game.lua",
-      players: record.players.map(({ id, name }) => ({ id, name })),
-      playerId: record.viewerPlayerId,
-      randomSeed: crypto.randomUUID().replaceAll("-", ""),
-      matchId: `replay-${record.id}-${crypto.randomUUID()}`,
-      settings: {
-        matchType: record.game.matchType,
-        rules: record.game.rules,
-        canonicalMatchSeats: true,
-        initialDealerSeat: 1,
-        replayHand: handSetup(record, handIndex),
-      },
-    });
-  }
-
-  function handSetup(record, handIndex) {
-    const hand = record.hands[handIndex];
-    if (!hand) throw new Error("Paipu hand is missing");
-    return {
-      wall: hand.wall,
-      round: hand.round,
-      startScores: hand.startScores,
-      scoreHistoryBefore: hand.scoreHistoryBefore,
-    };
   }
 
   function presentationRecord(record) {
@@ -599,6 +573,8 @@ export function createMahjongReplayController({
     try {
       if (!await prepareAiResources() || current !== state() || analysisPreparation !== preparation) return;
       current.analysisEnabled = true;
+      // Resources missing on open may have just been downloaded.
+      void rescoreReplay?.(current.record);
     } catch (error) {
       if (current === state() && analysisPreparation === preparation) showMessage(error.message || t("replay.analysisFailed"));
     } finally {

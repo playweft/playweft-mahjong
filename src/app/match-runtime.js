@@ -1,5 +1,5 @@
 import { t } from "../i18n/index.js";
-import { createTrainingContentScores } from "./training-content-scores.js";
+import { createPaipuContentScores } from "./paipu-content-scores.js";
 import { createCareerProgressController } from "./career-progress-controller.js";
 import { uiStateFor } from "../ui/shared/state.jsx";
 // Loaded and initialized in the background after the lobby is visible.
@@ -65,6 +65,7 @@ import { createMahjongPaipuPanel } from "../ui/replay/paipu-panel.js";
 import { createMahjongCareerResult } from "../ui/result/career-result-controller.js";
 import { hasPendingPlacementResult } from "../game/career/career.js";
 import { careerMatchContentScore, matchContentScore } from "../game/career/content-score.js";
+import { PRISM_SKILL_VERSION } from "../game/career/prism-skill.js";
 import { careerPaipuId } from "../game/career/match-history.js";
 
 export function createMahjongMatchRuntime({
@@ -149,7 +150,16 @@ export function createMahjongMatchRuntime({
     setMahjongPaipuPinned,
     onReplay: (id) => replayMahjongPaipu(id),
   });
-  const trainingScores = createTrainingContentScores({
+  const paipuScores = createPaipuContentScores({
+    findSkill(id) {
+      for (const slot of [1, 2, 3]) {
+        let career;
+        try { career = careerStore?.read(slot); }
+        catch { continue; }
+        const match = career?.placement.find(({ matchId }) => careerPaipuId(matchId) === id);
+        if (match?.analysis.skill) return match.analysis.skill;
+      }
+    },
     onSaved: () => {
       if (paipuPanel.isOpen()) return paipuPanel.renderList({ keepEntries: true });
     },
@@ -158,9 +168,9 @@ export function createMahjongMatchRuntime({
     save: saveMahjongPaipu,
   });
 
-  async function syncCareerPaipuScore(slot, matchId, score) {
+  async function syncCareerPaipuScore(slot, matchId, score, scoreVersion = PRISM_SKILL_VERSION) {
     try {
-      if (!await setMahjongPaipuContentScore(careerPaipuId(matchId), score)) return false;
+      if (!await setMahjongPaipuContentScore(careerPaipuId(matchId), score, { scoreVersion })) return false;
       careerStore.acknowledgePaipuScore(slot, matchId, score);
       return true;
     } catch (error) {
@@ -172,7 +182,7 @@ export function createMahjongMatchRuntime({
   async function listPaipuWithCareerScores() {
     const summaries = await listMahjongPaipuSummaries();
     for (const summary of summaries) {
-      if (summary.contentScorePending) void trainingScores.prepare(summary.id);
+      if (summary.contentScorePending) void paipuScores.prepare(summary.id);
     }
     const byId = new Map(summaries.map((summary) => [summary.id, summary]));
     const careers = [];
@@ -188,15 +198,18 @@ export function createMahjongMatchRuntime({
           summary.contentScore = score;
         }
       }
-      for (const { matchId, score } of career?.pendingPaipuScores ?? []) {
+      for (const { matchId, score, scoreVersion } of career?.pendingPaipuScores ?? []) {
         const summary = byId.get(careerPaipuId(matchId));
         if (!summary || score === undefined) continue;
-        if (summary.contentScore === score) careerStore.acknowledgePaipuScore(slot, matchId, score);
-        else if (await syncCareerPaipuScore(slot, matchId, score)) summary.contentScore = score;
+        if (summary.contentScoreVersion === PRISM_SKILL_VERSION || (summary.contentScore === score && !scoreVersion)) {
+          careerStore.acknowledgePaipuScore(slot, matchId, score);
+        } else if (await syncCareerPaipuScore(slot, matchId, score, scoreVersion ?? "legacy")) {
+          summary.contentScore = score;
+        }
       }
     }
     fillLegacyPaipuModes(summaries, careers);
-    prepareCareerContentScores(careers);
+    prepareCareerContentScores(careers, { refreshStale: false });
     return summaries;
   }
 
@@ -219,7 +232,7 @@ export function createMahjongMatchRuntime({
       const saved = await saveCompletedPaipu(record);
       if (saved?.saved === false) return;
       if (!slot) {
-        if (record.pendingSkill) void trainingScores.prepare(record.id, record.pendingSkill);
+        if (record.pendingSkill) void paipuScores.prepare(record.id, record.pendingSkill);
         return;
       }
       if (record.id !== careerPaipuId(matchId)) return;
@@ -788,6 +801,7 @@ export function createMahjongMatchRuntime({
     getReplayState: matchCoordinator.getReplayState,
     setReplayState: matchCoordinator.setReplayState,
     loadMahjongPaipu,
+    rescoreReplay: paipuScores.rescore,
     tableController,
     presentation,
     settingsDialog,

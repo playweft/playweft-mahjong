@@ -77,8 +77,8 @@ export function CareerIntermission({ career, pending, onBack, onStart }) {
             </thead>
             <tbody>
               {matches.map((match, index) => {
-                const contentScore = match.contentScore ?? careerMatchContentScore(career, match.matchId) ??
-                  replayScores?.get(careerPaipuId(match.matchId));
+                const contentScore = replayScores?.get(careerPaipuId(match.matchId)) ??
+                  match.contentScore ?? careerMatchContentScore(career, match.matchId);
                 const previous = matches[index - 1];
                 const sectionStart = previous && (previous.season !== match.season || previous.phase !== match.phase);
                 return (

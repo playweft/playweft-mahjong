@@ -32,9 +32,11 @@ export function createCareerProgressController({ careerStore, storage, refreshRe
     return contentScoreTasks.get(key);
   }
 
-  function prepareCareerContentScores(careers) {
+  function prepareCareerContentScores(careers, { refreshStale = true } = {}) {
     careers.forEach((career, index) => {
-      for (const match of career?.placement ?? []) void prepareContentScore(index + 1, match.matchId, match.analysis.skill);
+      for (const match of career?.placement ?? []) {
+        if (refreshStale || !match.analysis.skill?.estimate) void prepareContentScore(index + 1, match.matchId, match.analysis.skill);
+      }
       for (const match of career?.pendingPaipuScores ?? []) void prepareContentScore(index + 1, match.matchId, match.skill);
     });
   }
@@ -43,7 +45,7 @@ export function createCareerProgressController({ careerStore, storage, refreshRe
     const slot = careerStore.activeSlot;
     careerStore.persistMatch(save, state, evaluation);
     if (!state?.matchEnded) return;
-    // Even the match-ending animation must not wait for posterior sampling.
+    // Even the match-ending animation must not wait for score estimation.
     const career = careerStore.read(slot);
     const pending = career.pendingPaipuScores?.find(({ matchId }) => matchId === save.matchId);
     void prepareContentScore(slot, save.matchId, pending?.skill ?? career.analysis.skill);

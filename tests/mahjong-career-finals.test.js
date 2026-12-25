@@ -188,7 +188,7 @@ for (const phase of ["ranked", "finals"]) {
     if (finals) assert.deepEqual(finalsStandings(after.lastFinals), finalsStandings(settled.lastFinals));
     else assert.equal(after.tier, "C3");
     assert.equal(after.analysis.matchId, "following");
-    assert.deepEqual(after.pendingPaipuScores, [{ matchId, score }]);
+    assert.deepEqual(after.pendingPaipuScores, [{ matchId, score, scoreVersion: PRISM_SKILL_VERSION }]);
     store.acknowledgePaipuScore(1, matchId, score);
     const saved = store.read(1);
     assert.deepEqual(saved.pendingPaipuScores, []);

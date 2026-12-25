@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { createPrismSkillModel, estimatePrismSkill, fitPrismSkill, predictPrismSkill, prismSkillObservation, PRISM_SKILL_DEFAULTS } from "../../src/game/career/prism-skill.js";
+import { createPrismSkillModel, estimatePrismSkill, fitPrismSkill, predictPrismSkill, prismSkillObservation, PRISM_SKILL_DEFAULTS } from "./precision-mixture.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => { const at = args.indexOf(`--${name}`); return at < 0 ? fallback : args[at + 1]; };

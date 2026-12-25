@@ -350,7 +350,7 @@ Initial placement grants C2 when three-match points total at least +120,
 regardless of decision metrics, or when the total is at least +90 and at least
 30 effective manual-decision samples have Bayesian content score strictly >85.
 Content score is the equal arithmetic mean of three independently estimated
-match posteriors, using `valueUnit=0.005`. Major-error rates and legacy
+normalized match scores, using `valueUnit=0.005`. Major-error rates and legacy
 single-action quality no longer participate in placement. Missing Bayesian
 scores are neutral for quality correction.
 Otherwise placement uses an internal quality correction:
@@ -412,83 +412,15 @@ There is no separate loss interpolation curve. Two alternatives separated by
 Display scores are rounded, with 100 reserved for exactly zero loss and positive
 losses capped at 99. Invalid losses fail explicitly. This is deterministic
 single-action display scoring, not posterior sampling or whole-match skill.
-Career content scores and placement continue using their existing mixture
-posterior and prior unchanged; displayed action scores are not averaged into it.
-Unavailable Prism review returns unavailable and never falls back to Lua review.
-Legacy review records may retain their loss >=0.01 major-mistake flags for
-save compatibility; those flags do not affect placement.
-No loss tolerance is subtracted. Exact action agreement remains a
-separate diagnostic. Forced/equivalent-only menus, near-optimal passes, and
-near-optimal accepted wins supply no positive credit. Declining a useful call
-or win can still contribute a loss. Reviews reconstruct fresh encoder contexts
-from actual history, restore private furiten, and never accept the recommended
-move. The shared inference kernels and FP32 weights are unchanged.
-
-Neural evidence is stored separately in `analysis.prism` with the model revision
-and per-hand counts, summed quality and major errors. Each hand contributes at
-most six effective samples, while later mistakes still update its means.
-Quality shrinks toward neutral 80 until twelve effective samples. Existing
-evidence and legacy counters remain readable, and fallback evidence does not
-double-count neural reviews. Their effective sample counts still supply the
-existing minimum-review and sample-size requirements. Bayesian content score
-supplies the quality value; major-error rates do not gate C2. The third-match
-grade waits for current posterior estimates and records the placement-rule
-version/configuration. Pending saves survive reload without creating a fourth
-placement match. Grade boundaries and raw match-point display are unchanged.
-These thresholds are product defaults, not calibrated human rank estimates.
-
-In the Lua fallback, one candidate analysis supplies the recommendation and public structural
-features for each legal action. Review completes ukeire/wait analysis for every
-minimum-shanten candidate, with no extra precision for the selected discard.
-`decision-evidence.js` evaluates these features independently of the policy's
-total score gap. Efficiency considers shanten regression and material acceptance
-loss, allowing compensation in value, safety, shape, future safe reserves,
-special-hand progress and wait quality. Acceptance differences below four tiles
-or 15% are tolerated. Defense distinguishes genbutsu against every active threat
-from weighted danger estimates; only weak attacks with a confirmed opposing
-riichi and a safe alternative can receive high-confidence defensive penalties.
-Strong attacks and chase objectives are exempt from that major-error rule.
-Value compares near-equal speed/safety alternatives. Final-hand protect and
-riichi chase/protect evidence contributes to placement, conservatively.
-
-Legal riichi and dama on the same tile remain separate actions, respecting
-closure, >=1000 points and at least four live-wall tiles. Policy riichi margins
-remain diagnostic only: disagreeing costs at most 25 quality points with weight
-1 and never establishes a major error by itself. Clear structural regressions,
-dead waits with a live alternative, and unnecessary danger can be major errors
-with weight 2. These weights express heuristic rule strength, not statistical
-confidence. Weighted danger is not a calibrated deal-in probability. The playing
-AI remains unchanged. Agreement compares action type, tile kind and red status,
-not interchangeable physical copies, and does not determine quality.
-Chi, pon, daiminkan and passing are compared within the same claim window.
-Passing is the zero baseline; calls reuse the playing policy's route, guaranteed
-yaku, shanten, value, dealer and public-threat analysis, with full post-call
-discard analysis and kuikae restrictions. Passing a call without a concrete
-speed/yaku benefit provides no positive evidence. Calling without guaranteed
-yaku alone is not a major error; open routes may still develop. A call that
-regresses shanten without compensating value at low pressure can be major.
-Kan policy scores remain diagnostics; speculative rinshan/dora outcomes supply
-no positive skill evidence. Questionable kan commitments receive only weight-1
-loss capped at 25, never major; declining a preferred kan is not penalized.
-Self-kan scores no longer force a positive margin merely because the playing
-policy prefers kan. A forced riichi discard with no kan alternative is excluded.
-Agreement normalizes a call's consumed tile kinds/red status, so interchangeable
-physical copies and different equivalent option indices agree.
-Automatic actions, cancelled claim responses and non-choice
-forced actions are not rated. Missing analysis is recorded separately rather
-than as a failed decision. The fallback review facade is `evaluate-decision.js`.
-`review-statistics.js` stores evidence per ability and public hand identity in
-the career record. Within a hand, each ability's statistical weight is capped at
-6 and effective sample weight at 12 (two weight units equal one effective sample).
-Later decisions still update the hand's means after the caps are reached.
-The four abilities each contribute one quarter of quality; unobserved abilities
-stay neutral at 80, and observed scores shrink toward 80 until 12 weight units.
-Major-error gating uses the highest observed ability-specific rate so easy
-attacks cannot dilute defensive errors. Uninformative choices supply no sample,
-perfect-score credit or major-error denominator. Legacy counters remain readable
-and are preserved when an in-progress match begins receiving new evidence.
-Completed placements are never recalculated. These are provisional heuristic
-skill diagnostics, not calibrated expected-point losses, probabilities or Elo.
+Practice and career share the [Bayesian course score](prism-skill.md).
+The score Worker integrates the actual choices and best choices from the same
+menus. A recorded pass or win can inform this estimate even when omitted
+from the separate placement sample counter. Each hand contributes up to six
+effective samples to the placement gate and point correction. Legacy review
+counters remain readable. Unavailable Prism reviews supply no evidence.
+The third match waits for current estimates and records the placement rule
+version and scoring configuration. Pending saves survive reload without a
+fourth placement match.
 
 Final settlement and the resumable match are written together, deduplicated by
 match ID. Starting the next match allocates a fresh seed and ID. Restoring a

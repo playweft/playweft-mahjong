@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+import { tileCode } from "../src/game/replay/replay-utils.js";
+import { reviewRecordedMatch } from "../src/runtime/workers/recorded-match-review.js";
 import { createLocalLuaGame } from "../src/runtime/local-lua-game.js";
 import {
   summarizeMahjongPaipu,
@@ -109,6 +111,39 @@ test("mahjong paipu captures a fixed-width full wall and accepted actions", asyn
   assert.match(command.action.tile, /^(?:[1-9][mps]|0[mps]|[1-7]z)$/);
   assert.equal(typeof command.action.tsumogiri, "boolean");
   assert.equal(typeof discarded.tile, "string");
+});
+
+test("replay rescoring recovers the viewer's original action with the live public Prism menu", async (t) => {
+  const game = await createGame(t, 7);
+  t.after(() => game.close());
+  const { state } = game.view(HUMAN_ID);
+  const actor = state.players[state.turnIndex - 1];
+  const snapshot = game.careerReviewSnapshot(actor);
+  const request = game.prismRequest(snapshot, actor);
+  assert.equal(game.action({ type: "discard", tileId: snapshot.drawnTile }, actor).accepted, true);
+  const record = { ...game.exportPaipu(), viewerPlayerId: actor };
+  let closed = false;
+  const policy = {
+    available: true, prepare: async () => true, close: () => { closed = true; },
+    async evaluate(actual) {
+      // Reconstructing a wall can renumber identical physical tiles.
+      const menu = (options) => options.map(({ wire }) => ({ ...wire, tile: tileCode(wire.tile + 1) }));
+      assert.deepEqual(menu(actual.options), menu(request.options));
+      assert.deepEqual(actual.history, request.history);
+      assert.equal(actual.actorId, actor);
+      return { scores: actual.options.map(({ wire }) => wire.tsumogiri ? .01 : 0) };
+    },
+  };
+  const resources = { sourceUrl: "https://games.example.test/mahjong/game.lua" };
+  const observations = await reviewRecordedMatch(record, resources, policy);
+  assert.ok(closed);
+  assert.equal(observations.length, 1);
+  assert.equal(observations[0].losses[observations[0].selected], 0);
+  assert.ok(observations[0].losses.includes(.01));
+  closed = false;
+  policy.evaluate = async () => null;
+  await assert.rejects(reviewRecordedMatch(record, resources, policy), /Incomplete replay review/);
+  assert.ok(closed);
 });
 
 test("mahjong replay view can reveal every opponent hand without changing the normal view", async (t) => {

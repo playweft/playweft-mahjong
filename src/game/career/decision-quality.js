@@ -1,8 +1,8 @@
-import { createPrismSkillModel, prismSkillProbabilities } from "./prism-skill.js";
+import { precisionGrid, prismSkillProbabilities } from "./precision-grid.js";
 
 // A shared uniform discrimination prior for action display, independent of the
 // player's history and the career estimator's prior over precision mixtures.
-const model = createPrismSkillModel({ centerScore: 50, resolution: 129 });
+const model = precisionGrid(129, .005);
 
 /** Relative posterior precision for all semantically distinct legal choices.
  * Callers deduplicate physical copies and supply losses with minimum zero.
@@ -15,7 +15,7 @@ export function decisionQualities(losses) {
   const mass = new Float64Array(losses.length), moment = new Float64Array(losses.length);
   for (let k = 0; k < model.r.length; k++) {
     const probabilities = prismSkillProbabilities(model, { losses }, k);
-    const prior = model.alpha[k] / model.config.priorStrength;
+    const prior = model.widths[k];
     for (let a = 0; a < losses.length; a++) {
       const weight = prior * probabilities[a];
       mass[a] += weight;

@@ -15,7 +15,8 @@ export function appendSkillObservation(analysis, input) {
 
 export function validSkillAnalysis(skill) {
   if (skill === undefined) return true;
-  if (!skill || skill.version !== PRISM_SKILL_VERSION || !Array.isArray(skill.observations) || skill.observations.length > 4096 ||
+  // V1 stored the same candidate losses. Only the estimator changed.
+  if (!skill || ![PRISM_SKILL_VERSION, "prism-precision-mixture-v1"].includes(skill.version) || !Array.isArray(skill.observations) || skill.observations.length > 4096 ||
       !skill.observations.every((o) => o && Array.isArray(o.losses) && o.losses.length >= 2 && o.losses.length <= 64 &&
         o.losses.every((loss) => Number.isFinite(loss) && loss >= 0) && Math.min(...o.losses) === 0 && o.losses.some((loss) => loss > 0) &&
         Number.isInteger(o.selected) && o.selected >= 0 && o.selected < o.losses.length)) return false;
@@ -50,12 +51,17 @@ export function meanContentScore(matches) {
   return scores.some((score) => score === null) ? null : scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
 
-export function skillEstimateMean(evidence, result) {
-  if (!evidence?.observations.length ||
-      result?.version !== PRISM_SKILL_VERSION || !result.config || prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
-      result.observations !== evidence.observations.length || !Number.isFinite(result.score?.mean) ||
-      result.score.mean < 0 || result.score.mean > 100) return null;
+export function validatedContentScore(result) {
+  if (result?.version !== PRISM_SKILL_VERSION || !result.config ||
+      prismSkillConfigKey(result.config) !== prismSkillConfigKey() || !result.diagnostics?.converged ||
+      !Number.isSafeInteger(result.observations) || result.observations < 1 ||
+      !Number.isFinite(result.score?.mean) || result.score.mean < 0 || result.score.mean > 100) return null;
   return result.score.mean;
+}
+
+export function skillEstimateMean(evidence, result) {
+  if (!evidence || evidence.observations.length !== result?.observations) return null;
+  return validatedContentScore(result);
 }
 
 export function withSkillEstimate(career, matchId, result) {
@@ -67,7 +73,7 @@ export function withSkillEstimate(career, matchId, result) {
   if (pending) {
     return {
       ...career,
-      pendingPaipuScores: career.pendingPaipuScores.map((match) => match === pending ? { matchId, score: mean } : match),
+      pendingPaipuScores: career.pendingPaipuScores.map((match) => match === pending ? { matchId, score: mean, scoreVersion: PRISM_SKILL_VERSION } : match),
       recentMatches: careerRecentMatches(career).map((match) =>
         match.matchId === matchId ? { ...match, contentScore: mean } : match),
     };

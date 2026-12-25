@@ -1,3 +1,31 @@
+export function replayGameOptions(record) {
+  return {
+    sourceUrl: "./game.lua",
+    players: record.players.map(({ id, name }) => ({ id, name })),
+    playerId: record.viewerPlayerId,
+    randomSeed: crypto.randomUUID().replaceAll("-", ""),
+    matchId: `replay-${record.id}-${crypto.randomUUID()}`,
+    settings: {
+      matchType: record.game.matchType,
+      rules: record.game.rules,
+      canonicalMatchSeats: true,
+      initialDealerSeat: 1,
+      replayHand: handSetup(record, 0),
+    },
+  };
+}
+
+export function handSetup(record, handIndex) {
+  const hand = record.hands[handIndex];
+  if (!hand) throw new Error("Paipu hand is missing");
+  return {
+    wall: hand.wall,
+    round: hand.round,
+    startScores: hand.startScores,
+    scoreHistoryBefore: hand.scoreHistoryBefore,
+  };
+}
+
 export function replayActionNeedsState(action) {
   return [
     "discard",

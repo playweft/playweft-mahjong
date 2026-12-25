@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createPrismSkillModel, prismSkillObservation, prismSkillProbabilities,
-  predictPrismSkill, estimatePrismSkill, fitPrismSkill } from "../src/game/career/prism-skill.js";
+  predictPrismSkill, estimatePrismSkill, fitPrismSkill } from "../build/prism/precision-mixture.mjs";
 
 const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
 
