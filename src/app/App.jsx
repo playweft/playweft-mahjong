@@ -13,6 +13,7 @@ import { Lobby } from "../ui/lobby/Lobby.jsx";
 import { ReplayPanel } from "../ui/replay/ReplayPanel.jsx";
 import { PlaybackControls } from "../ui/replay/PlaybackControls.jsx";
 import { LoadingPanel } from "../ui/shared/LoadingPanel.jsx";
+import { BusyOverlay } from "../ui/shared/BusyOverlay.jsx";
 import { TransientNotice } from "../ui/shared/TransientNotice.jsx";
 import { I18nProvider } from "../i18n/preact.jsx";
 
@@ -41,6 +42,7 @@ export function App({ ui }) {
             <PlaybackControls />
             <div id="ai-resource-download-host" />
             <LoadingPanel />
+            <BusyOverlay />
           </div>
           <TransientNotice />
         </main>

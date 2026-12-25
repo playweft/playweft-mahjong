@@ -22,7 +22,7 @@ export function createMahjongLobbyMenu({
   let page = "home",
     intermissionSlot = null,
     transitioning = false,
-    pending = false,
+    pending = null,
     destroyed = false;
   let resourcePreparation;
   let openingDone, finishOpening, openingReadTimer;
@@ -39,14 +39,12 @@ export function createMahjongLobbyMenu({
   }
   async function prepareTraining() {
     if (transitioning || pending || destroyed || setup.hidden || setup.dataset.room === "true") return false;
-    pending = true;
-    refresh();
+    pending = "checking";
     try {
       return await prepareResources({ requirePrism: true }) &&
         !destroyed && !setup.hidden && setup.dataset.room !== "true";
     } finally {
-      pending = false;
-      refresh();
+      pending = null;
     }
   }
   const motionDuration = (duration) =>
@@ -77,14 +75,15 @@ export function createMahjongLobbyMenu({
     } finally {
       finishNavigation();
       transitioning = false;
-      if (!destroyed) {
-        view.commit({ transitioning: false, fading: false });
-        if (focus && page === next)
-          setup
-            .querySelector(next === "intermission" ? "#career-intermission-start" : next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
-            ?.focus({ preventScroll: true });
-      }
+      if (!destroyed) view.commit({ transitioning: false, fading: false });
     }
+    if (!focus) return;
+    // A slow entry check can still own modal focus after the menu has faded in.
+    if (next === "career" && resourcePreparation) await resourcePreparation;
+    if (destroyed || page !== next || transitioning || pending) return;
+    setup
+      .querySelector(next === "intermission" ? "#career-intermission-start" : next === "career" ? "[data-career-slot]" : `[data-lobby-page="${next}"] button`)
+      ?.focus({ preventScroll: true });
   }
   function refresh() {
     if (!destroyed) {
@@ -92,7 +91,7 @@ export function createMahjongLobbyMenu({
       view.commit({
         page,
         intermissionSlot,
-        pending,
+        pending: pending === "starting" || pending === "deleting",
         careers,
         room: setup.dataset.room === "true",
       });
@@ -124,18 +123,19 @@ export function createMahjongLobbyMenu({
   async function start(slot) {
     if (pending || transitioning || destroyed) return;
     const slotButton = setup.querySelector(`[data-career-slot="${slot}"]`);
-    pending = true;
-    refresh();
+    pending = "checking";
     try {
       if (!careerStore.read(slot)) await showOpening();
       if (destroyed) return;
       // Resources may have been evicted while the save-slot menu was open.
       if (!await prepareResources() || destroyed) return;
+      pending = "starting";
+      view.commit({ pending: true });
       await startCareer(slot);
     } catch (error) {
       showError(error.message || "生涯对局准备失败，请重试");
     } finally {
-      pending = false;
+      pending = null;
       refresh();
       if (!destroyed && view.getSnapshot().careerOpening) {
         view.commit({ careerOpening: null });
@@ -154,7 +154,7 @@ export function createMahjongLobbyMenu({
   async function remove(slot) {
     if (pending || transitioning || destroyed || page !== "career" || !careerStore.read(slot)) return;
     const wasFocused = document.activeElement?.dataset.careerSlot === String(slot);
-    pending = true;
+    pending = "deleting";
     refresh();
     try {
       if (!await confirm(t("career.confirmDelete", { slot })) || destroyed) return;
@@ -162,7 +162,7 @@ export function createMahjongLobbyMenu({
     } catch (error) {
       showError(error.message || t("career.deleteFailed"));
     } finally {
-      pending = false;
+      pending = null;
       refresh();
       if (wasFocused && !destroyed && !setup.hidden && page === "career")
         setup.querySelector(`[data-career-slot="${slot}"]`)?.focus({ preventScroll: true });

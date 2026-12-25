@@ -1,4 +1,5 @@
 import { Button } from "../shared/FocusSurface.jsx";
+import { ProgressRing } from "../shared/ProgressRing.jsx";
 import { useModalDialog } from "../shared/use-modal-dialog.js";
 import { useTranslation } from "../../i18n/preact.jsx";
 
@@ -28,15 +29,7 @@ export function CareerResourceDownload({ progress, onCancel }) {
         aria-valuemax="100"
         aria-valuenow={percent}
       >
-        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <circle class="career-download-ring-track" cx="50" cy="50" r="44" />
-          <circle
-            class="career-download-ring-value"
-            cx="50" cy="50" r="44" pathLength="100"
-            stroke-dasharray="100"
-            stroke-dashoffset={100 - fraction * 100}
-          />
-        </svg>
+        <ProgressRing fraction={fraction} />
         <span aria-hidden="true">{percent}%</span>
       </div>
       <Button type="button" onClick={onCancel}>{t("common.cancel")}</Button>

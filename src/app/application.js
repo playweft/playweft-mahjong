@@ -83,6 +83,10 @@ export async function createMahjongApplication({
       aiResourceController?.setProgress(resourceDownload);
     },
   });
+  const prepareAiResources = (options) => careerResources.prepare({
+    ...options,
+    onChecking: (active) => ui.busyOverlay.commit({ active, onCancel: active ? careerResources.cancel : undefined }),
+  });
   aiResourceController = createAiResourceController({
     element: document.querySelector("#ai-resources"), resources: careerResources,
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
@@ -93,7 +97,7 @@ export async function createMahjongApplication({
     confirm: (message) => standalone ? window.confirm(message) : client.confirm(message),
     startCareer: (slot) => enter((readyRuntime) => readyRuntime.startCareer(slot)),
     showError: (message) => transientNotice.show(message),
-    prepareAiResources: (options) => careerResources.prepare(options),
+    prepareAiResources,
     cancelResourceDownload: () => careerResources.cancel(),
     prepareContentScores: (careers) => runtime?.prepareCareerContentScores(careers),
   });
@@ -158,7 +162,7 @@ export async function createMahjongApplication({
       runtime = createMahjongMatchRuntime({
         document, window, storage, playweftClient: client, roomEntry,
         careerStore, lobbyMenu,
-        prepareAiResources: () => careerResources.prepare(),
+        prepareAiResources,
         cancelAiResourceDownload: () => careerResources.cancel(),
         refreshAiResources: () => aiResourceController.refresh(),
         releaseFixedViewport, viewportScale, initialContext, initialState,

@@ -13,9 +13,15 @@ export function createCareerResourcePreparation({ window, confirm, onProgress = 
   let controller;
   let preparation;
   let clearing;
-  async function prepare(signal, { beforeConfirm = () => {} } = {}) {
+  async function prepare(signal, { beforeConfirm = () => {}, onChecking } = {}) {
     const cache = createCache();
-    const state = await cache.status({ signal });
+    let state;
+    onChecking?.(true);
+    try {
+      state = await cache.status({ signal });
+    } finally {
+      onChecking?.(false);
+    }
     if (signal.aborted) return false;
     if (state.missing.length) {
       await beforeConfirm();

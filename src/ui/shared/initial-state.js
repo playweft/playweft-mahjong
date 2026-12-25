@@ -97,6 +97,9 @@ export function initialUiState() {
       visible: false,
       shown: false
     },
+    busyOverlay: {
+      active: false
+    },
     loading: {
       visible: false,
       active: false,

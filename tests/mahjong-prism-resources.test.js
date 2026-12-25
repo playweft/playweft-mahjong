@@ -150,6 +150,9 @@ test("training checks Prism before navigation and before play, while the room me
   const checks = [];
   const menu = createMahjongLobbyMenu({ document, window, careerStore: { read: () => null },
     showError: assert.fail, prepareAiResources: async (options) => {
+      const career = document.querySelector('[data-lobby-target="career"]');
+      assert.equal(career.disabled, false, "training checks must not dim the career button");
+      assert.notEqual(career.getAttribute("aria-busy"), "true");
       checks.push(options.requirePrism);
       return checks.length !== 1;
     } });
@@ -230,39 +233,69 @@ test("career navigation and return stay responsive while preparation runs, and s
 
 test("concurrent resource consumers share one check and cancellation suppresses late download prompts", async () => {
   let finishStatus, checks = 0, confirmations = 0;
+  const changes = [];
+  const options = { onChecking: (active) => changes.push(active) };
   const preparation = createCareerResourcePreparation({ window: { navigator: { gpu: {} } },
     confirm: () => { confirmations++; return true; },
     createCache: () => ({ status: () => { checks++; return new Promise((resolve) => { finishStatus = resolve; }); }, download: assert.fail }),
   });
-  const first = preparation.prepare();
-  assert.equal(preparation.prepare(), first);
+  const first = preparation.prepare(options);
+  assert.equal(preparation.prepare(options), first);
   assert.equal(checks, 1);
+  assert.deepEqual(changes, [true]);
   preparation.cancel();
   finishStatus({ missing: [1], bytes: 10 });
   assert.equal(await first, false);
   assert.equal(confirmations, 0);
-  const retry = preparation.prepare();
+  assert.deepEqual(changes, [true, false]);
+  const retry = preparation.prepare(options);
   assert.equal(checks, 2);
   finishStatus({ missing: [], bytes: 0 });
   assert.equal(await retry, true);
+  assert.deepEqual(changes, [true, false, true, false]);
+});
+
+test("the shared busy overlay releases input on a failed resource check", async () => {
+  const window = new Window();
+  const unmount = mountUi(window.document);
+  const overlay = window.document.querySelector(".busy-overlay");
+  const view = uiStateFor(window.document).busyOverlay;
+  const preparation = createCareerResourcePreparation({
+    window: { navigator: { gpu: {} } },
+    createCache: () => ({ status() {
+      assert.equal(overlay.open, true);
+      throw new Error("cache unavailable");
+    } }),
+  });
+  try {
+    assert.equal(overlay.open, false);
+    await assert.rejects(preparation.prepare({ onChecking: (active) => view.commit({ active }) }), /cache unavailable/);
+    assert.equal(overlay.open, false);
+  } finally {
+    unmount();
+    await window.happyDOM.close();
+  }
 });
 
 test("entry checks resources immediately but waits for the menu before showing confirmation", async () => {
   let checks = 0, confirmations = 0, downloads = 0, showMenu;
+  const changes = [];
   const menuVisible = new Promise((resolve) => { showMenu = resolve; });
   const preparation = createCareerResourcePreparation({ window: { navigator: { gpu: {} } },
     confirm: () => { confirmations++; return true; },
     createCache: () => ({ status: async () => { checks++; return { missing: [1], bytes: 10 }; },
       download: async () => { downloads++; } }),
   });
-  const ready = preparation.prepare({ beforeConfirm: () => menuVisible });
+  const ready = preparation.prepare({ beforeConfirm: () => menuVisible, onChecking: (active) => changes.push(active) });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(checks, 1);
   assert.equal(confirmations, 0);
+  assert.deepEqual(changes, [true, false], "waiting for the menu must not block input");
   showMenu();
   assert.equal(await ready, true);
   assert.equal(confirmations, 1);
   assert.equal(downloads, 1);
+  assert.deepEqual(changes, [true, false]);
 });
 
 test("production inference modules are self-contained and their verified manifest honors BASE_PATH", async () => {

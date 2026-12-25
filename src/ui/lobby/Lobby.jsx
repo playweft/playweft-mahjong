@@ -64,8 +64,6 @@ export function Lobby() {
                   data-lobby-target="career"
                   onClick={() => onNavigate?.("career")}
                   hidden={room}
-                  disabled={pending}
-                  aria-busy={pending}
                 >
                   <span class="setup-route-name setup-career-name">
                     {t("lobby.career")}
